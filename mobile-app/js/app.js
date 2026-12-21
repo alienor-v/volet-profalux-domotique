@@ -769,6 +769,10 @@ function renderVoletTab() {
 
     // Horloge
     $('shutter-clock-text').textContent = (st.time || '').slice(0, 5) || formatMinutes(new Date().getHours() * 60 + new Date().getMinutes());
+    const ccBadge = $('cc1101-status-badge');
+    if (ccBadge && typeof st.cc1101Detected === 'boolean') {
+      ccBadge.textContent = st.cc1101Detected ? 'CC1101 : détecté ✓' : 'CC1101 : non branché';
+    }
   }
 
   // Bannière vacances
@@ -1592,6 +1596,25 @@ function bindEvents() {
     home.saveVeluxConfig({ pcBridgeUrl: url });
     await home.syncToRemote({ triggerDownload: false });
     showToast(`Pont VELUX PC enregistré : ${url}`, 'success');
+  });
+
+  // Enrôlement 868 MHz (CC1101 intégré sur ESP32-C6)
+  document.querySelectorAll('[data-enrol-cc1101]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const shutterId = btn.dataset.enrolCc1101;
+      const orig = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = 'Émission 5s...';
+      try {
+        await home.enrolCC1101Shutter(shutterId);
+        showToast(`Trame d'enrôlement envoyée pour ${shutterId} !`, 'success', 4000);
+      } catch (err) {
+        showToast(err.message || 'Échec enrôlement CC1101', 'error', 4200);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = orig;
+      }
+    });
   });
 
   // Réglages OpenProfalux 868 MHz (ESP32 + CC1101)

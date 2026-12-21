@@ -195,7 +195,7 @@ export const DEFAULT_VELUX_CONFIG = {
 
 export const DEFAULT_OPENPROFALUX_CONFIG = {
   simulationMode: true,
-  host: 'http://openprofalux.local',
+  host: 'http://192.168.1.50',
 };
 
 export const SCHEDULE_TARGETS = [
@@ -260,6 +260,24 @@ export class HomeManager {
       if (res.ok) return { ok: true, data: { status: 'online' } };
     } catch { /* ignore */ }
     return { ok: false, error: `Boîtier OpenProfalux injoignable sur ${base}` };
+  }
+
+  async enrolCC1101Shutter(shutterId) {
+    const base = (this.openProfaluxConfig.host || 'http://192.168.1.50').replace(/\/+$/, '');
+    const isLocalServer = typeof window !== 'undefined' && (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost');
+    const url = isLocalServer
+      ? `/proxy?target=${encodeURIComponent(`${base}/api/cc1101/enrol`)}`
+      : `${base}/api/cc1101/enrol`;
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: shutterId }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || data.ok === false) {
+      throw new Error(data.error || `Erreur HTTP ${res.status}`);
+    }
+    return data;
   }
 
   _loadMeta() {

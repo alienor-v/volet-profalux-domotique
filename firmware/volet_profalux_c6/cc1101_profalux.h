@@ -1,0 +1,410 @@
+#pragma once
+
+#include <Arduino.h>
+#include <SPI.h>
+#include <Preferences.h>
+#include "config.h"
+
+// ============================================================================
+// PILOTE CC1101 868.425 MHz — PROFALUX KEELOQ (0x067) SUR ESP32-C6 SUPERMINI
+// - Câblage SPI (identique au schéma ESP32-C6 SuperMini) :
+//     SCK  = GPIO 18   |  MISO = GPIO 19  |  MOSI = GPIO 23
+//     CSN  = GPIO 5    |  GDO0 = GPIO 4   |  VCC  = 3V3 (jamais 5V !)
+// - Détection automatique au démarrage (PARTNUM 0x00 / VERSION 0x04 ou 0x14).
+//   Si le module n'est pas encore branché, l'ESP32-C6 continue de fonctionner
+//   normalement pour le Volet Salon (Zigbee 3.0) sans aucune erreur.
+// - Protocole Profalux 868.425 MHz OOK + KeeLoq 528 tours (compteur roulant
+//   persisté en NVS avant chaque émission).
+// ============================================================================
+
+#define CC1101_PIN_SCK   18
+#define CC1101_PIN_MISO  19
+#define CC1101_PIN_MOSI  23
+#define CC1101_PIN_CS    5
+#define CC1101_PIN_GDO0  4
+
+// Boutons Profalux 0x067
+#define PFX868_BTN_UP     0x2
+#define PFX868_BTN_STOP   0x4
+#define PFX868_BTN_LEARN  0x5
+#define PFX868_BTN_DOWN   0x8
+
+#define PFX868_MAX_SHUTTERS 6
+
+struct Pfx868Shutter {
+  char     id[24];
+  uint32_t serial;    // 28-bit ((slot+1) << 12) | 0x067
+  uint16_t counter;   // compteur roulant KeeLoq persisté en NVS
+  bool     enrolled;  // true après au moins un enrôlement ou commande confirmée
+};
+
+class CC1101Profalux868 {
+public:
+  bool begin() {
+    initDefaultShutters();
+    loadStateFromNvs();
+
+    pinMode(CC1101_PIN_CS, OUTPUT);
+    digitalWrite(CC1101_PIN_CS, HIGH);
+    pinMode(CC1101_PIN_GDO0, OUTPUT);
+    digitalWrite(CC1101_PIN_GDO0, LOW);
+
+    _spi.begin(CC1101_PIN_SCK, CC1101_PIN_MISO, CC1101_PIN_MOSI, -1);
+
+    // Reset logiciel CC1101
+    strobe(0x30); // SRES
+    delay(15);
+
+    _partnum = readStatusReg(0x30); // PARTNUM (attendu: 0x00)
+    _version = readStatusReg(0x31); // VERSION (attendu: 0x04 ou 0x14)
+
+    if (_partnum == 0x00 && (_version == 0x04 || _version == 0x14 || _version == 0x07)) {
+      applyProfaluxOokConfig();
+      _detected = true;
+      voletLogf("info", "CC1101 868.425 MHz détecté ! PARTNUM=0x%02X VERSION=0x%02X (3 volets prêts)",
+                _partnum, _version);
+    } else {
+      _detected = false;
+      voletLogf("info", "CC1101 non détecté (PARTNUM=0x%02X VERSION=0x%02X) — mode Zigbee seul actif.",
+                _partnum, _version);
+    }
+    return _detected;
+  }
+
+  bool     isDetected() const { return _detected; }
+  uint8_t  getPartnum() const { return _partnum; }
+  uint8_t  getVersion() const { return _version; }
+  uint32_t getFreqKhz() const { return _freqKhz; }
+  int      getShutterCount() const { return _shutterCount; }
+
+  const Pfx868Shutter* getShutter(int idx) const {
+    if (idx < 0 || idx >= _shutterCount) return nullptr;
+    return &_shutters[idx];
+  }
+
+  int findShutterIndex(const String& id) const {
+    for (int i = 0; i < _shutterCount; ++i) {
+      if (id.equalsIgnoreCase(_shutters[i].id)) return i;
+    }
+    return -1;
+  }
+
+  // Envoie "up" / "open", "down" / "close", "stop" à un volet par son ID
+  bool sendCommand(const String& id, const String& cmd) {
+    if (!_detected) {
+      voletLog("warn", "CC1101 non branché : commande 868 MHz ignorée.");
+      return false;
+    }
+    int idx = findShutterIndex(id);
+    if (idx < 0) {
+      voletLogf("warn", "Volet 868 MHz inconnu : %s", id.c_str());
+      return false;
+    }
+
+    uint8_t btn = 0;
+    String c = cmd;
+    c.toLowerCase();
+    if (c == "up" || c == "open") btn = PFX868_BTN_UP;
+    else if (c == "down" || c == "close") btn = PFX868_BTN_DOWN;
+    else if (c == "stop") btn = PFX868_BTN_STOP;
+    else return false;
+
+    Pfx868Shutter& sh = _shutters[idx];
+    uint16_t cnt = sh.counter;
+    sh.counter = (uint16_t)(cnt + 1);
+    saveShutterNvs(idx);
+
+    char bits[68];
+    if (!buildProfaluxFrame(sh.serial, btn, cnt, bits)) return false;
+
+    txBurst(bits, 9);
+    voletLogf("info", "CC1101 TX 868 MHz -> %s (%s) serial=0x%07X cnt=%u",
+              sh.id, c.c_str(), (unsigned)sh.serial, (unsigned)cnt);
+    return true;
+  }
+
+  // Enrôlement : émet la trame d'apprentissage (btn 0x5) tenue ~5 secondes
+  bool emitLearn(const String& id) {
+    if (!_detected) {
+      voletLog("warn", "CC1101 non branché : enrôlement 868 MHz impossible.");
+      return false;
+    }
+    int idx = findShutterIndex(id);
+    if (idx < 0) return false;
+
+    Pfx868Shutter& sh = _shutters[idx];
+    if (sh.counter < 3) sh.counter = 3;
+    uint16_t cnt = sh.counter;
+    sh.counter = (uint16_t)(cnt + 1);
+    sh.enrolled = true;
+    saveShutterNvs(idx);
+
+    char bits[68];
+    if (!buildProfaluxFrame(sh.serial, PFX868_BTN_LEARN, cnt, bits)) return false;
+
+    voletLogf("info", "CC1101 ENRÔLEMENT 868 MHz -> %s (serial=0x%07X cnt=%u, ~5s)...",
+              sh.id, (unsigned)sh.serial, (unsigned)cnt);
+    for (int r = 0; r < 5; ++r) {
+      txBurst(bits, 9);
+      delay(15);
+    }
+    voletLogf("info", "CC1101 ENRÔLEMENT terminé pour %s.", sh.id);
+    return true;
+  }
+
+  // Pilote tous les volets 868 MHz enrôlés (utilisé par les horaires solaires autonomes)
+  void sendAllEnrolled(const String& cmd) {
+    if (!_detected) return;
+    for (int i = 0; i < _shutterCount; ++i) {
+      if (_shutters[i].enrolled) {
+        sendCommand(String(_shutters[i].id), cmd);
+        delay(80);
+      }
+    }
+  }
+
+private:
+  SPIClass      _spi = SPIClass(FSPI);
+  bool          _detected = false;
+  uint8_t       _partnum = 0xFF;
+  uint8_t       _version = 0xFF;
+  uint32_t      _freqKhz = 868425;
+  uint32_t      _txTeUs  = 400; // Nominal HCS300 (plage 260-660 us)
+  int           _shutterCount = 3;
+  Pfx868Shutter _shutters[PFX868_MAX_SHUTTERS];
+
+  void initDefaultShutters() {
+    memset(_shutters, 0, sizeof(_shutters));
+    _shutterCount = 3;
+
+    strncpy(_shutters[0].id, "Cuisine", sizeof(_shutters[0].id) - 1);
+    _shutters[0].serial = (1u << 12) | 0x067u;
+    _shutters[0].counter = 3;
+
+    strncpy(_shutters[1].id, "AncienBureau", sizeof(_shutters[1].id) - 1);
+    _shutters[1].serial = (2u << 12) | 0x067u;
+    _shutters[1].counter = 3;
+
+    strncpy(_shutters[2].id, "PieceDuFond", sizeof(_shutters[2].id) - 1);
+    _shutters[2].serial = (3u << 12) | 0x067u;
+    _shutters[2].counter = 3;
+  }
+
+  void loadStateFromNvs() {
+    Preferences prefs;
+    if (!prefs.begin("pfx868", true)) return;
+    for (int i = 0; i < _shutterCount; ++i) {
+      String kCnt = String("cnt_") + i;
+      String kEnr = String("enr_") + i;
+      _shutters[i].counter  = prefs.getUShort(kCnt.c_str(), 3);
+      _shutters[i].enrolled = prefs.getBool(kEnr.c_str(), false);
+    }
+    prefs.end();
+  }
+
+  void saveShutterNvs(int idx) {
+    if (idx < 0 || idx >= _shutterCount) return;
+    Preferences prefs;
+    if (!prefs.begin("pfx868", false)) return;
+    String kCnt = String("cnt_") + idx;
+    String kEnr = String("enr_") + idx;
+    prefs.putUShort(kCnt.c_str(), _shutters[idx].counter);
+    prefs.putBool(kEnr.c_str(), _shutters[idx].enrolled);
+    prefs.end();
+  }
+
+  // ---- Bas niveau SPI CC1101 (1 MHz, mode 0) ----
+  void strobe(uint8_t cmd) {
+    _spi.beginTransaction(SPISettings(1000000, MSBFIRST, SPI_MODE0));
+    digitalWrite(CC1101_PIN_CS, LOW);
+    _spi.transfer(cmd);
+    digitalWrite(CC1101_PIN_CS, HIGH);
+    _spi.endTransaction();
+  }
+
+  uint8_t readReg(uint8_t addr) {
+    _spi.beginTransaction(SPISettings(1000000, MSBFIRST, SPI_MODE0));
+    digitalWrite(CC1101_PIN_CS, LOW);
+    _spi.transfer(addr | 0x80);
+    uint8_t v = _spi.transfer(0x00);
+    digitalWrite(CC1101_PIN_CS, HIGH);
+    _spi.endTransaction();
+    return v;
+  }
+
+  uint8_t readStatusReg(uint8_t addr) {
+    _spi.beginTransaction(SPISettings(1000000, MSBFIRST, SPI_MODE0));
+    digitalWrite(CC1101_PIN_CS, LOW);
+    _spi.transfer(addr | 0xC0); // READ + BURST pour registres de statut (0x30..0x3D)
+    uint8_t v = _spi.transfer(0x00);
+    digitalWrite(CC1101_PIN_CS, HIGH);
+    _spi.endTransaction();
+    return v;
+  }
+
+  void writeRegVerified(uint8_t addr, uint8_t val) {
+    for (int attempt = 0; attempt < 5; ++attempt) {
+      _spi.beginTransaction(SPISettings(1000000, MSBFIRST, SPI_MODE0));
+      digitalWrite(CC1101_PIN_CS, LOW);
+      _spi.transfer(addr);
+      _spi.transfer(val);
+      digitalWrite(CC1101_PIN_CS, HIGH);
+      _spi.endTransaction();
+      if (addr > 0x2E || readReg(addr) == val) return;
+      delayMicroseconds(1000);
+    }
+  }
+
+  void applyProfaluxOokConfig() {
+    // Configuration SmartRF validée OpenProfalux : OOK 868.425 MHz mode série asynchrone GDO0
+    static const struct { uint8_t reg, val; } regs[] = {
+      { 0x00, 0x0D }, // IOCFG2
+      { 0x02, 0x0D }, // IOCFG0 (Serial data sur GDO0)
+      { 0x03, 0x47 }, // FIFOTHR
+      { 0x06, 0xFF }, // PKTLEN
+      { 0x08, 0x32 }, // PKTCTRL0 (Async serial, infinite packet)
+      { 0x0D, 0x21 }, // FREQ2 (868.425 MHz @ 26 MHz crystal)
+      { 0x0E, 0x66 }, // FREQ1
+      { 0x0F, 0xA5 }, // FREQ0
+      { 0x10, 0xC6 }, // MDMCFG4 (RX BW 102 kHz)
+      { 0x11, 0x83 }, // MDMCFG3
+      { 0x12, 0x30 }, // MDMCFG2 (OOK/ASK, no sync/preamble)
+      { 0x13, 0x22 }, // MDMCFG1
+      { 0x14, 0xF8 }, // MDMCFG0
+      { 0x15, 0x15 }, // DEVIATN
+      { 0x17, 0x3C }, // MCSM1
+      { 0x18, 0x18 }, // MCSM0 (FS_AUTOCAL IDLE->TX/RX)
+      { 0x19, 0x14 }, // FOCCFG
+      { 0x20, 0xFB }, // WORCTRL
+      { 0x21, 0xB6 }, // FREND1
+      { 0x22, 0x11 }, // FREND0 (OOK utilise PATABLE[0] et [1])
+      { 0x23, 0xE9 }, // FSCAL3
+      { 0x24, 0x2A }, // FSCAL2
+      { 0x25, 0x00 }, // FSCAL1
+      { 0x26, 0x1F }, // FSCAL0
+      { 0x2C, 0x81 }, // TEST2
+      { 0x2D, 0x35 }, // TEST1
+      { 0x2E, 0x09 }, // TEST0
+    };
+    strobe(0x36); // SIDLE
+    for (size_t i = 0; i < sizeof(regs) / sizeof(regs[0]); ++i) {
+      writeRegVerified(regs[i].reg, regs[i].val);
+    }
+    // PATABLE burst OOK : [0]=0x00 (OFF), [1]=0xC0 (+10 dBm ON)
+    _spi.beginTransaction(SPISettings(1000000, MSBFIRST, SPI_MODE0));
+    digitalWrite(CC1101_PIN_CS, LOW);
+    _spi.transfer(0x3E | 0x40);
+    _spi.transfer(0x00);
+    _spi.transfer(0xC0);
+    digitalWrite(CC1101_PIN_CS, HIGH);
+    _spi.endTransaction();
+  }
+
+  // ---- KeeLoq 528 tours + table Profalux 0x067 (slots 0..9) ----
+  static inline uint32_t klBit(uint64_t x, uint32_t n) { return (uint32_t)((x >> n) & 1ULL); }
+  static inline uint32_t klG5(uint32_t x, uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint32_t e) {
+    return (klBit(x, a) << 0) | (klBit(x, b) << 1) | (klBit(x, c) << 2) | (klBit(x, d) << 3) | (klBit(x, e) << 4);
+  }
+  static uint32_t keeloqEncrypt(uint32_t data, uint64_t key) {
+    uint32_t x = data;
+    for (uint32_t r = 0; r < 528; ++r) {
+      uint32_t nlf = klBit(0x3A5C742Eu, klG5(x, 1, 9, 20, 26, 31));
+      uint32_t b = klBit(x, 0) ^ klBit(x, 16) ^ klBit(key, r & 63) ^ nlf;
+      x = (x >> 1) | (b << 31);
+    }
+    return x;
+  }
+
+  static bool pfxKeyForSerial(uint32_t serial, uint64_t& outKey) {
+    if ((serial & 0x3FFu) != 0x067u) return false;
+    uint32_t idx = (serial >> 12) - 1u;
+    static const uint64_t PFX_OBF[10] = {
+      0xA4D87A18212ABBD3ULL, 0x66FC3402B786F87AULL, 0xE68DC12D255BC510ULL,
+      0xE37208B6ED66811DULL, 0x86245395FFC36BABULL, 0xCE4206992A2E788AULL,
+      0x8F3172C24954A14FULL, 0xF8D43DE0FF9A09ACULL, 0xEDF6D4E357EC9F89ULL,
+      0x90DDB2C3FA640217ULL
+    };
+    if (idx >= 10u) return false;
+    uint32_t hi = keeloqEncrypt(0xA5A50000u ^ (idx * 0x01000193u), 0x1B7A4C2E93F5A681ULL);
+    uint32_t lo = keeloqEncrypt(0x5A5A5A5Au ^ (idx * 0x01000193u), 0xC4E9D30F2A75B18CULL);
+    outKey = PFX_OBF[idx] ^ (((uint64_t)hi << 32) | lo);
+    return true;
+  }
+
+  static inline uint8_t rev4(uint8_t b) {
+    return (uint8_t)(((b & 1) << 3) | ((b & 2) << 1) | ((b & 4) >> 1) | ((b & 8) >> 3));
+  }
+
+  static bool buildProfaluxFrame(uint32_t serial, uint8_t button, uint16_t counter, char out[68]) {
+    uint64_t key = 0;
+    if (!pfxKeyForSerial(serial, key)) return false;
+
+    uint16_t discrim = (uint16_t)(serial & 0xFFF);
+    uint32_t plain = ((uint32_t)(button & 0xF) << 28) | ((uint32_t)(discrim & 0xFFF) << 16) | counter;
+    uint32_t enc = keeloqEncrypt(plain, key);
+
+    uint32_t encTx = 0;
+    for (int k = 0; k < 32; ++k) encTx |= ((enc >> k) & 1u) << (31 - k);
+
+    uint8_t frame[9];
+    memset(frame, 0, sizeof(frame));
+    frame[0] = (encTx >> 24) & 0xFF;
+    frame[1] = (encTx >> 16) & 0xFF;
+    frame[2] = (encTx >>  8) & 0xFF;
+    frame[3] =  encTx        & 0xFF;
+
+    uint32_t sr = 0;
+    for (int k = 0; k < 28; ++k) sr |= ((serial >> k) & 1u) << (27 - k);
+    frame[4] = (sr >> 20) & 0xFF;
+    frame[5] = (sr >> 12) & 0xFF;
+    frame[6] = (sr >>  4) & 0xFF;
+    frame[7] = ((sr & 0xF) << 4) | rev4(button);
+    frame[8] = 0x40; // statut '01' = RPT=1
+
+    for (int i = 0; i < 66; ++i) {
+      out[i] = ((frame[i / 8] >> (7 - (i % 8))) & 1) ? '1' : '0';
+    }
+    out[66] = '\0';
+    return true;
+  }
+
+  // ---- Émission OOK PWM sur GDO0 ----
+  void txBurst(const char* bits, int repeats) {
+    const uint32_t te  = _txTeUs;
+    const uint32_t te2 = te * 2;
+    const uint32_t hdr = te * 10;
+
+    pinMode(CC1101_PIN_GDO0, OUTPUT);
+    digitalWrite(CC1101_PIN_GDO0, LOW);
+
+    strobe(0x35); // STX
+    delayMicroseconds(800); // Calage PLL (FS_AUTOCAL)
+
+    for (int r = 0; r < repeats; ++r) {
+      // Préambule : 23 alternances H/L de Te
+      for (int i = 0; i < 23; ++i) {
+        digitalWrite(CC1101_PIN_GDO0, (i & 1) == 0 ? HIGH : LOW);
+        delayMicroseconds(te);
+      }
+      // En-tête : silence 10 * Te
+      digitalWrite(CC1101_PIN_GDO0, LOW);
+      delayMicroseconds(hdr);
+
+      // 66 bits PWM HCS300 : '1' = H(Te) L(2*Te), '0' = H(2*Te) L(Te)
+      for (int i = 0; i < 66; ++i) {
+        if (bits[i] == '1') {
+          digitalWrite(CC1101_PIN_GDO0, HIGH); delayMicroseconds(te);
+          digitalWrite(CC1101_PIN_GDO0, LOW);  delayMicroseconds(te2);
+        } else {
+          digitalWrite(CC1101_PIN_GDO0, HIGH); delayMicroseconds(te2);
+          digitalWrite(CC1101_PIN_GDO0, LOW);  delayMicroseconds(te);
+        }
+      }
+      digitalWrite(CC1101_PIN_GDO0, LOW);
+      delayMicroseconds(2000);
+      yield();
+    }
+
+    strobe(0x36); // SIDLE
+  }
+};

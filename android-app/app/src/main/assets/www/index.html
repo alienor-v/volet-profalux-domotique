@@ -562,6 +562,25 @@
             </div>
           </div>
 
+          <!-- Enrôlement 868 MHz (CC1101 branché sur l'ESP32-C6) -->
+          <div class="card glass" style="margin-bottom:16px;">
+            <div class="card-header-row" style="margin-bottom:10px;">
+              <div>
+                <h3 class="card-title">Appairage 868 MHz — CC1101 intégré</h3>
+                <p class="card-sub">Enrôle tes 3 anciens volets Profalux 868 MHz directement depuis ton ESP32-C6 SuperMini.</p>
+              </div>
+              <span class="chip-btn chip-sm" id="cc1101-status-badge">CC1101 : en attente</span>
+            </div>
+            <p class="toggle-desc" style="margin-bottom:12px;">
+              1) Mets le volet en mode apprentissage avec sa télécommande 868 MHz d'origine, puis 2) clique sur le bouton du volet ci-dessous (émission 5 s → le volet fait un petit va-et-vient).
+            </p>
+            <div class="velux-paired-actions" style="flex-wrap:wrap;gap:8px;">
+              <button class="btn btn-primary btn-sm" type="button" data-enrol-cc1101="Cuisine">Enrôler Cuisine</button>
+              <button class="btn btn-primary btn-sm" type="button" data-enrol-cc1101="AncienBureau">Enrôler Ancien bureau</button>
+              <button class="btn btn-primary btn-sm" type="button" data-enrol-cc1101="PieceDuFond">Enrôler Pièce du fond</button>
+            </div>
+          </div>
+
           <!-- Réinitialisation Zigbee -->
           <div class="card glass danger-card">
             <div class="danger-content">
@@ -774,10 +793,10 @@
               </div>
             </div>
 
-            <!-- 6. OpenProfalux 868 MHz (ESP32 + CC1101 pour les 3 anciens volets) -->
+            <!-- 6. OpenProfalux 868 MHz (CC1101 intégré sur ESP32-C6 ou boîtier dédié) -->
             <div class="card glass settings-card">
-              <h3 class="card-title">OpenProfalux 868 MHz (CC1101)</h3>
-              <p class="card-sub">Pilote vos 3 volets Profalux 868 MHz (Cuisine, Ancien bureau, Pièce du fond) via <code>Isno-Open/OpenProfalux</code>.</p>
+              <h3 class="card-title">Profalux 868 MHz (CC1101)</h3>
+              <p class="card-sub">Pilote vos 3 anciens volets (Cuisine, Ancien bureau, Pièce du fond) via le CC1101 branché sur votre ESP32-C6 (<code>192.168.1.50</code>).</p>
 
               <div class="segmented-control" role="group" aria-label="Mode OpenProfalux">
                 <button class="seg-btn active" id="btn-openprofalux-sim" type="button">Simulation</button>
@@ -785,8 +804,8 @@
               </div>
 
               <div class="form-group">
-                <label for="input-openprofalux-host">Adresse du boîtier OpenProfalux</label>
-                <input type="url" id="input-openprofalux-host" class="input" placeholder="http://openprofalux-xxxx.local ou http://192.168.1.x" autocomplete="off" spellcheck="false">
+                <label for="input-openprofalux-host">Adresse du boîtier CC1101 (ESP32-C6)</label>
+                <input type="url" id="input-openprofalux-host" class="input" placeholder="http://192.168.1.50" autocomplete="off" spellcheck="false">
               </div>
 
               <div class="velux-paired-actions">

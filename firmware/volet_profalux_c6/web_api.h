@@ -9,6 +9,7 @@
 
 #include "config.h"
 #include "zigbee_profalux.h"
+#include "cc1101_profalux.h"
 #include "solar_scheduler.h"
 
 // ============================================================================
@@ -232,10 +233,11 @@ setInterval(refresh,2000);
 // ============================================================================
 class VoletWebApi {
 public:
-  void begin(VoletConfig* cfg, ZigbeeProfaluxBridge* zb, SolarScheduler* sched) {
-    _cfg   = cfg;
-    _zb    = zb;
-    _sched = sched;
+  void begin(VoletConfig* cfg, ZigbeeProfaluxBridge* zb, SolarScheduler* sched, CC1101Profalux868* cc1101 = nullptr) {
+    _cfg    = cfg;
+    _zb     = zb;
+    _sched  = sched;
+    _cc1101 = cc1101;
 
     startMdns();
 
@@ -276,6 +278,14 @@ public:
     _server.on("/api/home", HTTP_POST, [this]() { handlePostHome(); });
     _server.on("/api/home", HTTP_OPTIONS, [this]() { handleCorsPreflight(); });
 
+    // Endpoints CC1101 868 MHz intégrés (compatibles OpenProfalux /api/shutter)
+    _server.on("/api/shutter", HTTP_POST, [this]() { handlePostCC1101Shutter(); });
+    _server.on("/api/shutter", HTTP_OPTIONS, [this]() { handleCorsPreflight(); });
+    _server.on("/api/cc1101/status", HTTP_GET, [this]() { handleGetCC1101Status(); });
+    _server.on("/api/cc1101/status", HTTP_OPTIONS, [this]() { handleCorsPreflight(); });
+    _server.on("/api/cc1101/enrol", HTTP_POST, [this]() { handlePostCC1101Enrol(); });
+    _server.on("/api/cc1101/enrol", HTTP_OPTIONS, [this]() { handleCorsPreflight(); });
+
     // Route globale : gère tout OPTIONS CORS inconnu et renvoie 404 JSON sinon
     _server.onNotFound([this]() {
       if (_server.method() == HTTP_OPTIONS) {
@@ -298,6 +308,7 @@ private:
   VoletConfig* _cfg = nullptr;
   ZigbeeProfaluxBridge* _zb = nullptr;
   SolarScheduler* _sched = nullptr;
+  CC1101Profalux868* _cc1101 = nullptr;
 
   void startMdns() {
     if (!_cfg) return;
@@ -415,6 +426,7 @@ private:
     json += "\"sunset\":\"";          json += jsonEscape(sunsetStr);                json += "\"},";
     json += "\"vacationMode\":";      json += vacMode ? "true" : "false";           json += ",";
     json += "\"nextSchedule\":";      json += nextSchJson;                          json += ",";
+    json += "\"cc1101Detected\":";    json += (_cc1101 && _cc1101->isDetected()) ? "true" : "false"; json += ",";
     json += "\"uptimeSec\":";         json += String(millis() / 1000UL);
     json += "}";
 
@@ -718,6 +730,77 @@ private:
     _zb->resetZigbee();
     voletLog("warn", "Réinitialisation des paramètres Zigbee exécutée (Wi-Fi conservé).");
     sendJson(200, "{\"ok\":true,\"reset\":true}");
+  }
+
+  // --------------------------------------------------------------------------
+  // CC1101 868 MHz : GET /api/cc1101/status, POST /api/shutter, POST /api/cc1101/enrol
+  // --------------------------------------------------------------------------
+  void handleGetCC1101Status() {
+    bool det = _cc1101 && _cc1101->isDetected();
+    String json = "{";
+    json += "\"ok\":true,\"detected\":"; json += det ? "true" : "false";
+    json += ",\"partnum\":"; json += String(_cc1101 ? _cc1101->getPartnum() : 255);
+    json += ",\"version\":"; json += String(_cc1101 ? _cc1101->getVersion() : 255);
+    json += ",\"freqKhz\":"; json += String(_cc1101 ? _cc1101->getFreqKhz() : 868425);
+    json += ",\"shutters\":[";
+    if (_cc1101) {
+      for (int i = 0; i < _cc1101->getShutterCount(); ++i) {
+        const Pfx868Shutter* sh = _cc1101->getShutter(i);
+        if (!sh) continue;
+        if (i > 0) json += ",";
+        char serHex[16];
+        snprintf(serHex, sizeof(serHex), "0x%07X", (unsigned)sh->serial);
+        json += "{\"id\":\""; json += jsonEscape(String(sh->id));
+        json += "\",\"serial\":\""; json += serHex;
+        json += "\",\"counter\":"; json += String(sh->counter);
+        json += ",\"enrolled\":"; json += sh->enrolled ? "true" : "false";
+        json += "}";
+      }
+    }
+    json += "]}";
+    sendJson(200, json);
+  }
+
+  void handlePostCC1101Shutter() {
+    if (!_cc1101 || !_cc1101->isDetected()) {
+      sendJson(503, "{\"ok\":false,\"error\":\"Module CC1101 868 MHz non détecté sur cet ESP32-C6\"}");
+      return;
+    }
+    String body = _server.arg("plain");
+    String id, cmd;
+    VoletJson::getString(body, "id", id);
+    VoletJson::getString(body, "cmd", cmd);
+    if (cmd.length() == 0) VoletJson::getString(body, "action", cmd);
+    if (id.length() == 0 || cmd.length() == 0) {
+      sendJson(400, "{\"ok\":false,\"error\":\"Paramètres id et cmd requis\"}");
+      return;
+    }
+    bool ok = _cc1101->sendCommand(id, cmd);
+    if (!ok) {
+      sendJson(400, "{\"ok\":false,\"error\":\"Volet inconnu ou commande invalide\"}");
+      return;
+    }
+    sendJson(200, String("{\"ok\":true,\"id\":\"") + jsonEscape(id) + "\",\"cmd\":\"" + jsonEscape(cmd) + "\"}");
+  }
+
+  void handlePostCC1101Enrol() {
+    if (!_cc1101 || !_cc1101->isDetected()) {
+      sendJson(503, "{\"ok\":false,\"error\":\"Module CC1101 868 MHz non détecté sur cet ESP32-C6\"}");
+      return;
+    }
+    String body = _server.arg("plain");
+    String id;
+    VoletJson::getString(body, "id", id);
+    if (id.length() == 0) {
+      sendJson(400, "{\"ok\":false,\"error\":\"Paramètre id requis (Cuisine, AncienBureau, PieceDuFond)\"}");
+      return;
+    }
+    bool ok = _cc1101->emitLearn(id);
+    if (!ok) {
+      sendJson(400, "{\"ok\":false,\"error\":\"Volet 868 MHz inconnu\"}");
+      return;
+    }
+    sendJson(200, String("{\"ok\":true,\"enrolled\":true,\"id\":\"") + jsonEscape(id) + "\"}");
   }
 
   // --------------------------------------------------------------------------

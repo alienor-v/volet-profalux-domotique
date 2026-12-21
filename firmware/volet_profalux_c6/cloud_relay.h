@@ -8,6 +8,7 @@
 #include <time.h>
 #include "config.h"
 #include "zigbee_profalux.h"
+#include "cc1101_profalux.h"
 
 // ============================================================================
 // RELAIS CLOUD 4G (ntfy.sh) — CONTRÔLE À DISTANCE SANS PC NI RASPBERRY
@@ -18,8 +19,9 @@
 // ============================================================================
 class CloudRelay4G {
 public:
-  void begin(ZigbeeProfaluxBridge* zb) {
+  void begin(ZigbeeProfaluxBridge* zb, CC1101Profalux868* cc1101 = nullptr) {
     _zb = zb;
+    _cc1101 = cc1101;
     if (_taskHandle != nullptr) return;
     xTaskCreate(
       relayTaskEntry,
@@ -37,6 +39,7 @@ public:
 
 private:
   ZigbeeProfaluxBridge* _zb = nullptr;
+  CC1101Profalux868* _cc1101 = nullptr;
   TaskHandle_t _taskHandle = nullptr;
   String _lastMsgId;
   String _cachedMdnsHost;
@@ -183,7 +186,12 @@ private:
         cmd = (action == "open") ? "up" : (action == "close") ? "down" : "stop";
       }
       if (id.length() > 0) {
-        relayToOpenProfalux(host, id, cmd);
+        if (_cc1101 && _cc1101->isDetected()) {
+          voletLogf("info", "Commande 4G reçue -> CC1101 local (%s : %s)", id.c_str(), cmd.c_str());
+          _cc1101->sendCommand(id, cmd);
+        } else {
+          relayToOpenProfalux(host, id, cmd);
+        }
         _handledCount++;
       }
     }

@@ -18,6 +18,7 @@
 
 #include "config.h"
 #include "zigbee_profalux.h"
+#include "cc1101_profalux.h"
 #include "solar_scheduler.h"
 #include "web_api.h"
 #include "cloud_relay.h"
@@ -27,6 +28,7 @@
 // ============================================================================
 VoletConfig          voletCfg;
 ZigbeeProfaluxBridge zigbeeBridge;
+CC1101Profalux868    cc1101Bridge;
 SolarScheduler       solarScheduler;
 VoletWebApi          webApi;
 CloudRelay4G         cloudRelay;
@@ -244,10 +246,14 @@ static void handleScheduledActions() {
               ruleName.c_str(), act.c_str(), pos);
     if (act == "open") {
       zigbeeBridge.open();
+      cc1101Bridge.sendAllEnrolled("up");
     } else if (act == "close") {
       zigbeeBridge.close();
+      cc1101Bridge.sendAllEnrolled("down");
     } else if (act == "position") {
       zigbeeBridge.setPosition(pos);
+      if (pos >= 75) cc1101Bridge.sendAllEnrolled("up");
+      else if (pos <= 25) cc1101Bridge.sendAllEnrolled("down");
     } else {
       voletLogf("warn", "Action d'horaire inconnue ignorée : %s", act.c_str());
     }
@@ -282,14 +288,17 @@ void setup() {
   // 3. Démarre le coordinateur Zigbee 3.0 Profalux (tâche FreeRTOS dédiée)
   zigbeeBridge.begin(&voletCfg);
 
+  // 3b. Détecte et initialise le module radio CC1101 868 MHz (si branché en SPI)
+  cc1101Bridge.begin();
+
   // 4. Démarre le planificateur solaire NOAA et charge les règles NVS
   solarScheduler.begin(&voletCfg);
 
   // 5. Démarre le serveur Web REST + interface embarquée sur le port 80
-  webApi.begin(&voletCfg, &zigbeeBridge, &solarScheduler);
+  webApi.begin(&voletCfg, &zigbeeBridge, &solarScheduler, &cc1101Bridge);
 
-  // 6. Démarre le relais Cloud 4G HTTPS (contrôle à distance sans PC)
-  cloudRelay.begin(&zigbeeBridge);
+  // 6. Démarre le relais Cloud 4G (contrôle à distance Salon Zigbee + 868 MHz CC1101)
+  cloudRelay.begin(&zigbeeBridge, &cc1101Bridge);
 
   voletLog("info", "Système prêt. Maintenez le bouton BOOT 5s pour appairer un volet Profalux.");
 }
