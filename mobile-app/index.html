@@ -774,10 +774,10 @@
               </div>
             </div>
 
-            <!-- 6. OpenProfalux 868 MHz (ESP32 + CC1101 pour les 3 volets du bas) -->
+            <!-- 6. OpenProfalux 868 MHz (ESP32 + CC1101 pour les 3 anciens volets) -->
             <div class="card glass settings-card">
               <h3 class="card-title">OpenProfalux 868 MHz (CC1101)</h3>
-              <p class="card-sub">Pilote vos 3 volets Profalux 868 MHz du bas (Cuisine, Salon, Pièce du fond) via <code>Isno-Open/OpenProfalux</code>.</p>
+              <p class="card-sub">Pilote vos 3 volets Profalux 868 MHz (Cuisine, Ancien bureau, Pièce du fond) via <code>Isno-Open/OpenProfalux</code>.</p>
 
               <div class="segmented-control" role="group" aria-label="Mode OpenProfalux">
                 <button class="seg-btn active" id="btn-openprofalux-sim" type="button">Simulation</button>
@@ -786,7 +786,7 @@
 
               <div class="form-group">
                 <label for="input-openprofalux-host">Adresse du boîtier OpenProfalux</label>
-                <input type="url" id="input-openprofalux-host" class="input" placeholder="http://openprofalux.local" autocomplete="off" spellcheck="false">
+                <input type="url" id="input-openprofalux-host" class="input" placeholder="http://openprofalux-xxxx.local ou http://192.168.1.x" autocomplete="off" spellcheck="false">
               </div>
 
               <div class="velux-paired-actions">
@@ -1016,7 +1016,7 @@
         </div>
         <div class="form-group hidden" id="dev-openprofalux-group">
           <label for="dev-openprofalux-id">ID / Nom du volet dans OpenProfalux</label>
-          <input type="text" id="dev-openprofalux-id" class="input" placeholder="Ex : Cuisine, Salon, PieceDuFond">
+          <input type="text" id="dev-openprofalux-id" class="input" placeholder="Ex : Cuisine, AncienBureau, PieceDuFond">
         </div>
         <div class="form-group hidden" id="dev-host-group">
           <label for="dev-host">Adresse ESP32 dédiée (optionnel)</label>

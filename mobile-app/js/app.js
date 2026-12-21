@@ -758,6 +758,10 @@ function renderVoletTab() {
     if (selected && selected.protocol === 'velux_active') {
       zbDot.className = 'meta-dot is-online';
       zbTxt.textContent = `VELUX ACTIVE · ${selected.room}`;
+    } else if (selected && selected.protocol === 'openprofalux') {
+      const opSim = home.getOpenProfaluxConfig().simulationMode;
+      zbDot.className = `meta-dot ${opSim ? 'is-sim' : 'is-online'}`;
+      zbTxt.textContent = `OpenProfalux 868 MHz${opSim ? ' (Simu)' : ''} · ${selected.room}`;
     } else {
       zbDot.className = `meta-dot ${st.zigbeePaired ? 'is-online' : 'is-offline'}`;
       zbTxt.textContent = st.zigbeePaired ? `Zigbee appairé · ${selected?.room || ''}` : 'Zigbee non appairé';
@@ -1591,14 +1595,16 @@ function bindEvents() {
   });
 
   // Réglages OpenProfalux 868 MHz (ESP32 + CC1101)
-  $('btn-openprofalux-sim')?.addEventListener('click', () => {
+  $('btn-openprofalux-sim')?.addEventListener('click', async () => {
     home.saveOpenProfaluxConfig({ simulationMode: true });
     syncVeluxForm();
+    await home.syncToRemote({ triggerDownload: false });
     showToast('OpenProfalux 868 MHz en mode Simulation', 'info');
   });
-  $('btn-openprofalux-real')?.addEventListener('click', () => {
+  $('btn-openprofalux-real')?.addEventListener('click', async () => {
     home.saveOpenProfaluxConfig({ simulationMode: false });
     syncVeluxForm();
+    await home.syncToRemote({ triggerDownload: false });
     showToast('OpenProfalux 868 MHz en mode Boîtier Réel', 'success');
   });
   $('btn-save-openprofalux')?.addEventListener('click', async () => {
@@ -1987,6 +1993,7 @@ async function bootstrap() {
   setRangeFill($('position-slider'));
   await loadAllData({ silent: true });
   const syncInfo = await home.syncFromRemote();
+  syncVeluxForm();
   renderMaisonTab();
   renderVoletTab();
   if (home.recoveredFromV1) {

@@ -4,14 +4,17 @@
 #include <WiFi.h>
 #include <WiFiClient.h>
 #include <HTTPClient.h>
+#include <ESPmDNS.h>
+#include <time.h>
 #include "config.h"
 #include "zigbee_profalux.h"
 
 // ============================================================================
-// RELAIS CLOUD 4G HTTPS (ntfy.sh) — CONTRÔLE À DISTANCE SANS PC NI RASPBERRY
-// - Écoute le canal privé chiffré HTTPS toutes les 4s dans une tâche dédiée
-// - Vérifie le secret JSON ("key") + ignore les messages déjà traités
+// RELAIS CLOUD 4G (ntfy.sh) — CONTRÔLE À DISTANCE SANS PC NI RASPBERRY
+// - Écoute le canal privé toutes les 3s dans une tâche dédiée
+// - Vérifie le secret JSON ("key") + ignore les messages déjà traités ou périmés
 // - Pilote le Volet Salon (Zigbee) ET relaie en Wi-Fi local vers OpenProfalux
+//   (avec résolution mDNS automatique si l'adresse est en .local)
 // ============================================================================
 class CloudRelay4G {
 public:
@@ -26,7 +29,7 @@ public:
       1,
       &_taskHandle
     );
-    voletLog("info", "Relais Cloud 4G HTTPS démarré (Salon + OpenProfalux à distance).");
+    voletLog("info", "Relais Cloud 4G démarré (Salon + OpenProfalux à distance).");
   }
 
   bool isOnline() const { return _lastPollOk; }
@@ -36,6 +39,8 @@ private:
   ZigbeeProfaluxBridge* _zb = nullptr;
   TaskHandle_t _taskHandle = nullptr;
   String _lastMsgId;
+  String _cachedMdnsHost;
+  String _cachedMdnsIp;
   volatile bool _lastPollOk = false;
   volatile uint32_t _handledCount = 0;
 
@@ -48,11 +53,11 @@ private:
     String pat = String("\"") + key + "\":";
     int kIdx = src.indexOf(pat);
     if (kIdx < 0) return false;
-    int col = kIdx + pat.length() - 1;
-    int q1 = src.indexOf('"', col + 1);
-    if (q1 < 0) return false;
+    int i = kIdx + pat.length();
+    while (i < (int)src.length() && (src[i] == ' ' || src[i] == '\t' || src[i] == '\r' || src[i] == '\n')) ++i;
+    if (i >= (int)src.length() || src[i] != '"') return false;
     String res;
-    for (int i = q1 + 1; i < (int)src.length(); ++i) {
+    for (++i; i < (int)src.length(); ++i) {
       char c = src[i];
       if (c == '\\' && i + 1 < (int)src.length()) {
         char n = src[++i];
@@ -84,10 +89,50 @@ private:
     return true;
   }
 
+  String resolveLocalBaseUrl(const String& base) {
+    String scheme = "http://";
+    int start = 0;
+    if (base.startsWith("http://")) {
+      start = 7;
+    } else if (base.startsWith("https://")) {
+      scheme = "https://";
+      start = 8;
+    }
+    int slash = base.indexOf('/', start);
+    String hostPort = (slash < 0) ? base.substring(start) : base.substring(start, slash);
+    String path = (slash < 0) ? String("") : base.substring(slash);
+
+    int colon = hostPort.indexOf(':');
+    String host = (colon < 0) ? hostPort : hostPort.substring(0, colon);
+    String port = (colon < 0) ? String("") : hostPort.substring(colon);
+
+    String hostLower = host;
+    hostLower.toLowerCase();
+    if (!hostLower.endsWith(".local")) {
+      return base;
+    }
+
+    String mdnsName = host.substring(0, host.length() - 6);
+    if (_cachedMdnsHost == mdnsName && _cachedMdnsIp.length() > 0) {
+      return scheme + _cachedMdnsIp + port + path;
+    }
+
+    IPAddress ip = MDNS.queryHost(mdnsName.c_str(), 1500);
+    if (ip != INADDR_NONE) {
+      _cachedMdnsHost = mdnsName;
+      _cachedMdnsIp = ip.toString();
+      voletLogf("info", "mDNS résolu : %s.local -> %s", mdnsName.c_str(), _cachedMdnsIp.c_str());
+      return scheme + _cachedMdnsIp + port + path;
+    }
+    voletLogf("warn", "mDNS introuvable pour %s.local (utilise son IP fixe en Réglages)", mdnsName.c_str());
+    return base;
+  }
+
   void relayToOpenProfalux(const String& hostRaw, const String& shutterId, const String& cmd) {
     String base = hostRaw.length() > 0 ? hostRaw : String(OPENPROFALUX_DEFAULT_HOST);
     while (base.endsWith("/")) base.remove(base.length() - 1);
-    String url = base + "/api/shutter";
+    String resolved = resolveLocalBaseUrl(base);
+    String url = resolved + "/api/shutter";
     String body = String("{\"id\":\"") + jsonEscape(shutterId) + "\",\"cmd\":\"" + jsonEscape(cmd) + "\"}";
 
     WiFiClient client;
@@ -97,9 +142,14 @@ private:
       http.addHeader("Content-Type", "application/json");
       int code = http.POST(body);
       http.end();
+      if (code < 0 && _cachedMdnsIp.length() > 0) {
+        // Invalide le cache mDNS si l'IP d'OpenProfalux a changé
+        _cachedMdnsHost = "";
+        _cachedMdnsIp = "";
+      }
       voletLogf(code >= 200 && code < 300 ? "info" : "warn",
                 "Relais 4G -> OpenProfalux (%s, id=%s, cmd=%s) HTTP %d",
-                base.c_str(), shutterId.c_str(), cmd.c_str(), code);
+                resolved.c_str(), shutterId.c_str(), cmd.c_str(), code);
     }
   }
 
@@ -148,45 +198,56 @@ private:
     String url = String("http://ntfy.sh/") + CLOUD_RELAY_TOPIC + "/json?poll=1&since=" +
                  (_lastMsgId.length() > 0 ? _lastMsgId : String("15s"));
 
-    WiFiClient client;
-    client.setTimeout(3);
+    String body;
+    {
+      WiFiClient client;
+      client.setTimeout(3);
 
-    HTTPClient http;
-    http.setTimeout(3500);
-    if (!http.begin(client, url)) {
-      _lastPollOk = false;
-      return;
+      HTTPClient http;
+      http.setTimeout(3500);
+      if (!http.begin(client, url)) {
+        _lastPollOk = false;
+        return;
+      }
+
+      int code = http.GET();
+      if (code == 200) {
+        _lastPollOk = true;
+        body = http.getString();
+      } else {
+        _lastPollOk = false;
+      }
+      http.end();
     }
 
-    int code = http.GET();
-    if (code == 200) {
-      _lastPollOk = true;
-      String body = http.getString();
-      int pos = 0;
-      while (pos < (int)body.length()) {
-        int nl = body.indexOf('\n', pos);
-        String line = (nl < 0) ? body.substring(pos) : body.substring(pos, nl);
-        line.trim();
-        if (line.length() > 2) {
-          String ev, msgId, msgBody;
-          extractJsonStr(line, "event", ev);
-          if (ev == "message") {
-            extractJsonStr(line, "id", msgId);
-            if (msgId.length() > 0 && msgId != _lastMsgId) {
-              _lastMsgId = msgId;
-              if (extractJsonStr(line, "message", msgBody)) {
-                processCommandPayload(msgBody);
-              }
+    if (body.length() == 0) return;
+
+    time_t nowSec = time(nullptr);
+    bool hasNtp = (nowSec > 1700000000L);
+
+    int pos = 0;
+    while (pos < (int)body.length()) {
+      int nl = body.indexOf('\n', pos);
+      String line = (nl < 0) ? body.substring(pos) : body.substring(pos, nl);
+      line.trim();
+      if (line.length() > 2) {
+        String ev, msgId, msgBody;
+        extractJsonStr(line, "event", ev);
+        if (ev == "message") {
+          extractJsonStr(line, "id", msgId);
+          if (msgId.length() > 0 && msgId != _lastMsgId) {
+            _lastMsgId = msgId;
+            int msgTime = 0;
+            bool stale = hasNtp && extractJsonInt(line, "time", msgTime) && (nowSec - (time_t)msgTime > 60);
+            if (!stale && extractJsonStr(line, "message", msgBody)) {
+              processCommandPayload(msgBody);
             }
           }
         }
-        if (nl < 0) break;
-        pos = nl + 1;
       }
-    } else {
-      _lastPollOk = false;
+      if (nl < 0) break;
+      pos = nl + 1;
     }
-    http.end();
   }
 
   void runLoop() {

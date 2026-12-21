@@ -38,6 +38,7 @@ static bool          g_wifiWasConnected = false;
 static bool          g_mdnsStarted      = false;
 static bool          g_ntpLogged        = false;
 static unsigned long g_lastWifiRetryMs  = 0;
+static char          g_activeSsid[64]   = WIFI_SSID;
 
 static void startMdnsService() {
   if (g_mdnsStarted) {
@@ -70,7 +71,6 @@ static void connectWifiInitial() {
   });
 
   // Choisit automatiquement le meilleur réseau 2.4 GHz entre YOUR_WIFI_SSID et YOUR_WIFI_SSID_EXT
-  static char activeSsid[64] = WIFI_SSID;
   int n = WiFi.scanNetworks(false, true);
   voletLogf("info", "Scan Wi-Fi : %d réseau(x) trouvé(s)", n);
   int bestRssi = -999;
@@ -83,15 +83,15 @@ static void connectWifiInitial() {
     if (s == "YOUR_WIFI_SSID" || s == "YOUR_WIFI_SSID_EXT") {
       if (rssi > bestRssi) {
         bestRssi = rssi;
-        strncpy(activeSsid, s.c_str(), sizeof(activeSsid) - 1);
-        activeSsid[sizeof(activeSsid) - 1] = '\0';
+        strncpy(g_activeSsid, s.c_str(), sizeof(g_activeSsid) - 1);
+        g_activeSsid[sizeof(g_activeSsid) - 1] = '\0';
       }
     }
   }
   WiFi.scanDelete();
 
-  voletLogf("info", "Connexion au Wi-Fi \"%s\"...", activeSsid);
-  WiFi.begin(activeSsid, WIFI_PASS);
+  voletLogf("info", "Connexion au Wi-Fi \"%s\"...", g_activeSsid);
+  WiFi.begin(g_activeSsid, WIFI_PASS);
 
   unsigned long startMs = millis();
   while (WiFi.status() != WL_CONNECTED && (millis() - startMs) < 15000UL) {
@@ -128,9 +128,9 @@ static void handleWifiAndNtp() {
     voletLog("warn", "Connexion Wi-Fi perdue, reconnexion automatique en cours...");
   } else if (!connected && (millis() - g_lastWifiRetryMs) >= 15000UL) {
     g_lastWifiRetryMs = millis();
-    voletLogf("warn", "Tentative de reconnexion Wi-Fi \"%s\"...", WIFI_SSID);
+    voletLogf("warn", "Tentative de reconnexion Wi-Fi \"%s\"...", g_activeSsid);
     WiFi.disconnect();
-    WiFi.begin(WIFI_SSID, WIFI_PASS);
+    WiFi.begin(g_activeSsid, WIFI_PASS);
   }
 
   if (!g_ntpLogged && isNtpSynced()) {

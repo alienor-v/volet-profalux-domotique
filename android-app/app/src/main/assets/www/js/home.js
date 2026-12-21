@@ -242,11 +242,24 @@ export class HomeManager {
   async testOpenProfaluxConnection() {
     const base = (this.openProfaluxConfig.host || 'http://openprofalux.local').replace(/\/+$/, '');
     const isLocalServer = typeof window !== 'undefined' && (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost');
-    const url = isLocalServer
+    const statusUrl = isLocalServer
       ? `/proxy?target=${encodeURIComponent(`${base}/api/status`)}`
       : `${base}/api/status`;
-    const data = await this._fetchJsonQuiet(url);
-    return data ? { ok: true, data } : { ok: false, error: `Boîtier OpenProfalux injoignable sur ${base}` };
+    const data = await this._fetchJsonQuiet(statusUrl);
+    if (data) return { ok: true, data };
+
+    // Fallback : certaines versions d'OpenProfalux servent uniquement l'interface HTML sur "/"
+    const rootUrl = isLocalServer
+      ? `/proxy?target=${encodeURIComponent(`${base}/`)}`
+      : `${base}/`;
+    try {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 3000);
+      const res = await fetch(rootUrl, { signal: ctrl.signal, cache: 'no-store' });
+      clearTimeout(t);
+      if (res.ok) return { ok: true, data: { status: 'online' } };
+    } catch { /* ignore */ }
+    return { ok: false, error: `Boîtier OpenProfalux injoignable sur ${base}` };
   }
 
   _loadMeta() {
@@ -690,14 +703,19 @@ export class HomeManager {
     return dev;
   }
 
-  addDevice({ name, room, protocol = 'velux_active', hasWindow = false, host = '' }) {
+  addDevice({ name, room, protocol = 'velux_active', hasWindow = false, host = '', openProfaluxId = '', scheduleMode = 'shared' }) {
     const id = `dev_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`;
+    const defaultBrand = protocol === 'velux_active'
+      ? 'VELUX ACTIVE'
+      : protocol === 'openprofalux'
+        ? 'OpenProfalux 868'
+        : 'Profalux Zigbee Z300';
     const dev = {
       id,
       name: (name || 'Nouvel équipement').trim(),
       room: (room || 'Pièce').trim(),
       protocol,
-      brand: protocol === 'velux_active' ? 'VELUX ACTIVE' : 'Volet roulant',
+      brand: defaultBrand,
       hasWindow: Boolean(hasWindow && protocol === 'velux_active'),
       position: 100,
       targetPosition: 100,
@@ -705,7 +723,8 @@ export class HomeManager {
       targetWindowPosition: 0,
       moving: false,
       host: host.trim(),
-      scheduleMode: 'shared',
+      openProfaluxId: (openProfaluxId || '').trim(),
+      scheduleMode: scheduleMode === 'custom' ? 'custom' : 'shared',
     };
     this.devices.push(dev);
     this._saveDevices();
@@ -931,6 +950,7 @@ export class HomeManager {
       }
     }
 
+    const pendingControls = [];
     for (const d of targets) {
       if (ch === 'window' && !d.hasWindow) continue;
       if (d.protocol === 'velux_active' && !this.veluxConfig.simulationMode && action !== 'stop') {
@@ -940,8 +960,11 @@ export class HomeManager {
         else d.targetPosition = target;
         d.moving = true;
       } else {
-        await this.controlDevice(d.id, action, value, { channel: ch });
+        pendingControls.push(this.controlDevice(d.id, action, value, { channel: ch }));
       }
+    }
+    if (pendingControls.length > 0) {
+      await Promise.allSettled(pendingControls);
     }
     this._ensureAnimationLoop();
     this._saveDevices();
