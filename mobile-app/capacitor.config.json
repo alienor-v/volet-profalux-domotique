@@ -1,0 +1,26 @@
+{
+  "appId": "ch.profalux.volet",
+  "appName": "Volet Profalux",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "http",
+    "cleartext": true
+  },
+  "android": {
+    "allowMixedContent": true,
+    "backgroundColor": "#0f172a"
+  },
+  "ios": {
+    "contentInset": "automatic",
+    "backgroundColor": "#0f172a",
+    "allowsLinkPreview": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 800,
+      "backgroundColor": "#0f172a",
+      "showSpinner": false
+    }
+  }
+}

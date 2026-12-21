@@ -1,0 +1,10 @@
+{
+  "name": "volet-profalux-velux-bridge",
+  "version": "1.0.0",
+  "type": "module",
+  "private": true,
+  "description": "Pont local HomeKit (HAP-IP) pour piloter la passerelle VELUX ACTIVE KIX 300 sur Wi-Fi local",
+  "dependencies": {
+    "hap-controller": "^0.8.0"
+  }
+}

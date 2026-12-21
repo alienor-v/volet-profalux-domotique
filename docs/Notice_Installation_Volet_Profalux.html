@@ -1,0 +1,1845 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Notice d'installation — Volet Roulant Profalux Connecté (ESP32-C6)</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --text: #1e293b;
+      --text-muted: #475569;
+      --border: #e2e8f0;
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --accent: #4f46e5;
+
+      /* Encadrés */
+      --tip-bg: #ecfdf5;
+      --tip-border: #10b981;
+      --tip-title: #065f46;
+
+      --warn-bg: #fffbeb;
+      --warn-border: #f59e0b;
+      --warn-title: #92400e;
+
+      --info-bg: #f0f9ff;
+      --info-border: #0ea5e9;
+      --info-title: #075985;
+
+      --sos-bg: #fef2f2;
+      --sos-border: #ef4444;
+      --sos-title: #991b1b;
+
+      --radius: 14px;
+      --radius-sm: 8px;
+      --shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, 'Inter', Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      font-size: 16px;
+    }
+
+    /* Barre supérieure fixe (masquée à l'impression) */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 700;
+      color: var(--text);
+      font-size: 0.95rem;
+    }
+
+    .topbar-progress {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .progress-track {
+      width: 130px;
+      height: 8px;
+      background: var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #10b981, #2563eb);
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      padding: 8px 15px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.15s ease;
+      font-family: inherit;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.25);
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-dark);
+      transform: translateY(-1px);
+    }
+
+    .btn-ghost {
+      background: var(--surface);
+      color: var(--text-muted);
+      border-color: var(--border);
+    }
+
+    .btn-ghost:hover {
+      background: var(--surface-soft);
+      color: var(--text);
+    }
+
+    /* Conteneur principal */
+    .container {
+      max-width: 960px;
+      margin: 28px auto 64px;
+      padding: 0 18px;
+    }
+
+    /* En-tête de couverture */
+    .hero {
+      background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 55%, #0284c7 100%);
+      color: #ffffff;
+      border-radius: 20px;
+      padding: 38px 36px;
+      box-shadow: 0 14px 36px rgba(30, 58, 138, 0.18);
+      margin-bottom: 24px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero::after {
+      content: "";
+      position: absolute;
+      right: -50px;
+      top: -50px;
+      width: 240px;
+      height: 240px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.08);
+      pointer-events: none;
+    }
+
+    .hero-kicker {
+      display: inline-block;
+      background: rgba(255, 255, 255, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      margin-bottom: 14px;
+    }
+
+    .hero h1 {
+      margin: 0 0 12px;
+      font-size: clamp(1.7rem, 3.2vw, 2.35rem);
+      line-height: 1.2;
+      font-weight: 800;
+    }
+
+    .hero p.lead {
+      margin: 0 0 22px;
+      font-size: 1.08rem;
+      color: rgba(255, 255, 255, 0.92);
+      max-width: 720px;
+    }
+
+    .hero-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .hero-badge {
+      background: rgba(255, 255, 255, 0.15);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      padding: 6px 13px;
+      border-radius: 10px;
+      font-size: 0.86rem;
+      font-weight: 600;
+    }
+
+    /* Mot d'accueil */
+    .welcome-note {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 5px solid var(--accent);
+      border-radius: var(--radius);
+      padding: 18px 22px;
+      margin-bottom: 24px;
+      box-shadow: var(--shadow);
+    }
+
+    .welcome-note strong {
+      color: var(--accent);
+    }
+
+    /* Sommaire */
+    .toc-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px 26px;
+      margin-bottom: 28px;
+      box-shadow: var(--shadow);
+    }
+
+    .toc-card h2 {
+      margin: 0 0 14px;
+      font-size: 1.2rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .toc-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+      gap: 10px;
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+
+    .toc-item a {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 14px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      text-decoration: none;
+      color: var(--text);
+      font-weight: 600;
+      font-size: 0.94rem;
+      transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+    }
+
+    .toc-item a:hover {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      transform: translateY(-1px);
+    }
+
+    .toc-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      background: var(--primary);
+      color: #fff;
+      font-size: 0.8rem;
+      font-weight: 700;
+      flex-shrink: 0;
+      margin-right: 8px;
+    }
+
+    .toc-label {
+      display: flex;
+      align-items: center;
+    }
+
+    .time-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: #e0e7ff;
+      color: #3730a3;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* Sections principales */
+    section.chapter {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 30px 32px;
+      margin-bottom: 26px;
+      box-shadow: var(--shadow);
+      scroll-margin-top: 76px;
+    }
+
+    .chapter-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+      border-bottom: 2px solid var(--surface-soft);
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+
+    .chapter-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .chapter-num {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #2563eb, #4f46e5);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.25rem;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .chapter h2 {
+      margin: 0;
+      font-size: 1.45rem;
+      line-height: 1.25;
+      color: #0f172a;
+    }
+
+    .chapter-sub {
+      margin: 4px 0 0;
+      font-size: 0.92rem;
+      color: var(--text-muted);
+    }
+
+    h3 {
+      margin: 24px 0 10px;
+      font-size: 1.15rem;
+      color: #0f172a;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    p {
+      margin: 0 0 12px;
+    }
+
+    /* Figures SVG */
+    figure.diagram {
+      margin: 22px 0;
+      padding: 16px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      text-align: center;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+
+    figure.diagram img {
+      max-width: 100%;
+      height: auto;
+      display: block;
+      margin: 0 auto;
+      border-radius: 8px;
+    }
+
+    figure.diagram figcaption {
+      margin-top: 12px;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      line-height: 1.45;
+      text-align: left;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border);
+    }
+
+    figure.diagram figcaption strong {
+      color: var(--text);
+    }
+
+    /* Encadrés colorés */
+    .callout {
+      border-radius: 12px;
+      padding: 15px 18px;
+      margin: 18px 0;
+      border: 1px solid transparent;
+      border-left-width: 5px;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+
+    .callout-title {
+      font-weight: 800;
+      font-size: 0.96rem;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .callout p:last-child, .callout ul:last-child {
+      margin-bottom: 0;
+    }
+
+    .callout.tip {
+      background: var(--tip-bg);
+      border-color: #a7f3d0;
+      border-left-color: var(--tip-border);
+    }
+    .callout.tip .callout-title { color: var(--tip-title); }
+
+    .callout.warn {
+      background: var(--warn-bg);
+      border-color: #fde68a;
+      border-left-color: var(--warn-border);
+    }
+    .callout.warn .callout-title { color: var(--warn-title); }
+
+    .callout.info {
+      background: var(--info-bg);
+      border-color: #bae6fd;
+      border-left-color: var(--info-border);
+    }
+    .callout.info .callout-title { color: var(--info-title); }
+
+    .callout.sos {
+      background: var(--sos-bg);
+      border-color: #fecaca;
+      border-left-color: var(--sos-border);
+    }
+    .callout.sos .callout-title { color: var(--sos-title); }
+
+    /* Étapes numérotées visuelles */
+    ol.steps {
+      list-style: none;
+      padding: 0;
+      margin: 18px 0;
+      counter-reset: step-counter;
+    }
+
+    ol.steps > li {
+      position: relative;
+      padding: 14px 16px 14px 54px;
+      margin-bottom: 12px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      counter-increment: step-counter;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+
+    ol.steps > li::before {
+      content: counter(step-counter);
+      position: absolute;
+      left: 14px;
+      top: 14px;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 0.88rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .step-title {
+      font-weight: 700;
+      color: #0f172a;
+      margin-bottom: 4px;
+      display: block;
+    }
+
+    /* Boutons visuels simulés dans le texte */
+    .ui-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 10px;
+      border-radius: 7px;
+      font-weight: 700;
+      font-size: 0.86rem;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #0f172a;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+      vertical-align: middle;
+      white-space: nowrap;
+    }
+
+    .ui-btn.blue {
+      background: #2563eb;
+      color: #ffffff;
+      border-color: #1d4ed8;
+    }
+
+    .ui-btn.green {
+      background: #059669;
+      color: #ffffff;
+      border-color: #047857;
+    }
+
+    .ui-btn.dark {
+      background: #1e293b;
+      color: #ffffff;
+      border-color: #0f172a;
+    }
+
+    .ui-btn.amber {
+      background: #fef3c7;
+      color: #92400e;
+      border-color: #f59e0b;
+    }
+
+    .kbd {
+      display: inline-block;
+      padding: 1px 7px;
+      font-family: 'Cascadia Code', 'Consolas', monospace;
+      font-size: 0.84rem;
+      font-weight: 700;
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      border-bottom-width: 2px;
+      border-radius: 6px;
+      color: #0f172a;
+    }
+
+    /* Blocs de code avec bouton copier */
+    .code-wrap {
+      position: relative;
+      margin: 12px 0;
+    }
+
+    pre {
+      margin: 0;
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 15px 18px;
+      border-radius: 10px;
+      overflow-x: auto;
+      font-family: 'Cascadia Code', 'Consolas', 'SFMono-Regular', monospace;
+      font-size: 0.88rem;
+      line-height: 1.55;
+    }
+
+    pre .code-hl {
+      color: #86efac;
+      font-weight: 700;
+    }
+
+    pre .code-comment {
+      color: #94a3b8;
+    }
+
+    code {
+      font-family: 'Cascadia Code', 'Consolas', 'SFMono-Regular', monospace;
+      font-size: 0.88em;
+      background: #f1f5f9;
+      padding: 2px 6px;
+      border-radius: 5px;
+      color: #0f172a;
+    }
+
+    pre code {
+      background: transparent;
+      padding: 0;
+      color: inherit;
+    }
+
+    .copy-btn {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      background: rgba(255, 255, 255, 0.12);
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 7px;
+      padding: 4px 10px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .copy-btn:hover {
+      background: rgba(255, 255, 255, 0.24);
+    }
+
+    /* Grilles de cartes (matériel, plateformes, routines) */
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin: 16px 0;
+    }
+
+    .card-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 16px;
+      margin: 16px 0;
+    }
+
+    .mini-card {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+
+    .mini-card-head {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-weight: 800;
+      font-size: 1rem;
+      margin-bottom: 8px;
+      color: #0f172a;
+    }
+
+    .mini-card .icon-badge {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      background: var(--primary-soft);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.15rem;
+      flex-shrink: 0;
+    }
+
+    /* Cartes de routine solaire */
+    .routine-card {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-top: 4px solid var(--primary);
+      border-radius: 12px;
+      padding: 16px 18px;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+
+    .routine-card.weekend { border-top-color: #f59e0b; }
+    .routine-card.evening { border-top-color: #4f46e5; }
+    .routine-card.vacation { border-top-color: #10b981; }
+
+    .days-row {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+      margin: 8px 0 10px;
+    }
+
+    .day-pill {
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 3px 7px;
+      border-radius: 6px;
+      background: #e2e8f0;
+      color: #64748b;
+    }
+
+    .day-pill.on {
+      background: #2563eb;
+      color: #ffffff;
+    }
+
+    /* Tableaux */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 16px 0;
+      font-size: 0.93rem;
+      background: var(--surface);
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    th {
+      background: #f1f5f9;
+      color: #0f172a;
+      text-align: left;
+      padding: 11px 14px;
+      font-weight: 700;
+      border-bottom: 2px solid var(--border);
+    }
+
+    td {
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    tr.critical-row {
+      background: #fffbeb;
+    }
+
+    /* Checklists interactives */
+    .checklist {
+      background: #f8fafc;
+      border: 1px dashed #94a3b8;
+      border-radius: 12px;
+      padding: 14px 18px;
+      margin-top: 20px;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+
+    .checklist-title {
+      font-weight: 800;
+      font-size: 0.95rem;
+      color: #0f172a;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .check-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      margin: 8px 0;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .check-item input[type="checkbox"] {
+      width: 19px;
+      height: 19px;
+      margin-top: 2px;
+      accent-color: #10b981;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .check-item.checked span {
+      text-decoration: line-through;
+      color: #64748b;
+    }
+
+    /* Encadré Mémo personnel imprimable */
+    .memo-box {
+      background: linear-gradient(135deg, #f8fafc, #eff6ff);
+      border: 2px solid #bfdbfe;
+      border-radius: 14px;
+      padding: 20px 24px;
+      margin-top: 24px;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+
+    .memo-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin-top: 12px;
+    }
+
+    .memo-field label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .memo-field input {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 0.94rem;
+      background: #ffffff;
+      color: var(--text);
+    }
+
+    /* Séquence visuelle CalypsOne */
+    .sequence-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: #ffffff;
+      border: 2px solid #c7d2fe;
+      border-radius: 12px;
+      padding: 16px;
+      margin: 16px 0;
+    }
+
+    .seq-pill {
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-weight: 800;
+      font-size: 0.92rem;
+      text-align: center;
+    }
+
+    .seq-pill.short {
+      background: #dbeafe;
+      color: #1e40af;
+      border: 1px solid #93c5fd;
+    }
+
+    .seq-pill.long {
+      background: #fef3c7;
+      color: #92400e;
+      border: 1px solid #f59e0b;
+    }
+
+    .seq-pill.ok {
+      background: #d1fae5;
+      color: #065f46;
+      border: 1px solid #34d399;
+    }
+
+    .seq-arrow {
+      font-weight: 900;
+      color: #64748b;
+      font-size: 1.1rem;
+    }
+
+    footer {
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.88rem;
+      margin-top: 32px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+    }
+
+    /* Responsive mobile */
+    @media (max-width: 640px) {
+      .hero { padding: 26px 20px; }
+      section.chapter { padding: 20px 18px; }
+      ol.steps > li { padding-left: 46px; }
+      .topbar-progress { display: none; }
+    }
+
+    /* Optimisation Impression & Enregistrement PDF */
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 14mm 13mm;
+      }
+
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        font-size: 10.5pt;
+        line-height: 1.48;
+      }
+
+      .no-print,
+      .topbar,
+      .copy-btn {
+        display: none !important;
+      }
+
+      .container {
+        max-width: 100%;
+        margin: 0;
+        padding: 0;
+      }
+
+      .hero {
+        background: #1e3a8a !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+        box-shadow: none;
+        padding: 22px 24px;
+        margin-bottom: 16px;
+      }
+
+      .toc-card,
+      .welcome-note,
+      section.chapter {
+        box-shadow: none !important;
+        border: 1px solid #cbd5e1 !important;
+        padding: 18px 20px;
+        margin-bottom: 16px;
+      }
+
+      section.chapter {
+        page-break-before: auto;
+      }
+
+      .chapter-header,
+      h3 {
+        page-break-after: avoid;
+        break-after: avoid;
+      }
+
+      figure.diagram,
+      .callout,
+      .checklist,
+      .mini-card,
+      .routine-card,
+      .memo-box,
+      ol.steps > li,
+      tr {
+        page-break-inside: avoid;
+        break-inside: avoid;
+      }
+
+      .callout,
+      .time-badge,
+      .chapter-num,
+      .toc-num,
+      .ui-btn,
+      .day-pill,
+      .seq-pill,
+      tr.critical-row,
+      pre {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      figure.diagram img {
+        max-height: 125mm;
+        object-fit: contain;
+      }
+
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+
+      .memo-field input {
+        border: none;
+        border-bottom: 1px solid #475569;
+        border-radius: 0;
+        padding: 4px 2px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Barre supérieure interactive (masquée à l'impression) -->
+  <nav class="topbar no-print" aria-label="Barre d'outils de la notice">
+    <div class="topbar-left">
+      <span>🪟 Notice Volet Profalux</span>
+      <div class="topbar-progress" title="Avancement des checklists">
+        <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+        <span id="progressText">0 / 0 étapes</span>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <a href="#sommaire" class="btn btn-ghost">📑 Sommaire</a>
+      <button type="button" class="btn btn-ghost" id="resetChecksBtn" title="Décocher toutes les cases">↺ Réinitialiser</button>
+      <button type="button" class="btn btn-primary" onclick="window.print()">🖨️ Imprimer / Enregistrer en PDF</button>
+    </div>
+  </nav>
+
+  <main class="container">
+
+    <!-- Couverture -->
+    <header class="hero">
+      <span class="hero-kicker">GUIDE ILLUSTRÉ PAS À PAS · PROFALUX CALYPSHOME Z300 / ZBL300</span>
+      <h1>Installer et programmer ton volet roulant connecté</h1>
+      <p class="lead">
+        Une notice simple, rassurante et sans jargon technique pour piloter ton volet Profalux depuis ton téléphone ou ton ordinateur, et le faire monter et descendre tout seul avec le soleil.
+      </p>
+      <div class="hero-badges">
+        <span class="hero-badge">⏱️ Temps total : ~20 min</span>
+        <span class="hero-badge">✨ À faire une seule fois</span>
+        <span class="hero-badge">📱 iOS · Android · Windows · Linux</span>
+        <span class="hero-badge">☀️ Horaires solaires (Lausanne)</span>
+      </div>
+    </header>
+
+    <!-- Mot bienveillant pour Utilisateur -->
+    <div class="welcome-note">
+      <strong>Bienvenue Utilisateur !</strong> Tu n'as pas besoin d'aimer la programmation ni de comprendre comment ça marche à l'intérieur : tout a déjà été préparé pour toi. Il te suffit de suivre les étapes numérotées dans l'ordre, de cocher les petites cases au fur et à mesure, et dans 20 minutes ton volet obéira au doigt et à l'œil — tout en gardant ta télécommande <strong>CalypsOne</strong> 100% fonctionnelle.
+    </div>
+
+    <!-- Sommaire cliquable -->
+    <nav class="toc-card" id="sommaire" aria-label="Sommaire">
+      <h2>📑 Sommaire rapide</h2>
+      <ul class="toc-grid">
+        <li class="toc-item">
+          <a href="#section-1">
+            <span class="toc-label"><span class="toc-num">1</span>Ce que tu vas installer</span>
+            <span class="time-badge">⏱️ 2 min</span>
+          </a>
+        </li>
+        <li class="toc-item">
+          <a href="#section-2">
+            <span class="toc-label"><span class="toc-num">2</span>2 minutes de sécurité</span>
+            <span class="time-badge">⏱️ 2 min</span>
+          </a>
+        </li>
+        <li class="toc-item">
+          <a href="#section-3">
+            <span class="toc-label"><span class="toc-num">3</span>Préparer l'ESP32-C6</span>
+            <span class="time-badge">⏱️ ~10 min</span>
+          </a>
+        </li>
+        <li class="toc-item">
+          <a href="#section-4">
+            <span class="toc-label"><span class="toc-num">4</span>Volet &amp; télécommande CalypsOne</span>
+            <span class="time-badge">⏱️ 5 min</span>
+          </a>
+        </li>
+        <li class="toc-item">
+          <a href="#section-5">
+            <span class="toc-label"><span class="toc-num">5</span>Installer l'appli (Mobile &amp; PC)</span>
+            <span class="time-badge">⏱️ 3 min</span>
+          </a>
+        </li>
+        <li class="toc-item">
+          <a href="#section-6">
+            <span class="toc-label"><span class="toc-num">6</span>Programmer avec le soleil</span>
+            <span class="time-badge">⏱️ 3 min</span>
+          </a>
+        </li>
+        <li class="toc-item">
+          <a href="#section-7">
+            <span class="toc-label"><span class="toc-num">7</span>Dépannage rapide (FAQ)</span>
+            <span class="time-badge">🛠️ Aide</span>
+          </a>
+        </li>
+      </ul>
+    </nav>
+
+    <!-- ===================================================================== -->
+    <!-- SECTION 1 : VUE D'ENSEMBLE                                            -->
+    <!-- ===================================================================== -->
+    <section class="chapter" id="section-1">
+      <div class="chapter-header">
+        <div class="chapter-title-wrap">
+          <div class="chapter-num">1</div>
+          <div>
+            <h2>Ce que tu vas installer (Vue d'ensemble)</h2>
+            <p class="chapter-sub">Comment le petit boîtier relie ton téléphone à ton volet Profalux</p>
+          </div>
+        </div>
+        <span class="time-badge">⏱️ 2 min de lecture</span>
+      </div>
+
+      <p>
+        Ton volet roulant <strong>Profalux CalypsHOME (Z300 / ZBL300)</strong> utilise une petite radio sans fil très fiable appelée <strong>Zigbee</strong>. Les téléphones et les ordinateurs ne parlent pas Zigbee directement : ils parlent <strong>Wi-Fi</strong>.
+      </p>
+      <p>
+        La carte <strong>ESP32-C6</strong> joue simplement le rôle de <strong>petit traducteur autonome</strong> : elle reçoit les ordres depuis ton téléphone ou ton PC en Wi-Fi, et les transmet instantanément au moteur du volet en Zigbee. Elle garde aussi tes horaires en mémoire pour ouvrir et fermer le volet toute seule, même quand ton téléphone est éteint !
+      </p>
+
+      <figure class="diagram">
+        <img src="images/architecture-systeme.svg" alt="Schéma d'architecture complète du système reliant le téléphone, le PC, le Wi-Fi, l'ESP32-C6 et le volet Profalux">
+        <figcaption>
+          <strong>Schéma 1 — Vue d'ensemble du système :</strong> ton téléphone et ton ordinateur communiquent en Wi-Fi avec le petit boîtier ESP32-C6 (<code>http://volet.local</code>), qui pilote le volet Profalux en Zigbee. Ta télécommande murale <strong>CalypsOne</strong> continue de fonctionner normalement en parallèle.
+        </figcaption>
+      </figure>
+
+      <h3>🧰 Le matériel dont tu as besoin</h3>
+      <div class="card-grid">
+        <div class="mini-card">
+          <div class="mini-card-head"><span class="icon-badge">🧠</span>Une carte ESP32-C6</div>
+          <p>Soit une <strong>ESP32-C6 DevKitC-1</strong>, soit une <strong>Seeed XIAO ESP32-C6</strong> (plus petite). Les deux sont 100% compatibles.</p>
+        </div>
+        <div class="mini-card">
+          <div class="mini-card-head"><span class="icon-badge">🔌</span>Un câble USB-C <em>data</em></div>
+          <p>Un câble capable de transférer des <strong>données</strong> (pas seulement un câble de charge basique). Il sert 10 minutes pour relier la carte au PC.</p>
+        </div>
+        <div class="mini-card">
+          <div class="mini-card-head"><span class="icon-badge">⚡</span>Un chargeur USB-C 5V</div>
+          <p>Un simple chargeur de téléphone (5V) pour laisser l'ESP32-C6 branché sur une prise dans la pièce du volet.</p>
+        </div>
+        <div class="mini-card">
+          <div class="mini-card-head"><span class="icon-badge">📎</span>Un trombone</div>
+          <p>Ou un petit outil d'éjection de carte SIM, pour appuyer dans le discret trou <strong>R</strong> au dos de ta télécommande CalypsOne.</p>
+        </div>
+      </div>
+
+      <div class="callout tip">
+        <div class="callout-title">💡 Astuce — Comment reconnaître un câble USB-C « data » ?</div>
+        <p>Branche ton téléphone sur ton ordinateur avec ce câble : si ton PC détecte le téléphone (et pas uniquement la charge), c'est un bon câble <em>data</em> ! Les câbles fournis avec les téléphones, disques durs ou manettes sont presque toujours compatibles.</p>
+      </div>
+
+      <div class="checklist">
+        <div class="checklist-title">✅ Checklist — Avant de démarrer</div>
+        <label class="check-item"><input type="checkbox" data-check-id="s1-1"><span>J'ai ma carte ESP32-C6 (DevKitC-1 ou XIAO ESP32-C6) sous la main.</span></label>
+        <label class="check-item"><input type="checkbox" data-check-id="s1-2"><span>J'ai un câble USB-C <em>data</em>, un chargeur USB-C 5V et un trombone.</span></label>
+        <label class="check-item"><input type="checkbox" data-check-id="s1-3"><span>J'ai le nom exact (SSID) et le mot de passe de mon Wi-Fi maison.</span></label>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SECTION 2 : SÉCURITÉ                                                  -->
+    <!-- ===================================================================== -->
+    <section class="chapter" id="section-2">
+      <div class="chapter-header">
+        <div class="chapter-title-wrap">
+          <div class="chapter-num">2</div>
+          <div>
+            <h2>Avant de toucher au volet : 2 minutes de sécurité</h2>
+            <p class="chapter-sub">Zéro bricolage électrique, juste un petit repérage rassurant</p>
+          </div>
+        </div>
+        <span class="time-badge">⏱️ 2 min</span>
+      </div>
+
+      <div class="callout info">
+        <div class="callout-title">ℹ️ Rassure-toi : aucun fil à toucher !</div>
+        <p>Tout se passe sans fil par radio. Tu n'as <strong>pas besoin d'ouvrir le coffre du volet</strong>, ni de démonter un interrupteur, ni de toucher à un câble électrique.</p>
+      </div>
+
+      <p>Avant d'appairer ta télécommande, prends simplement 2 minutes pour faire ces 3 vérifications de bon sens :</p>
+
+      <ol class="steps">
+        <li>
+          <span class="step-title">Repérer le disjoncteur du volet au tableau électrique</span>
+          Ouvre ton tableau électrique et repère le petit levier (disjoncteur) qui alimente les volets roulants ou la pièce concernée. Si ce n'est pas étiqueté, baisse un disjoncteur suspect 3 secondes et essaie de faire bouger le volet avec ta télécommande : s'il ne bouge pas, c'est le bon ! Remets-le tout de suite sur <strong>ON</strong>.
+        </li>
+        <li>
+          <span class="step-title">Noter sa position (pour ne jamais avoir à chercher)</span>
+          Note son numéro ou colle un petit Post-it dessus, et reporte-le dans le <em>Mémo personnel</em> tout en bas de cette notice.
+        </li>
+        <li>
+          <span class="step-title">Garder cette notice sous la main</span>
+          Laisse cette page ouverte sur ton écran (ou imprimée à côté de toi) pendant les étapes 3 et 4 pour vérifier sereinement chaque clic.
+        </li>
+      </ol>
+
+      <div class="callout warn">
+        <div class="callout-title">⚠️ Pourquoi repérer le disjoncteur maintenant ?</div>
+        <p>Dans 95% des cas tu n'en auras même pas besoin. Mais si jamais le volet se fige ou que la télécommande CalypsOne ne répond plus après une mauvaise manip, savoir exactement quel disjoncteur couper 10 secondes te permettra de tout remettre d'aplomb immédiatement, sans stress et sans dépanneur.</p>
+      </div>
+
+      <div class="checklist">
+        <div class="checklist-title">✅ Checklist — Sécurité</div>
+        <label class="check-item"><input type="checkbox" data-check-id="s2-1"><span>J'ai repéré le disjoncteur du volet au tableau électrique et noté son numéro.</span></label>
+        <label class="check-item"><input type="checkbox" data-check-id="s2-2"><span>Le disjoncteur est bien enclenché (ON) et ma télécommande CalypsOne fonctionne.</span></label>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SECTION 3 : ESP32-C6                                                  -->
+    <!-- ===================================================================== -->
+    <section class="chapter" id="section-3">
+      <div class="chapter-header">
+        <div class="chapter-title-wrap">
+          <div class="chapter-num">3</div>
+          <div>
+            <h2>Mettre en place l'ESP32-C6 (une seule fois)</h2>
+            <p class="chapter-sub">Copier le programme dans le petit boîtier, puis le brancher sur une prise</p>
+          </div>
+        </div>
+        <span class="time-badge">⏱️ ~10 min</span>
+      </div>
+
+      <p>
+        Cette étape se fait <strong>une seule et unique fois</strong> depuis un ordinateur. Une fois terminée, tu peux fermer Arduino IDE pour toujours et débrancher la carte du PC !
+      </p>
+
+      <figure class="diagram">
+        <img src="images/esp32-c6-cartes.svg" alt="Schéma des deux cartes ESP32-C6 compatibles : DevKitC-1 et Seeed XIAO ESP32-C6, avec emplacement USB-C, bouton BOOT et LED">
+        <figcaption>
+          <strong>Schéma 2 — Les deux cartes compatibles :</strong> repère le port <strong>USB-C</strong>, le bouton <strong>BOOT</strong> (utile pour ouvrir l'appairage Zigbee sans écran), le bouton <strong>RESET</strong> et la <strong>LED d'état</strong> selon le modèle que tu possèdes.
+        </figcaption>
+      </figure>
+
+      <ol class="steps">
+        <li>
+          <span class="step-title">Télécharger et installer Arduino IDE (gratuit)</span>
+          Rends-toi sur <strong>arduino.cc/en/software</strong>, télécharge <strong>Arduino IDE 2.x</strong> pour ton ordinateur (Windows, Mac ou Linux) et installe-le en cliquant sur « Suivant ».
+        </li>
+        <li>
+          <span class="step-title">Ajouter les cartes ESP32 d'Espressif (version 3.x obligatoire)</span>
+          Ouvre Arduino IDE puis :
+          <ul>
+            <li>Va dans le menu <span class="ui-btn">Fichier</span> → <span class="ui-btn">Préférences</span>.</li>
+            <li>Dans la case <strong>URL de gestionnaire de cartes supplémentaires</strong>, colle exactement cette adresse puis clique sur <span class="ui-btn blue">OK</span> :</li>
+          </ul>
+          <div class="code-wrap">
+            <button type="button" class="copy-btn" data-copy="https://espressif.github.io/arduino-esp32/package_esp32_index.json">📋 Copier</button>
+            <pre><code>https://espressif.github.io/arduino-esp32/package_esp32_index.json</code></pre>
+          </div>
+          <ul>
+            <li>Va ensuite dans <span class="ui-btn">Outils</span> → <span class="ui-btn">Type de carte</span> → <span class="ui-btn">Gestionnaire de cartes…</span></li>
+            <li>Tape <code>esp32</code> dans la recherche, repère <strong>esp32 by Espressif Systems</strong>, choisis une <strong>version 3.x</strong> (la plus récente, ex. 3.0.x ou 3.1.x) et clique sur <span class="ui-btn blue">Installer</span>. <em>(Patiente 2-3 minutes le temps du téléchargement.)</em></li>
+          </ul>
+        </li>
+        <li>
+          <span class="step-title">Ouvrir le programme du volet</span>
+          Dans le dossier du projet, ouvre le fichier :<br>
+          <code>firmware/volet_profalux_c6/volet_profalux_c6.ino</code><br>
+          Arduino IDE s'ouvre avec plusieurs onglets en haut (dont <code>config.h</code>).
+        </li>
+        <li>
+          <span class="step-title">Mettre ton Wi-Fi et choisir ta carte dans l'onglet <code>config.h</code></span>
+          Clique sur l'onglet <strong><code>config.h</code></strong> en haut d'Arduino IDE. Ce sont les <strong>SEULES 3 lignes</strong> à ajuster :
+          <div class="code-wrap">
+            <button type="button" class="copy-btn" data-copy='#define WIFI_SSID "MonWiFi"
+#define WIFI_PASS "MonMotDePasse"
+#define BOARD_ESP32_C6_DEVKITC_1'>📋 Copier l'exemple</button>
+            <pre><code><span class="code-comment">// 1. Mets le nom exact et le mot de passe de ton Wi-Fi (2,4 GHz) :</span>
+<span class="code-hl">#define WIFI_SSID "NomDeTonWiFi"</span>
+<span class="code-hl">#define WIFI_PASS "MotDePasseDeTonWiFi"</span>
+
+<span class="code-comment">// 2. Choisis TA carte (enlève les // devant la tienne, laisse // devant l'autre) :</span>
+<span class="code-hl">#define BOARD_ESP32_C6_DEVKITC_1</span>
+<span class="code-comment">// #define BOARD_XIAO_ESP32_C6</span></code></pre>
+          </div>
+          <div class="callout tip">
+            <div class="callout-title">💡 C'est quoi « décommenter » une ligne ?</div>
+            <p>Les deux barres <code>//</code> au début d'une ligne disent à l'ordinateur d'ignorer cette ligne. Donc : <strong>enlève <code>//</code></strong> devant le nom de ta carte, et <strong>laisse <code>//</code></strong> devant l'autre carte. Pense à garder les guillemets <code>"..."</code> autour de ton Wi-Fi et de ton mot de passe !</p>
+          </div>
+        </li>
+        <li>
+          <span class="step-title">Brancher l'ESP32-C6 au PC avec le câble USB-C <em>data</em></span>
+          Branche ta carte sur un port USB de ton ordinateur. Si tu as une <strong>DevKitC-1</strong> (qui a 2 prises USB-C), regarde le Schéma 2 ci-dessus pour utiliser la prise <strong>USB</strong> (ou <strong>UART</strong>).
+        </li>
+        <li>
+          <span class="step-title">Vérifier les réglages CRITIQUES dans le menu <code>Outils</code></span>
+          Avant de transférer le programme, vérifie chaque ligne de ce tableau dans le menu <span class="ui-btn">Outils</span> d'Arduino IDE :
+          <table>
+            <thead>
+              <tr>
+                <th>Réglage dans « Outils »</th>
+                <th>Valeur à choisir</th>
+                <th>Pourquoi ?</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Type de carte</strong></td>
+                <td><code>ESP32C6 Dev Module</code> <em>(ou <code>XIAO_ESP32C6</code>)</em></td>
+                <td>Indique le modèle de puce ESP32-C6.</td>
+              </tr>
+              <tr class="critical-row">
+                <td><strong>⚠️ Zigbee mode</strong></td>
+                <td><strong><code>Zigbee ZCZR (coordinator/router)</code></strong></td>
+                <td><strong>Indispensable !</strong> Active le chef d'orchestre Zigbee pour parler au volet Profalux.</td>
+              </tr>
+              <tr class="critical-row">
+                <td><strong>⚠️ Partition Scheme</strong></td>
+                <td><strong><code>Zigbee ZCZR 4MB with spiffs</code></strong></td>
+                <td><strong>Indispensable !</strong> Réserve la mémoire pour l'appairage Zigbee et tes horaires.</td>
+              </tr>
+              <tr>
+                <td><strong>USB CDC On Boot</strong></td>
+                <td><code>Enabled</code></td>
+                <td>Permet d'afficher l'adresse IP dans le Moniteur Série.</td>
+              </tr>
+              <tr>
+                <td><strong>Port</strong></td>
+                <td>Ex. <code>COM4</code> (Windows) ou <code>/dev/ttyACM0</code> (Linux)</td>
+                <td>Le port qui apparaît quand tu branches la carte.</td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="callout warn">
+            <div class="callout-title">⚠️ Vérification double avant de cliquer !</div>
+            <p>Si tu ne vois pas l'option <code>Zigbee mode</code> dans le menu <strong>Outils</strong>, c'est soit que tu n'as pas choisi <code>ESP32C6 Dev Module</code> (ou <code>XIAO_ESP32C6</code>), soit que tu as installé la version 2.x au lieu de la <strong>3.x</strong> à l'étape 2.</p>
+          </div>
+        </li>
+        <li>
+          <span class="step-title">Téléverser le programme dans la carte</span>
+          Clique sur le bouton rond avec une flèche vers la droite <span class="ui-btn blue">→ Téléverser</span> tout en haut à gauche d'Arduino IDE. La première compilation prend environ 1 à 2 minutes : c'est tout à fait normal ! Attends le message <code>Hard resetting via RTS pin...</code> ou <code>Téléversement terminé</code>.
+        </li>
+        <li>
+          <span class="step-title">Vérifier la connexion dans le Moniteur Série</span>
+          Clique sur l'icône loupe <span class="ui-btn">🔍 Moniteur Série</span> en haut à droite d'Arduino IDE, vérifie que la vitesse en bas à droite est sur <strong><code>115200 baud</code></strong>, puis appuie une petite fois sur le bouton <strong>RESET</strong> de la carte si l'écran est vide.<br>
+          En 5 secondes, tu dois voir apparaître :
+          <div class="code-wrap">
+            <pre><code>WiFi connecté !
+Adresse locale : <span class="code-hl">http://volet.local</span>
+Adresse IP     : <span class="code-hl">http://192.168.1.42</span>   <span class="code-comment">&lt;-- Note TON adresse IP !</span>
+Zigbee Coordinator prêt</code></pre>
+          </div>
+        </li>
+        <li>
+          <span class="step-title">Débrancher du PC et installer dans la pièce du volet</span>
+          C'est fini avec l'ordinateur ! Débranche l'ESP32-C6 du PC, branche-le sur un <strong>simple chargeur USB-C 5V</strong> dans la pièce du volet (ou à moins de 6–8 mètres du volet). Il consomme environ <strong>1 Watt</strong> (moins d'1 CHF d'électricité par an), ne chauffe pas et ne fait aucun bruit.
+        </li>
+      </ol>
+
+      <div class="checklist">
+        <div class="checklist-title">✅ Checklist — ESP32-C6 prêt</div>
+        <label class="check-item"><input type="checkbox" data-check-id="s3-1"><span>J'ai bien sélectionné <code>Zigbee ZCZR (coordinator/router)</code> et <code>Zigbee ZCZR 4MB with spiffs</code>.</span></label>
+        <label class="check-item"><input type="checkbox" data-check-id="s3-2"><span>J'ai vu <code>http://volet.local</code> et l'adresse IP s'afficher dans le Moniteur Série.</span></label>
+        <label class="check-item"><input type="checkbox" data-check-id="s3-3"><span>J'ai noté l'adresse IP de secours et branché l'ESP32-C6 sur son chargeur USB-C dans la pièce.</span></label>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SECTION 4 : VOLET PROFALUX & CALYPSONE                                -->
+    <!-- ===================================================================== -->
+    <section class="chapter" id="section-4">
+      <div class="chapter-header">
+        <div class="chapter-title-wrap">
+          <div class="chapter-num">4</div>
+          <div>
+            <h2>Que faire au niveau du volet Profalux &amp; télécommande CalypsOne</h2>
+            <p class="chapter-sub">Présenter ton volet au petit boîtier ESP32-C6 en 30 secondes</p>
+          </div>
+        </div>
+        <span class="time-badge">⏱️ 5 min</span>
+      </div>
+
+      <p>
+        Maintenant que ton ESP32-C6 est branché dans la pièce et connecté au Wi-Fi, on va simplement lui présenter ton volet roulant Profalux. Cette opération s'appelle l'<strong>appairage</strong> et ne se fait qu'une seule fois.
+      </p>
+
+      <figure class="diagram">
+        <img src="images/telecommande-calypsone-appairage.svg" alt="Schéma d'appairage de la télécommande Profalux CalypsOne : trou R au dos, 4 appuis courts + 1 appui long 15 secondes, confirmation va-et-vient du volet">
+        <figcaption>
+          <strong>Schéma 3 — Appairage avec la télécommande CalypsOne :</strong> ouvre d'abord le réseau Zigbee sur l'ESP32-C6 (120 secondes), puis effectue la séquence <strong>4 appuis courts + 1 appui long de 15s</strong> dans le trou <strong>R</strong> avec un trombone.
+        </figcaption>
+      </figure>
+
+      <div class="sequence-bar" aria-label="Résumé visuel de la séquence d'appairage">
+        <div class="seq-pill short">1. Ouvrir réseau (120s)</div>
+        <span class="seq-arrow">→</span>
+        <div class="seq-pill short">2. Trou « R » : 4 appuis courts</div>
+        <span class="seq-arrow">+</span>
+        <div class="seq-pill long">3. 1 appui long (15 sec)</div>
+        <span class="seq-arrow">→</span>
+        <div class="seq-pill ok">✓ Va-et-vient du volet !</div>
+      </div>
+
+      <ol class="steps">
+        <li>
+          <span class="step-title">Ouvrir le réseau Zigbee pendant 120 secondes</span>
+          Choisis la méthode que tu préfères :
+          <ul>
+            <li><strong>Depuis l'application ou le navigateur :</strong> ouvre <code>http://volet.local</code> (ou ton adresse IP), va dans <strong>Réglages / Zigbee</strong> et clique sur <span class="ui-btn blue">📡 Ouvrir le réseau Zigbee (120s)</span>. Un compte à rebours démarre.</li>
+            <li><strong>Ou directement sur le boîtier (sans écran) :</strong> maintiens appuyé le bouton <span class="ui-btn dark">BOOT</span> sur l'ESP32-C6 pendant <strong>5 secondes</strong>, puis relâche (la LED clignote pour indiquer que la porte Zigbee est ouverte).</li>
+          </ul>
+        </li>
+        <li>
+          <span class="step-title">Prendre un trombone et retourner ta télécommande CalypsOne</span>
+          Repère le tout petit trou rond marqué <strong><code>R</code></strong> au dos de la télécommande CalypsOne (juste à côté ou sous le capot selon le modèle).
+        </li>
+        <li>
+          <span class="step-title">Faire la séquence Profalux (pendant les 120 secondes)</span>
+          En tenant le trombone dans le trou <strong><code>R</code></strong> (tu sens un petit « clic » souple à chaque appui) :
+          <ul>
+            <li>Fais <strong>4 appuis courts</strong> (environ 1 par seconde : <em>clic — clic — clic — clic</em>).</li>
+            <li>Enchaîne immédiatement avec <strong>1 appui long maintenu pendant 15 secondes complètes</strong> (compte tranquillement jusqu'à 15 avant de relâcher le trombone !).</li>
+          </ul>
+        </li>
+        <li>
+          <span class="step-title">Observer la confirmation du volet</span>
+          Au bout de quelques secondes, le volet fait un <strong>petit mouvement de va-et-vient</strong> (il bouge légèrement d'un centimètre pour dire « j'ai bien reçu ! »). Dans l'appli, le voyant passe au vert : <span class="ui-btn green">Zigbee : Appairé ✓</span>.
+        </li>
+        <li>
+          <span class="step-title">Tester les commandes dans l'application</span>
+          Appuie sur <span class="ui-btn">▲ Monter</span>, <span class="ui-btn">■ Stop</span> et <span class="ui-btn">▼ Descendre</span> dans l'application. Vérifie aussi que ta télécommande CalypsOne continue de faire bouger le volet normalement !
+        </li>
+      </ol>
+
+      <div class="callout warn">
+        <div class="callout-title">⚠️ Le volet est détecté (« Appairé ✓ »), mais il ne bouge pas quand tu cliques sur ▲ ou ▼ ?</div>
+        <p>Pas d'inquiétude, c'est une particularité bien connue de certains moteurs Profalux CalypsHOME (qui utilisent le profil radio « variateur de lumière 0–100% ») :</p>
+        <ol>
+          <li>Dans l'application, ouvre l'onglet <strong>Réglages</strong>.</li>
+          <li>Bascule l'option <strong>Mode Profalux</strong> de <code>Window Covering</code> vers <strong><code>Dimmer</code></strong>.</li>
+          <li>Clique sur <span class="ui-btn blue">Enregistrer</span> et teste à nouveau <span class="ui-btn">▲</span> / <span class="ui-btn">▼</span> : ton volet va se mettre à bouger immédiatement !</li>
+        </ol>
+        <p><em>Bon à savoir :</em> si les boutons <strong>Monter</strong> et <strong>Descendre</strong> sont inversés, coche simplement <strong>Inverser le sens</strong> dans les mêmes réglages.</p>
+      </div>
+
+      <!-- Sous-section rassurante CalypsOne / Disjoncteur -->
+      <h3>🆘 Que faire si la télécommande CalypsOne ne répond plus ?</h3>
+
+      <div class="callout sos">
+        <div class="callout-title">❤️ Respire : tu n'as rien cassé et tu n'as PAS besoin d'un dépanneur !</div>
+        <p>Il arrive parfois, si un appairage a été interrompu en plein milieu, que la télécommande CalypsOne ou le moteur se mette « en pause ». Tout se répare proprement en 2 minutes grâce au disjoncteur repéré à l'étape 2.</p>
+      </div>
+
+      <figure class="diagram">
+        <img src="images/reset-disjoncteur-profalux.svg" alt="Schéma de procédure sécurisée au disjoncteur en cas de perte de réponse de la télécommande CalypsOne Profalux">
+        <figcaption>
+          <strong>Schéma 4 — Procédure de secours au disjoncteur :</strong> comment redémarrer proprement le moteur Profalux et réassocier la télécommande CalypsOne sans toucher aux réglages mécaniques (butées haute/basse) du volet.
+        </figcaption>
+      </figure>
+
+      <ol class="steps">
+        <li>
+          <span class="step-title">Vérification express (10 secondes)</span>
+          Vérifie que la petite LED de la CalypsOne s'allume quand tu appuies sur un bouton (sinon change la pile), et vérifie que le disjoncteur du volet est bien sur <strong>ON</strong>.
+        </li>
+        <li>
+          <span class="step-title">Redémarrage propre du moteur au disjoncteur</span>
+          Baisse le disjoncteur du volet sur <strong>OFF</strong>, attends <strong>10 secondes complètes</strong>, puis remets-le sur <strong>ON</strong>. Patiente 5 secondes et essaie la télécommande CalypsOne. Dans la grande majorité des cas, tout repart aussitôt !
+        </li>
+        <li>
+          <span class="step-title">Si la télécommande ne pilote toujours pas le volet : réappairage doux</span>
+          Suis calmement les temps indiqués sur le <strong>Schéma 4</strong> ci-dessus pour réassocier la télécommande CalypsOne au moteur (coupure propre au disjoncteur puis appui de synchronisation sur la télécommande). Si tu veux aussi repartir sur une base neuve côté ESP32-C6, clique sur <span class="ui-btn amber">Réinitialiser Zigbee</span> dans les réglages de l'appli <em>(cela n'efface PAS ton Wi-Fi !)</em> puis refais tranquillement l'étape 4.
+        </li>
+      </ol>
+
+      <div class="callout warn">
+        <div class="callout-title">⚠️ Règle d'or au tableau électrique</div>
+        <p>Ne coupe jamais et ne remets jamais le disjoncteur 5 ou 10 fois rapidement d'affilée au hasard : cela pourrait lancer un réglage d'usine des butées haute/basse du moteur. Fais toujours une seule coupure calme de 10 secondes en suivant le Schéma 4.</p>
+      </div>
+
+      <div class="checklist">
+        <div class="checklist-title">✅ Checklist — Volet appairé et testé</div>
+        <label class="check-item"><input type="checkbox" data-check-id="s4-1"><span>Le volet a fait son petit va-et-vient de confirmation et affiche « Zigbee : Appairé ».</span></label>
+        <label class="check-item"><input type="checkbox" data-check-id="s4-2"><span>Les boutons ▲ Monter, ■ Stop et ▼ Descendre fonctionnent dans le bon sens.</span></label>
+        <label class="check-item"><input type="checkbox" data-check-id="s4-3"><span>Ma télécommande CalypsOne fonctionne toujours normalement.</span></label>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SECTION 5 : INSTALLATION SUR TOUS TES APPAREILS                       -->
+    <!-- ===================================================================== -->
+    <section class="chapter" id="section-5">
+      <div class="chapter-header">
+        <div class="chapter-title-wrap">
+          <div class="chapter-num">5</div>
+          <div>
+            <h2>Installer l'application sur tous tes appareils</h2>
+            <p class="chapter-sub">Windows, Linux, Android et iPhone / iPad — en moins de 3 minutes</p>
+          </div>
+        </div>
+        <span class="time-badge">⏱️ 3 min</span>
+      </div>
+
+      <p>
+        Ton volet fonctionne déjà ! Tu peux maintenant installer le raccourci d'application sur ton ordinateur et ton téléphone pour piloter ton volet en 1 clic, sans jamais retaper d'adresse. Il suffit que l'appareil soit connecté au <strong>même Wi-Fi</strong> que l'ESP32-C6.
+      </p>
+
+      <figure class="diagram">
+        <img src="images/installation-mobile-pc.svg" alt="Schéma visuel d'installation de l'application Volet Profalux sur Windows, Linux, Android et iPhone/iPad">
+        <figcaption>
+          <strong>Schéma 5 — Installer l'application partout :</strong> Windows (<code>.exe</code> portable), Linux (raccourci bureau), Android (Chrome → Ajouter à l'écran d'accueil) et iOS (Safari → Partager → Sur l'écran d'accueil).
+        </figcaption>
+      </figure>
+
+      <div class="card-grid-2">
+
+        <!-- WINDOWS -->
+        <div class="mini-card">
+          <div class="mini-card-head"><span class="icon-badge">🪟</span>Windows (fichier <code>.exe</code>)</div>
+          <p><strong>Aucune installation nécessaire !</strong></p>
+          <ol>
+            <li>Ouvre le dossier <code>pc-app\windows\</code>.</li>
+            <li>Double-clique sur <strong><code>VoletProfalux.exe</code></strong>.</li>
+            <li>Une discrète <strong>icône apparaît dans la barre des tâches</strong> (en bas à droite, près de l'horloge).</li>
+            <li><strong>Clic droit sur l'icône</strong> : accède au menu express <span class="ui-btn">▲ Ouvrir</span> / <span class="ui-btn">■ Stop</span> / <span class="ui-btn">▼ Fermer</span> en 1 clic !</li>
+          </ol>
+          <div class="callout tip">
+            <div class="callout-title">💡 Astuce — Lancement auto au démarrage</div>
+            <p>Appuie sur <span class="kbd">Win</span> + <span class="kbd">R</span>, tape <code>shell:startup</code>, valide avec <span class="kbd">Entrée</span>, puis glisse un raccourci de <code>VoletProfalux.exe</code> dans ce dossier.</p>
+          </div>
+        </div>
+
+        <!-- LINUX -->
+        <div class="mini-card">
+          <div class="mini-card-head"><span class="icon-badge">🐧</span>Linux (Ubuntu, Debian, Fedora…)</div>
+          <p><strong>Installation en 1 commande dans ton menu d'applications :</strong></p>
+          <div class="code-wrap">
+            <button type="button" class="copy-btn" data-copy="./pc-app/linux/install-linux.sh">📋 Copier</button>
+            <pre><code>./pc-app/linux/install-linux.sh</code></pre>
+          </div>
+          <p>Tu peux ensuite ouvrir <strong>« Volet Profalux »</strong> directement depuis ton menu d'applications habituel (ou l'épingler dans ton dock).</p>
+          <p><em>Alternative sans installation :</em> lance directement <code>./pc-app/linux/volet-profalux.sh</code>.</p>
+        </div>
+
+        <!-- ANDROID -->
+        <div class="mini-card">
+          <div class="mini-card-head"><span class="icon-badge">🤖</span>Android (Téléphone &amp; Tablette)</div>
+          <ol>
+            <li>Connecte ton téléphone au Wi-Fi de la maison.</li>
+            <li>Ouvre <strong>Chrome</strong> et va sur <code>http://volet.local</code> <em>(si Chrome ne trouve pas <code>volet.local</code>, tape directement l'adresse IP notée à l'étape 3, ex. <code>http://192.168.1.42</code>)</em>.</li>
+            <li>Touche les 3 petits points <span class="ui-btn">⋮</span> en haut à droite.</li>
+            <li>Choisis <span class="ui-btn blue">Ajouter à l'écran d'accueil</span> (ou <em>Installer l'application</em>) puis confirme.</li>
+          </ol>
+          <div class="callout info">
+            <div class="callout-title">ℹ️ Bon à savoir (Android)</div>
+            <p>Tu peux aussi tester l'appli mobile depuis un PC sur le même Wi-Fi avec <code>node mobile-app/serve-mobile.mjs</code>. Une compilation en fichier <code>.apk</code> natif via Capacitor est également prévue dans <code>mobile-app/</code> (optionnel : la méthode Chrome ci-dessus offre déjà 100% des fonctions !).</p>
+          </div>
+        </div>
+
+        <!-- IOS -->
+        <div class="mini-card">
+          <div class="mini-card-head"><span class="icon-badge">🍎</span>iOS (iPhone &amp; iPad)</div>
+          <ol>
+            <li>Ouvre impérativement <strong>Safari</strong> <em>(pas Chrome)</em> sur ton iPhone ou iPad.</li>
+            <li>Tape <code>http://volet.local</code> (ou ton adresse IP locale) dans la barre d'adresse.</li>
+            <li>Touche l'icône <strong>Partager</strong> <span class="ui-btn">⬆️</span> (le petit carré avec une flèche vers le haut en bas de l'écran).</li>
+            <li>Fais défiler le menu et touche <span class="ui-btn blue">Sur l'écran d'accueil</span> → <span class="ui-btn">Ajouter</span>.</li>
+          </ol>
+          <div class="callout tip">
+            <div class="callout-title">✨ Comme une vraie app App Store !</div>
+            <p>Une belle icône apparaît sur ton écran d'accueil : quand tu la touches, l'appli s'ouvre en <strong>plein écran</strong> sans aucune barre Safari.</p>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="checklist">
+        <div class="checklist-title">✅ Checklist — Applications installées</div>
+        <label class="check-item"><input type="checkbox" data-check-id="s5-1"><span>J'ai installé l'icône de l'application sur mon téléphone (Android ou iPhone).</span></label>
+        <label class="check-item"><input type="checkbox" data-check-id="s5-2"><span>J'ai testé l'application PC (Windows ou Linux) si je veux aussi piloter depuis l'ordinateur.</span></label>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SECTION 6 : PROGRAMMATION SOLAIRE & JOURS                             -->
+    <!-- ===================================================================== -->
+    <section class="chapter" id="section-6">
+      <div class="chapter-header">
+        <div class="chapter-title-wrap">
+          <div class="chapter-num">6</div>
+          <div>
+            <h2>Programmer ton volet (Lever/Coucher du soleil &amp; Jours)</h2>
+            <p class="chapter-sub">Ton volet suit les saisons tout seul, 365 jours par an</p>
+          </div>
+        </div>
+        <span class="time-badge">⏱️ 3 min</span>
+      </div>
+
+      <p>
+        Plus besoin de changer l'heure de fermeture entre l'hiver (16h45) et l'été (21h30) ! Ton ESP32-C6 se met à l'heure tout seul par Internet, gère automatiquement le passage heure d'été / heure d'hiver (fuseau Suisse <code>CET/CEST</code>), et calcule chaque jour la minute exacte du lever et du coucher du soleil pour ta ville.
+      </p>
+
+      <h3>📍 Étape A — Vérifier ta ville (Lausanne / EPFL par défaut)</h3>
+      <ol class="steps">
+        <li>
+          <span class="step-title">Ouvrir l'onglet « Réglages » dans l'application</span>
+          Vérifie la section <strong>Localisation solaire</strong>. Par défaut, la ville est déjà réglée sur <strong>Lausanne / EPFL</strong> (<code>46.5197° N, 6.5660° E</code>).
+        </li>
+        <li>
+          <span class="step-title">Changer de ville si besoin</span>
+          Si tu habites ailleurs, choisis ta ville dans la liste (ou entre ta latitude/longitude) et clique sur <span class="ui-btn blue">Enregistrer</span>. L'application affiche aussitôt les heures solaires du jour (par exemple : <code>☀️ Lever 08:11 · 🌙 Coucher 16:48</code>).
+        </li>
+      </ol>
+
+      <h3>🗓️ Étape B — Exemples concrets de routines prêtes à utiliser</h3>
+      <p>Dans l'onglet <strong>Horaires</strong>, tu peux créer autant de règles que tu veux. Voici 4 réglages ultra-pratiques que tu peux recopier tels quels :</p>
+
+      <div class="card-grid-2">
+        <div class="routine-card">
+          <div class="mini-card-head">🌅 1. Réveil de la semaine (heure fixe)</div>
+          <div class="days-row">
+            <span class="day-pill on">Lun</span><span class="day-pill on">Mar</span><span class="day-pill on">Mer</span><span class="day-pill on">Jeu</span><span class="day-pill on">Ven</span><span class="day-pill">Sam</span><span class="day-pill">Dim</span>
+          </div>
+          <ul>
+            <li><strong>Déclencheur :</strong> Heure fixe → <strong>07:30</strong></li>
+            <li><strong>Action :</strong> Ouvrir (100%)</li>
+            <li><em>Idéal pour un réveil régulier du lundi au vendredi.</em></li>
+          </ul>
+        </div>
+
+        <div class="routine-card weekend">
+          <div class="mini-card-head">🥐 2. Grasse matinée du week-end (solaire + garde-fou)</div>
+          <div class="days-row">
+            <span class="day-pill">Lun</span><span class="day-pill">Mar</span><span class="day-pill">Mer</span><span class="day-pill">Jeu</span><span class="day-pill">Ven</span><span class="day-pill on">Sam</span><span class="day-pill on">Dim</span>
+          </div>
+          <ul>
+            <li><strong>Déclencheur :</strong> Lever du soleil <strong><code>+30 min</code></strong></li>
+            <li><strong>Jamais avant (heure min) :</strong> <strong><code>09:00</code></strong></li>
+            <li><strong>Action :</strong> Ouvrir (100%)</li>
+            <li><em>En été, même si le soleil se lève à 5h45, le volet attendra gentiment 09:00 !</em></li>
+          </ul>
+        </div>
+
+        <div class="routine-card evening">
+          <div class="mini-card-head">🌙 3. Fermeture du soir (toute l'année)</div>
+          <div class="days-row">
+            <span class="day-pill on">Lun</span><span class="day-pill on">Mar</span><span class="day-pill on">Mer</span><span class="day-pill on">Jeu</span><span class="day-pill on">Ven</span><span class="day-pill on">Sam</span><span class="day-pill on">Dim</span>
+          </div>
+          <ul>
+            <li><strong>Déclencheur :</strong> Coucher du soleil <strong><code>+15 min</code></strong></li>
+            <li><strong>Action :</strong> Fermer (0%)</li>
+            <li><em>Ferme automatiquement au crépuscule : vers 17h en décembre, vers 21h45 en juin.</em></li>
+          </ul>
+        </div>
+
+        <div class="routine-card vacation">
+          <div class="mini-card-head">✈️ 4. Le Mode Vacances (1 seul bouton)</div>
+          <p style="margin-top: 8px;">Tu pars en voyage ou tu veux faire une pause ? Active simplement l'interrupteur <span class="ui-btn green">✈️ Mode Vacances</span> en haut de l'onglet Horaires.</p>
+          <ul>
+            <li>Met immédiatement <strong>toutes</strong> tes programmations en pause sans rien supprimer.</li>
+            <li>À ton retour, désactive le bouton et tes routines reprennent exactement comme avant !</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="callout tip">
+        <div class="callout-title">💡 Astuce — Et en cas de coupure de courant ou de téléphone éteint ?</div>
+        <p>Toutes tes programmations sont enregistrées directement dans la mémoire interne de l'ESP32-C6. Même si tu pars sans ton téléphone, que ton ordinateur est éteint ou qu'il y a une coupure de courant, tes horaires restent sauvegardés et continuent de tourner tout seuls !</p>
+      </div>
+
+      <div class="checklist">
+        <div class="checklist-title">✅ Checklist — Programmation</div>
+        <label class="check-item"><input type="checkbox" data-check-id="s6-1"><span>Ma ville est bien réglée et les heures de lever/coucher du soleil s'affichent.</span></label>
+        <label class="check-item"><input type="checkbox" data-check-id="s6-2"><span>J'ai activé mes horaires préférés (semaine, week-end, coucher du soleil).</span></label>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SECTION 7 : DÉPANNAGE RAPIDE (FAQ)                                    -->
+    <!-- ===================================================================== -->
+    <section class="chapter" id="section-7">
+      <div class="chapter-header">
+        <div class="chapter-title-wrap">
+          <div class="chapter-num">7</div>
+          <div>
+            <h2>Dépannage rapide (FAQ)</h2>
+            <p class="chapter-sub">Un petit souci ? Trouve la solution immédiate en 10 secondes</p>
+          </div>
+        </div>
+        <span class="time-badge">🛠️ Référence</span>
+      </div>
+
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 28%;">Symptôme</th>
+            <th style="width: 30%;">Cause probable</th>
+            <th style="width: 42%;">Solution immédiate</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>L'ESP32-C6 n'apparaît pas dans « Outils → Port »</strong></td>
+            <td>Câble USB-C « charge uniquement » (sans fils de données) ou mauvaise prise USB-C sur la DevKitC-1.</td>
+            <td>Essaie un autre câble USB-C (celui de ton téléphone) et vérifie la bonne prise sur le Schéma 2. Sur Windows, redémarre Arduino IDE après branchement.</td>
+          </tr>
+          <tr>
+            <td><strong>Pas d'option « Zigbee mode » dans Arduino IDE</strong></td>
+            <td>Mauvaise carte sélectionnée ou paquet ESP32 version 2.x installé au lieu de 3.x.</td>
+            <td>Vérifie que tu as installé <strong>esp32 3.x</strong> dans le Gestionnaire de cartes et choisi <code>ESP32C6 Dev Module</code> (ou <code>XIAO_ESP32C6</code>).</td>
+          </tr>
+          <tr>
+            <td><strong><code>http://volet.local</code> ne s'ouvre pas (surtout sur Android)</strong></td>
+            <td>Certains routeurs ou téléphones Android ne résolvent pas les adresses en <code>.local</code>.</td>
+            <td>Vérifie que ton téléphone est sur le <strong>même Wi-Fi</strong>, puis tape directement l'adresse IP locale (ex. <code>http://192.168.1.42</code>) notée à l'étape 3.</td>
+          </tr>
+          <tr>
+            <td><strong>L'ESP32-C6 ne se connecte pas au Wi-Fi</strong></td>
+            <td>Faute de frappe dans <code>WIFI_SSID</code> / <code>WIFI_PASS</code> ou réseau uniquement en 5 GHz.</td>
+            <td>L'ESP32-C6 utilise le <strong>Wi-Fi 2,4 GHz</strong>. Vérifie les majuscules/espaces dans <code>config.h</code> et téléverse à nouveau.</td>
+          </tr>
+          <tr>
+            <td><strong>Le volet ne fait pas de va-et-vient à l'appairage</strong></td>
+            <td>Les 120 secondes étaient écoulées, ou l'appui long dans le trou <code>R</code> a duré moins de 15 secondes.</td>
+            <td>Relance <span class="ui-btn blue">Ouvrir le réseau Zigbee (120s)</span>, approche l'ESP32-C6 du volet, puis refais 4 appuis courts + 1 appui long en comptant lentement jusqu'à 15.</td>
+          </tr>
+          <tr>
+            <td><strong>« Zigbee : Appairé ✓ » mais le volet ne bouge pas</strong></td>
+            <td>Ton moteur Profalux utilise le profil Zigbee « Dimmer » (0–100%).</td>
+            <td>Dans <strong>Réglages</strong> de l'appli, passe <strong>Mode Profalux</strong> de <code>Window Covering</code> à <strong><code>Dimmer</code></strong>, enregistre, puis retente ▲ / ▼.</td>
+          </tr>
+          <tr>
+            <td><strong>▲ Monter fait descendre le volet (sens inversé)</strong></td>
+            <td>Orientation d'enroulement inverse du moteur.</td>
+            <td>Dans <strong>Réglages</strong>, active l'option <strong>Inverser le sens</strong> et enregistre.</td>
+          </tr>
+          <tr>
+            <td><strong>La télécommande CalypsOne ne répond plus</strong></td>
+            <td>Pile faible ou moteur en attente suite à un appairage interrompu.</td>
+            <td>Vérifie la pile, puis coupe le disjoncteur du volet <strong>10 secondes</strong> et remets-le sur ON (voir Section 4 et le Schéma 4).</td>
+          </tr>
+          <tr>
+            <td><strong>Les horaires ne se déclenchent pas à la bonne heure</strong></td>
+            <td>Mode Vacances activé, ou l'ESP32-C6 n'a pas accès à Internet pour l'heure (NTP).</td>
+            <td>Désactive le <strong>Mode Vacances</strong>, vérifie dans l'appli que l'heure affichée en haut est exacte et que la ville est bien réglée sur Lausanne (ou ta ville).</td>
+          </tr>
+          <tr>
+            <td><strong>J'ai changé de box Wi-Fi / mot de passe</strong></td>
+            <td>L'ESP32-C6 cherche encore l'ancien Wi-Fi.</td>
+            <td>Rebranche-le 2 min sur le PC, change juste <code>WIFI_SSID</code> et <code>WIFI_PASS</code> dans <code>config.h</code> et téléverse. Tes horaires et ton appairage Zigbee sont conservés !</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <!-- Mémo personnel imprimable -->
+      <div class="memo-box">
+        <h3 style="margin-top: 0;">📝 Mon petit mémo personnel (à garder ou imprimer)</h3>
+        <p style="font-size: 0.92rem; color: var(--text-muted); margin-bottom: 10px;">
+          Tu peux remplir ces cases directement ici (sauvegardées sur ton appareil) ou au stylo si tu imprimes cette notice :
+        </p>
+        <div class="memo-grid">
+          <div class="memo-field">
+            <label for="memo-ip">Adresse IP de mon ESP32-C6</label>
+            <input type="text" id="memo-ip" data-memo-id="ip" placeholder="ex: http://192.168.1.42">
+          </div>
+          <div class="memo-field">
+            <label for="memo-breaker">Numéro / Nom du disjoncteur du volet</label>
+            <input type="text" id="memo-breaker" data-memo-id="breaker" placeholder="ex: Rangée 2, n°4 — Salon">
+          </div>
+          <div class="memo-field">
+            <label for="memo-mode">Mode Profalux utilisé</label>
+            <input type="text" id="memo-mode" data-memo-id="mode" placeholder="Window Covering ou Dimmer">
+          </div>
+          <div class="memo-field">
+            <label for="memo-date">Date d'installation</label>
+            <input type="text" id="memo-date" data-memo-id="date" placeholder="ex: 19/12/2026">
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <footer>
+      <p><strong>Bravo ! 🎉</strong> Ton volet Profalux CalypsHOME est maintenant connecté et autonome.</p>
+      <p>Notice illustrée — Système Volet Profalux ESP32-C6 · Version 1.0</p>
+    </footer>
+
+  </main>
+
+  <script>
+    (function () {
+      const CHECK_PREFIX = 'volet_notice_chk_';
+      const MEMO_PREFIX = 'volet_notice_memo_';
+
+      const checkboxes = Array.from(document.querySelectorAll('input[type="checkbox"][data-check-id]'));
+      const progressFill = document.getElementById('progressFill');
+      const progressText = document.getElementById('progressText');
+      const resetBtn = document.getElementById('resetChecksBtn');
+
+      function updateProgress() {
+        const total = checkboxes.length;
+        const done = checkboxes.filter(cb => cb.checked).length;
+        const pct = total ? Math.round((done / total) * 100) : 0;
+        if (progressFill) progressFill.style.width = pct + '%';
+        if (progressText) progressText.textContent = done + ' / ' + total + ' étapes';
+      }
+
+      // Restauration des checklists
+      checkboxes.forEach(cb => {
+        const key = CHECK_PREFIX + cb.dataset.checkId;
+        try {
+          if (localStorage.getItem(key) === '1') {
+            cb.checked = true;
+            cb.closest('.check-item').classList.add('checked');
+          }
+        } catch (e) {}
+
+        cb.addEventListener('change', () => {
+          cb.closest('.check-item').classList.toggle('checked', cb.checked);
+          try {
+            localStorage.setItem(key, cb.checked ? '1' : '0');
+          } catch (e) {}
+          updateProgress();
+        });
+      });
+
+      if (resetBtn) {
+        resetBtn.addEventListener('click', () => {
+          checkboxes.forEach(cb => {
+            cb.checked = false;
+            cb.closest('.check-item').classList.remove('checked');
+            try { localStorage.removeItem(CHECK_PREFIX + cb.dataset.checkId); } catch (e) {}
+          });
+          updateProgress();
+        });
+      }
+
+      updateProgress();
+
+      // Sauvegarde du mémo personnel
+      document.querySelectorAll('input[data-memo-id]').forEach(input => {
+        const key = MEMO_PREFIX + input.dataset.memoId;
+        try {
+          const saved = localStorage.getItem(key);
+          if (saved !== null) input.value = saved;
+        } catch (e) {}
+        input.addEventListener('input', () => {
+          try { localStorage.setItem(key, input.value); } catch (e) {}
+        });
+      });
+
+      // Boutons « Copier » dans les blocs de code
+      document.querySelectorAll('.copy-btn[data-copy]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const text = btn.getAttribute('data-copy');
+          const orig = btn.textContent;
+          try {
+            await navigator.clipboard.writeText(text);
+            btn.textContent = '✓ Copié !';
+          } catch (e) {
+            btn.textContent = 'Sélectionne le texte';
+          }
+          setTimeout(() => { btn.textContent = orig; }, 1800);
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,210 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 420" width="920" height="420" role="img" aria-labelledby="title-arch desc-arch">
+  <title id="title-arch">Architecture complète du système Volet Profalux ESP32-C6</title>
+  <desc id="desc-arch">Flux bidirectionnel entre téléphone ou PC, réseau Wi-Fi local volet.local, carte ESP32-C6 alimentée en USB-C 5V, liaison radio Zigbee 3.0, moteur Profalux CalypsHOME Z300/ZBL300 et télécommande CalypsOne conservée.</desc>
+
+  <defs>
+    <style>
+      .font { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+      .title { font-size: 18px; font-weight: 700; fill: #0f172a; }
+      .subtitle { font-size: 12px; font-weight: 500; fill: #475569; }
+      .card-title { font-size: 13px; font-weight: 700; fill: #0f172a; }
+      .card-sub { font-size: 11px; font-weight: 500; fill: #475569; }
+      .small { font-size: 10px; font-weight: 500; fill: #64748b; }
+      .pill-text { font-size: 11px; font-weight: 600; fill: #1e293b; }
+      .badge-blue { font-size: 10.5px; font-weight: 700; fill: #1d4ed8; }
+      .badge-amber { font-size: 10.5px; font-weight: 700; fill: #b45309; }
+      .badge-green { font-size: 10.5px; font-weight: 700; fill: #15803d; }
+      .mono { font-family: 'Cascadia Code', Consolas, Monaco, monospace; font-size: 10.5px; font-weight: 700; }
+    </style>
+    <filter id="shadow" x="-4%" y="-4%" width="108%" height="110%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0f172a" flood-opacity="0.07"/>
+    </filter>
+    <marker id="arrow-blue-end" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 1 1 L 9 5 L 1 9 z" fill="#2563eb"/>
+    </marker>
+    <marker id="arrow-blue-start" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 9 1 L 1 5 L 9 9 z" fill="#2563eb"/>
+    </marker>
+    <marker id="arrow-amber-end" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 1 1 L 9 5 L 1 9 z" fill="#d97706"/>
+    </marker>
+    <marker id="arrow-amber-start" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 9 1 L 1 5 L 9 9 z" fill="#d97706"/>
+    </marker>
+  </defs>
+
+  <!-- Fond blanc propre pour écran et impression PDF -->
+  <rect x="0" y="0" width="920" height="420" rx="14" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+
+  <!-- En-tête -->
+  <rect x="0" y="0" width="920" height="62" rx="14" fill="#f8fafc"/>
+  <rect x="0" y="48" width="920" height="14" fill="#f8fafc"/>
+  <line x1="0" y1="62" x2="920" y2="62" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="460" y="28" text-anchor="middle" class="font title">Architecture complète — Volet Profalux piloté par ESP32-C6</text>
+  <text x="460" y="48" text-anchor="middle" class="font subtitle">Système 100 % local, sans box cloud ni abonnement : Wi-Fi domestique ⇄ ESP32-C6 ⇄ Zigbee 3.0 Profalux</text>
+
+  <!-- COLONNE 1 : VOS APPAREILS -->
+  <g filter="url(#shadow)">
+    <!-- Carte Téléphone -->
+    <rect x="22" y="82" width="198" height="114" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+    <rect x="22" y="82" width="198" height="28" rx="12" fill="#eff6ff"/>
+    <rect x="22" y="98" width="198" height="12" fill="#eff6ff"/>
+    <text x="121" y="100" text-anchor="middle" class="font badge-blue">SMARTPHONE (PWA)</text>
+    <!-- Icône téléphone -->
+    <rect x="38" y="122" width="28" height="50" rx="5" fill="#1e293b"/>
+    <rect x="41" y="127" width="22" height="36" rx="2" fill="#38bdf8"/>
+    <rect x="45" y="133" width="14" height="4" rx="1" fill="#ffffff"/>
+    <rect x="45" y="140" width="14" height="4" rx="1" fill="#e0f2fe"/>
+    <rect x="45" y="147" width="14" height="10" rx="2" fill="#0284c7"/>
+    <circle cx="52" cy="167.5" r="1.8" fill="#94a3b8"/>
+    <text x="76" y="136" class="font card-title">iOS &amp; Android</text>
+    <text x="76" y="153" class="font card-sub">Safari / Chrome</text>
+    <text x="76" y="169" class="font small">Icône écran d'accueil</text>
+    <text x="76" y="183" class="font small">Interface tactile rapide</text>
+
+    <!-- Carte PC -->
+    <rect x="22" y="210" width="198" height="114" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+    <rect x="22" y="210" width="198" height="28" rx="12" fill="#f1f5f9"/>
+    <rect x="22" y="226" width="198" height="12" fill="#f1f5f9"/>
+    <text x="121" y="228" text-anchor="middle" class="font card-title" style="font-size:10.5px;fill:#334155;">ORDINATEUR (PC / LINUX)</text>
+    <!-- Icône PC -->
+    <rect x="34" y="254" width="38" height="27" rx="3" fill="#1e293b"/>
+    <rect x="37" y="257" width="32" height="21" rx="1.5" fill="#60a5fa"/>
+    <rect x="48" y="281" width="10" height="5" fill="#475569"/>
+    <rect x="41" y="286" width="24" height="3" rx="1.5" fill="#334155"/>
+    <text x="80" y="264" class="font card-title">Windows &amp; Linux</text>
+    <text x="80" y="281" class="font card-sub">VoletProfalux.exe</text>
+    <text x="80" y="297" class="font small">Icône barre des tâches</text>
+    <text x="80" y="311" class="font small">App native &amp; script .sh</text>
+  </g>
+
+  <!-- LIAISON 1 : WI-FI LOCAL -->
+  <g>
+    <!-- Accolade douce reliant Mobile et PC vers la flèche Wi-Fi -->
+    <path d="M 220 139 L 230 139 L 230 267 L 220 267" fill="none" stroke="#93c5fd" stroke-width="2"/>
+    <line x1="230" y1="203" x2="238" y2="203" stroke="#93c5fd" stroke-width="2"/>
+
+    <!-- Icône ondes Wi-Fi -->
+    <path d="M 264 157 A 22 22 0 0 1 296 157" fill="none" stroke="#2563eb" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M 270 164 A 14 14 0 0 1 290 164" fill="none" stroke="#2563eb" stroke-width="2.5" stroke-linecap="round"/>
+    <circle cx="280" cy="172" r="2.8" fill="#2563eb"/>
+
+    <!-- Flèche bidirectionnelle -->
+    <line x1="240" y1="203" x2="320" y2="203" stroke="#2563eb" stroke-width="2.8" marker-start="url(#arrow-blue-start)" marker-end="url(#arrow-blue-end)"/>
+
+    <text x="280" y="225" text-anchor="middle" class="font badge-blue">Wi-Fi local</text>
+    <text x="280" y="241" text-anchor="middle" class="font small">HTTP / REST JSON</text>
+    <rect x="236" y="250" width="88" height="22" rx="6" fill="#eff6ff" stroke="#93c5fd" stroke-width="1"/>
+    <text x="280" y="265" text-anchor="middle" class="mono" fill="#1d4ed8">volet.local</text>
+  </g>
+
+  <!-- COLONNE 2 : PASSERELLE ESP32-C6 -->
+  <g filter="url(#shadow)">
+    <rect x="328" y="82" width="264" height="218" rx="14" fill="#ffffff" stroke="#2563eb" stroke-width="2"/>
+    <rect x="328" y="82" width="264" height="40" rx="14" fill="#1d4ed8"/>
+    <rect x="328" y="106" width="264" height="16" fill="#1d4ed8"/>
+    <text x="460" y="101" text-anchor="middle" class="font" style="font-size:13.5px;font-weight:700;fill:#ffffff;">Passerelle ESP32-C6</text>
+    <text x="460" y="116" text-anchor="middle" class="font" style="font-size:10.5px;font-weight:500;fill:#dbeafe;">DevKitC-1 ou Seeed XIAO ESP32-C6</text>
+
+    <!-- 4 modules internes -->
+    <rect x="342" y="132" width="236" height="34" rx="7" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1"/>
+    <circle cx="358" cy="149" r="6" fill="#2563eb"/>
+    <text x="372" y="146" class="font pill-text">Serveur Web &amp; API REST</text>
+    <text x="372" y="160" class="font small">Port 80 • mDNS http://volet.local</text>
+
+    <rect x="342" y="172" width="236" height="34" rx="7" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1"/>
+    <circle cx="358" cy="189" r="6" fill="#f59e0b"/>
+    <text x="372" y="186" class="font pill-text">Calcul Solaire + Horloge NTP</text>
+    <text x="372" y="200" class="font small">Lever / Coucher (Lausanne) • Heure été/hiver</text>
+
+    <rect x="342" y="212" width="236" height="34" rx="7" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1"/>
+    <circle cx="358" cy="229" r="6" fill="#16a34a"/>
+    <text x="372" y="226" class="font pill-text">Planificateur &amp; Mémoire NVS</text>
+    <text x="372" y="240" class="font small">Horaires semaine/week-end • Mode Vacances</text>
+
+    <rect x="342" y="252" width="236" height="36" rx="7" fill="#fffbeb" stroke="#fcd34d" stroke-width="1.2"/>
+    <circle cx="358" cy="270" r="6" fill="#d97706"/>
+    <text x="372" y="267" class="font pill-text" style="fill:#92400e;">Coordinateur Zigbee 3.0 intégré</text>
+    <text x="372" y="281" class="font small" style="fill:#b45309;">Pilote direct Profalux (0x0102 / 0x0008)</text>
+  </g>
+
+  <!-- Alimentation USB-C 5V sous l'ESP32-C6 -->
+  <line x1="460" y1="300" x2="460" y2="318" stroke="#475569" stroke-width="2.5"/>
+  <rect x="352" y="318" width="216" height="32" rx="8" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.2"/>
+  <rect x="364" y="328" width="18" height="12" rx="3" fill="#334155"/>
+  <rect x="368" y="332" width="10" height="4" rx="1" fill="#e2e8f0"/>
+  <text x="390" y="333" class="font" style="font-size:11px;font-weight:700;fill:#0f172a;">Chargeur USB-C 5V standard</text>
+  <text x="390" y="345" class="font small">Simple prise murale (~1 W en veille)</text>
+
+  <!-- LIAISON 2 : RADIO ZIGBEE 3.0 -->
+  <g>
+    <!-- Icône Zigbee ondes -->
+    <path d="M 624 157 A 22 22 0 0 1 656 157" fill="none" stroke="#d97706" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M 630 164 A 14 14 0 0 1 650 164" fill="none" stroke="#d97706" stroke-width="2.5" stroke-linecap="round"/>
+    <circle cx="640" cy="172" r="2.8" fill="#d97706"/>
+
+    <!-- Flèche bidirectionnelle Zigbee -->
+    <line x1="600" y1="203" x2="680" y2="203" stroke="#d97706" stroke-width="2.8" marker-start="url(#arrow-amber-start)" marker-end="url(#arrow-amber-end)"/>
+
+    <text x="640" y="225" text-anchor="middle" class="font badge-amber">Zigbee 3.0</text>
+    <text x="640" y="241" text-anchor="middle" class="font small">Radio 2,4 GHz</text>
+    <rect x="598" y="250" width="84" height="22" rx="6" fill="#fffbeb" stroke="#fcd34d" stroke-width="1"/>
+    <text x="640" y="265" text-anchor="middle" class="mono" fill="#b45309">Direct &amp; local</text>
+  </g>
+
+  <!-- COLONNE 3 : MOTEUR PROFALUX + TÉLÉCOMMANDE -->
+  <g filter="url(#shadow)">
+    <!-- Carte Moteur Profalux -->
+    <rect x="688" y="82" width="210" height="122" rx="12" fill="#ffffff" stroke="#d97706" stroke-width="1.8"/>
+    <rect x="688" y="82" width="210" height="28" rx="12" fill="#fffbeb"/>
+    <rect x="688" y="98" width="210" height="12" fill="#fffbeb"/>
+    <text x="793" y="100" text-anchor="middle" class="font badge-amber">MOTEUR VOLET PROFALUX</text>
+
+    <!-- Icône volet roulant -->
+    <rect x="702" y="122" width="44" height="62" rx="3" fill="#e2e8f0" stroke="#64748b" stroke-width="1.5"/>
+    <rect x="705" y="125" width="38" height="9" fill="#94a3b8"/>
+    <rect x="705" y="136" width="38" height="7" fill="#cbd5e1" stroke="#64748b" stroke-width="0.6"/>
+    <rect x="705" y="145" width="38" height="7" fill="#cbd5e1" stroke="#64748b" stroke-width="0.6"/>
+    <rect x="705" y="154" width="38" height="7" fill="#cbd5e1" stroke="#64748b" stroke-width="0.6"/>
+    <rect x="705" y="163" width="38" height="18" fill="#bae6fd"/>
+    <text x="756" y="137" class="font card-title">CalypsHOME</text>
+    <text x="756" y="153" class="font card-sub" style="font-weight:700;fill:#b45309;">Z300 / ZBL300</text>
+    <text x="756" y="169" class="font small">Position précise 0–100 %</text>
+    <text x="756" y="183" class="font small">Retour d'état temps réel</text>
+
+    <!-- Lien pointillé vers CalypsOne -->
+    <line x1="793" y1="204" x2="793" y2="230" stroke="#16a34a" stroke-width="2" stroke-dasharray="4,3"/>
+    <rect x="743" y="209" width="100" height="16" rx="8" fill="#f0fdf4" stroke="#86efac" stroke-width="1"/>
+    <text x="793" y="220" text-anchor="middle" class="font" style="font-size:9.5px;font-weight:700;fill:#15803d;">Liaison conservée</text>
+
+    <!-- Carte Télécommande CalypsOne -->
+    <rect x="688" y="232" width="210" height="96" rx="12" fill="#ffffff" stroke="#16a34a" stroke-width="1.5"/>
+    <rect x="688" y="232" width="210" height="24" rx="12" fill="#f0fdf4"/>
+    <rect x="688" y="246" width="210" height="10" fill="#f0fdf4"/>
+    <text x="793" y="248" text-anchor="middle" class="font badge-green">TÉLÉCOMMANDE CONSERVÉE</text>
+
+    <!-- Mini icône CalypsOne -->
+    <rect x="706" y="264" width="28" height="52" rx="6" fill="#f8fafc" stroke="#64748b" stroke-width="1.4"/>
+    <polygon points="720,271 715,278 725,278" fill="#334155"/>
+    <rect x="716" y="285" width="8" height="7" rx="1" fill="#334155"/>
+    <polygon points="720,309 715,302 725,302" fill="#334155"/>
+    <text x="746" y="279" class="font card-title">CalypsOne</text>
+    <text x="746" y="295" class="font card-sub">Reste 100 % active</text>
+    <text x="746" y="311" class="font small">Marche même Wi-Fi éteint</text>
+  </g>
+
+  <!-- BANDEAU INFÉRIEUR : 3 GARANTIES CLÉS -->
+  <rect x="22" y="366" width="876" height="38" rx="10" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1.2"/>
+
+  <circle cx="48" cy="385" r="5" fill="#16a34a"/>
+  <text x="60" y="389" class="font" style="font-size:11.5px;font-weight:600;fill:#1e293b;">100 % local : aucun cloud, aucun compte</text>
+
+  <line x1="312" y1="374" x2="312" y2="396" stroke="#cbd5e1" stroke-width="1"/>
+  <circle cx="332" cy="385" r="5" fill="#2563eb"/>
+  <text x="344" y="389" class="font" style="font-size:11.5px;font-weight:600;fill:#1e293b;">Horaires autonomes même téléphone éteint</text>
+
+  <line x1="620" y1="374" x2="620" y2="396" stroke="#cbd5e1" stroke-width="1"/>
+  <circle cx="640" cy="385" r="5" fill="#d97706"/>
+  <text x="652" y="389" class="font" style="font-size:11.5px;font-weight:600;fill:#1e293b;">Télécommande Profalux toujours fonctionnelle</text>
+</svg>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!-- Autorise les appels HTTP locaux vers l'ESP32-C6 (http://volet.local ou 192.168.x.x) -->
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

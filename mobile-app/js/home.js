@@ -1,0 +1,1126 @@
+// ============================================================================
+// Moteur Maison Multi-Pièces : 6 VELUX (dont 2 ouvrants) + 3 Volets Roulants
+// Compatible Profalux ESP32-C6 & Passerelle VELUX ACTIVE (Netatmo / Local)
+// ============================================================================
+
+const HOME_STORAGE_KEY = 'volet_profalux_home_v2';
+const HOME_LEGACY_KEY = 'volet_profalux_home_v1';
+const HOME_MIGRATED_KEY = 'volet_profalux_home_v1_migrated';
+const HOME_META_KEY = 'volet_profalux_home_meta_v2';
+const VELUX_CFG_KEY = 'volet_profalux_velux_cfg_v1';
+const OPENPROFALUX_CFG_KEY = 'volet_profalux_openprofalux_cfg_v1';
+const CLOUD_RELAY_URL = 'https://ntfy.sh/YOUR_CLOUD_RELAY_TOPIC';
+const CLOUD_RELAY_SECRET = 'YOUR_CLOUD_RELAY_SECRET';
+
+export const DEFAULT_HOME_DEVICES = [
+  {
+    id: 'shutter_1',
+    name: 'Volet Chambre principale',
+    room: 'Chambre 1',
+    protocol: 'velux_active',
+    brand: 'VELUX ACTIVE',
+    hasWindow: true,
+    position: 0,
+    targetPosition: 0,
+    windowPosition: 0,
+    targetWindowPosition: 0,
+    moving: false,
+    host: '',
+    veluxModuleId: 'velux_aid_7',
+    hapShutter: { aid: 7, targetPosIid: 11, holdIid: null, name: 'VELUX #7 (SERIAL_SHUTTER_1)' },
+    hapWindow: { aid: 5, targetPosIid: 11, holdIid: null, name: 'Fenêtre #5 (SERIAL_WINDOW_2)' },
+    scheduleMode: 'shared',
+  },
+  {
+    id: 'shutter_2',
+    name: 'Volet Cuisine',
+    room: 'Pièce principale',
+    protocol: 'openprofalux',
+    brand: 'OpenProfalux 868',
+    openProfaluxId: 'Cuisine',
+    hasWindow: false,
+    position: 100,
+    targetPosition: 100,
+    windowPosition: 0,
+    targetWindowPosition: 0,
+    moving: false,
+    host: '',
+    scheduleMode: 'shared',
+  },
+  {
+    id: 'shutter_3',
+    name: 'Volet Salon',
+    room: 'Pièce principale',
+    protocol: 'esp32',
+    brand: 'Profalux Zigbee Z300',
+    hasWindow: false,
+    position: 85,
+    targetPosition: 85,
+    windowPosition: 0,
+    targetWindowPosition: 0,
+    moving: false,
+    host: 'http://192.168.1.50',
+    scheduleMode: 'shared',
+  },
+  {
+    id: 'velux_1',
+    name: 'VELUX Mezzanine',
+    room: 'Mezzanine',
+    protocol: 'velux_active',
+    brand: 'VELUX ACTIVE',
+    hasWindow: false,
+    position: 0,
+    targetPosition: 0,
+    windowPosition: 0,
+    targetWindowPosition: 0,
+    moving: false,
+    veluxModuleId: 'velux_aid_3',
+    hapShutter: { aid: 3, targetPosIid: 11, holdIid: null, name: 'VELUX #3 (SERIAL_SHUTTER_2)' },
+    hapWindow: null,
+    scheduleMode: 'shared',
+  },
+  {
+    id: 'velux_2',
+    name: 'VELUX SDB haut',
+    room: 'SDB',
+    protocol: 'velux_active',
+    brand: 'VELUX ACTIVE',
+    hasWindow: false,
+    position: 100,
+    targetPosition: 100,
+    windowPosition: 0,
+    targetWindowPosition: 0,
+    moving: false,
+    veluxModuleId: 'velux_aid_9',
+    hapShutter: { aid: 9, targetPosIid: 11, holdIid: null, name: 'VELUX #9 (SERIAL_SHUTTER_3)' },
+    hapWindow: null,
+    scheduleMode: 'shared',
+  },
+  {
+    id: 'velux_3',
+    name: 'VELUX SDB bas',
+    room: 'SDB',
+    protocol: 'velux_active',
+    brand: 'VELUX ACTIVE',
+    hasWindow: false,
+    position: 100,
+    targetPosition: 100,
+    windowPosition: 0,
+    targetWindowPosition: 0,
+    moving: false,
+    veluxModuleId: 'velux_aid_8',
+    hapShutter: { aid: 8, targetPosIid: 11, holdIid: null, name: 'VELUX #8 (SERIAL_SHUTTER_4)' },
+    hapWindow: null,
+    scheduleMode: 'shared',
+  },
+  {
+    id: 'velux_4',
+    name: 'VELUX Chambre 3',
+    room: 'Chambre 3',
+    protocol: 'velux_active',
+    brand: 'VELUX ACTIVE',
+    hasWindow: false,
+    position: 100,
+    targetPosition: 100,
+    windowPosition: 0,
+    targetWindowPosition: 0,
+    moving: false,
+    veluxModuleId: 'velux_aid_4',
+    hapShutter: { aid: 4, targetPosIid: 11, holdIid: null, name: 'VELUX #4 (SERIAL_SHUTTER_5)' },
+    hapWindow: null,
+    scheduleMode: 'shared',
+  },
+  {
+    id: 'velux_5',
+    name: 'VELUX Chambre 2',
+    room: 'Chambre 2',
+    protocol: 'velux_active',
+    brand: 'VELUX ACTIVE',
+    hasWindow: true,
+    position: 0,
+    targetPosition: 0,
+    windowPosition: 0,
+    targetWindowPosition: 0,
+    moving: false,
+    veluxModuleId: 'velux_aid_6',
+    hapShutter: { aid: 6, targetPosIid: 11, holdIid: null, name: 'VELUX #6 (SERIAL_SHUTTER_6)' },
+    hapWindow: { aid: 2, targetPosIid: 11, holdIid: null, name: 'Fenêtre #2 (SERIAL_WINDOW_1)' },
+    scheduleMode: 'shared',
+  },
+  {
+    id: 'velux_6',
+    name: 'Ancien bureau',
+    room: 'Ancien bureau',
+    protocol: 'openprofalux',
+    brand: 'OpenProfalux 868',
+    openProfaluxId: 'AncienBureau',
+    hasWindow: false,
+    position: 100,
+    targetPosition: 100,
+    windowPosition: 0,
+    targetWindowPosition: 0,
+    moving: false,
+    host: '',
+    scheduleMode: 'shared',
+  },
+  {
+    id: 'dev_mxuk1oji_i86',
+    name: 'Pièce du fond',
+    room: 'Pièce du fond',
+    protocol: 'openprofalux',
+    brand: 'OpenProfalux 868',
+    openProfaluxId: 'PieceDuFond',
+    hasWindow: false,
+    position: 100,
+    targetPosition: 100,
+    windowPosition: 0,
+    targetWindowPosition: 0,
+    moving: false,
+    host: '',
+    scheduleMode: 'shared',
+  },
+];
+
+export const DEFAULT_VELUX_CONFIG = {
+  enabled: true,
+  simulationMode: false,
+  bridgeType: 'homekit_local',
+  pcBridgeUrl: 'http://192.168.1.100:8765',
+  homeId: '',
+  accessToken: '',
+  localBridgeUrl: 'http://homeassistant.local:8123',
+  connected: true,
+  gatewayName: 'Passerelle VELUX (192.168.1.20)',
+};
+
+export const DEFAULT_OPENPROFALUX_CONFIG = {
+  simulationMode: true,
+  host: 'http://openprofalux.local',
+};
+
+export const SCHEDULE_TARGETS = [
+  { id: 'all', label: 'Toute la maison (10 équipements)' },
+  { id: 'shutters', label: 'Tous les volets roulants (4)' },
+  { id: 'velux', label: 'Tous les VELUX (6)' },
+  { id: 'velux_windows', label: 'Fenêtres VELUX ouvrantes (2)' },
+];
+
+export class HomeManager {
+  constructor(primaryApi) {
+    this.primaryApi = primaryApi;
+    this.recoveredFromV1 = false;
+    this.devices = this._loadDevices();
+    this.veluxConfig = this._loadVeluxConfig();
+    this.openProfaluxConfig = this._loadOpenProfaluxConfig();
+    this.meta = this._loadMeta();
+    this.selectedDeviceId = this.devices[0]?.id || 'shutter_1';
+    this.listeners = new Set();
+    this._animTimer = null;
+  }
+
+  _loadOpenProfaluxConfig() {
+    try {
+      const raw = localStorage.getItem(OPENPROFALUX_CFG_KEY);
+      if (raw) return { ...DEFAULT_OPENPROFALUX_CONFIG, ...JSON.parse(raw) };
+    } catch { /* ignore */ }
+    return { ...DEFAULT_OPENPROFALUX_CONFIG };
+  }
+
+  getOpenProfaluxConfig() {
+    return { ...this.openProfaluxConfig };
+  }
+
+  saveOpenProfaluxConfig(patch) {
+    this.openProfaluxConfig = { ...this.openProfaluxConfig, ...patch };
+    try {
+      localStorage.setItem(OPENPROFALUX_CFG_KEY, JSON.stringify(this.openProfaluxConfig));
+    } catch { /* ignore */ }
+    this._emit();
+    return this.openProfaluxConfig;
+  }
+
+  async testOpenProfaluxConnection() {
+    const base = (this.openProfaluxConfig.host || 'http://openprofalux.local').replace(/\/+$/, '');
+    const isLocalServer = typeof window !== 'undefined' && (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost');
+    const url = isLocalServer
+      ? `/proxy?target=${encodeURIComponent(`${base}/api/status`)}`
+      : `${base}/api/status`;
+    const data = await this._fetchJsonQuiet(url);
+    return data ? { ok: true, data } : { ok: false, error: `Boîtier OpenProfalux injoignable sur ${base}` };
+  }
+
+  _loadMeta() {
+    try {
+      const raw = localStorage.getItem(HOME_META_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        return {
+          updatedAt: this.recoveredFromV1 ? Date.now() : (Number(parsed.updatedAt) || 0),
+          autoExportFile: parsed.autoExportFile !== false,
+        };
+      }
+    } catch { /* ignore */ }
+    const hasExisting = this.recoveredFromV1 || Boolean(localStorage.getItem(HOME_STORAGE_KEY));
+    return { updatedAt: hasExisting ? Date.now() : 0, autoExportFile: true };
+  }
+
+  _saveMeta(touchTimestamp = false) {
+    if (touchTimestamp) this.meta.updatedAt = Date.now();
+    try {
+      localStorage.setItem(HOME_META_KEY, JSON.stringify(this.meta));
+    } catch { /* ignore */ }
+  }
+
+  isAutoExportEnabled() {
+    return this.meta.autoExportFile !== false;
+  }
+
+  setAutoExportEnabled(enabled) {
+    this.meta.autoExportFile = Boolean(enabled);
+    this._saveMeta(false);
+    this._emit();
+  }
+
+  exportHomePayload() {
+    return {
+      ok: true,
+      version: 2,
+      updatedAt: this.meta.updatedAt || Date.now(),
+      devices: this.devices.map((d) => ({
+        id: d.id,
+        name: d.name,
+        room: d.room,
+        protocol: d.protocol,
+        brand: d.brand,
+        hasWindow: Boolean(d.hasWindow),
+        position: Math.round(d.position ?? 100),
+        windowPosition: Math.round(d.windowPosition ?? 0),
+        host: d.host || '',
+        openProfaluxId: d.openProfaluxId || '',
+        veluxModuleId: d.veluxModuleId || '',
+        hapShutter: d.hapShutter || null,
+        hapWindow: d.hapWindow || null,
+        scheduleMode: d.scheduleMode || 'shared',
+      })),
+      veluxConfig: {
+        simulationMode: Boolean(this.veluxConfig.simulationMode),
+        bridgeType: this.veluxConfig.bridgeType || 'homekit_local',
+        pcBridgeUrl: this.veluxConfig.pcBridgeUrl || 'http://192.168.1.100:8765',
+        homeId: this.veluxConfig.homeId || '',
+        gatewayName: this.veluxConfig.gatewayName || 'Passerelle VELUX (192.168.1.20)',
+      },
+      openProfaluxConfig: {
+        simulationMode: Boolean(this.openProfaluxConfig.simulationMode),
+        host: this.openProfaluxConfig.host || 'http://openprofalux.local',
+      },
+    };
+  }
+
+  importHomePayload(payload, { fromRemote = false } = {}) {
+    if (!payload || !Array.isArray(payload.devices) || payload.devices.length === 0) {
+      return false;
+    }
+    this.devices = payload.devices.map((d, idx) => ({
+      id: d.id || `dev_${idx + 1}`,
+      name: String(d.name || `Équipement ${idx + 1}`).trim(),
+      room: String(d.room || 'Maison').trim(),
+      protocol: d.protocol === 'esp32' ? 'esp32' : d.protocol === 'openprofalux' ? 'openprofalux' : 'velux_active',
+      brand: String(d.brand || (d.protocol === 'esp32' ? 'Profalux Zigbee' : d.protocol === 'openprofalux' ? 'OpenProfalux 868' : 'VELUX ACTIVE')),
+      openProfaluxId: String(d.openProfaluxId || ''),
+      hasWindow: Boolean(d.hasWindow && d.protocol === 'velux_active'),
+      position: Math.max(0, Math.min(100, Math.round(Number(d.position ?? 100)))),
+      targetPosition: Math.max(0, Math.min(100, Math.round(Number(d.position ?? 100)))),
+      windowPosition: Math.max(0, Math.min(100, Math.round(Number(d.windowPosition ?? 0)))),
+      targetWindowPosition: Math.max(0, Math.min(100, Math.round(Number(d.windowPosition ?? 0)))),
+      moving: false,
+      host: String(d.host || '').trim(),
+      veluxModuleId: String(d.veluxModuleId || ''),
+      hapShutter: d.hapShutter || null,
+      hapWindow: d.hapWindow || null,
+      scheduleMode: d.scheduleMode === 'custom' ? 'custom' : 'shared',
+    }));
+
+    if (payload.veluxConfig && typeof payload.veluxConfig === 'object') {
+      this.veluxConfig = { ...this.veluxConfig, ...payload.veluxConfig };
+      try {
+        localStorage.setItem(VELUX_CFG_KEY, JSON.stringify(this.veluxConfig));
+      } catch { /* ignore */ }
+    }
+    if (payload.openProfaluxConfig && typeof payload.openProfaluxConfig === 'object') {
+      this.openProfaluxConfig = { ...this.openProfaluxConfig, ...payload.openProfaluxConfig };
+      try {
+        localStorage.setItem(OPENPROFALUX_CFG_KEY, JSON.stringify(this.openProfaluxConfig));
+      } catch { /* ignore */ }
+    }
+
+    if (!this.devices.some((d) => d.id === this.selectedDeviceId)) {
+      this.selectedDeviceId = this.devices[0].id;
+    }
+
+    this.meta.updatedAt = fromRemote
+      ? (Number(payload.updatedAt) || Date.now())
+      : Date.now();
+    this._saveMeta(false);
+    this._saveDevices();
+    this._emit();
+    return true;
+  }
+
+  downloadHomeJson() {
+    try {
+      const payload = this.exportHomePayload();
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'ma-maison-volet.json';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  async _fetchJsonQuiet(url, options = {}) {
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 3000);
+      const res = await fetch(url, { ...options, signal: ctrl.signal, cache: 'no-store' });
+      clearTimeout(timer);
+      if (!res.ok) return null;
+      return await res.json();
+    } catch {
+      return null;
+    }
+  }
+
+  _getEsp32HomeUrl() {
+    const conn = this.primaryApi?.getConnection?.();
+    if (!conn || conn.simulationMode || !conn.host) return null;
+    const base = conn.host.replace(/\/+$/, '');
+    const isLocalServer = typeof window !== 'undefined' && (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost');
+    if (isLocalServer) {
+      return `/proxy?target=${encodeURIComponent(`${base}/api/home`)}`;
+    }
+    return `${base}/api/home`;
+  }
+
+  async syncToRemote({ triggerDownload = false } = {}) {
+    this._saveMeta(true);
+    const payload = this.exportHomePayload();
+    const body = JSON.stringify(payload);
+    const results = { localFile: false, esp32: false, downloaded: false };
+
+    // 1. Sauvegarde automatique dans le fichier partagé du PC (localhost:8765 / VoletProfalux.exe / Linux)
+    if (typeof window !== 'undefined' && (window.location.protocol === 'http:' || window.location.protocol === 'https:')) {
+      const r = await this._fetchJsonQuiet('/local-home', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body,
+      });
+      if (r && r.ok) results.localFile = true;
+    }
+
+    // 2. Sauvegarde automatique en NVS dans l'ESP32-C6 (synchro PC + Android + iOS)
+    const espUrl = this._getEsp32HomeUrl();
+    if (espUrl) {
+      const r = await this._fetchJsonQuiet(espUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body,
+      });
+      if (r && r.ok) results.esp32 = true;
+    }
+
+    // 3. Export automatique du fichier ma-maison-volet.json si demandé & activé
+    if (triggerDownload && this.isAutoExportEnabled()) {
+      results.downloaded = this.downloadHomeJson();
+    }
+
+    return results;
+  }
+
+  async syncFromRemote() {
+    let bestRemote = null;
+
+    // 1. Lire l'ESP32-C6 si connecté en mode réel
+    const espUrl = this._getEsp32HomeUrl();
+    if (espUrl) {
+      const d = await this._fetchJsonQuiet(espUrl);
+      if (d && !d.empty && Array.isArray(d.devices) && d.devices.length > 0) {
+        bestRemote = d;
+      }
+    }
+
+    // 2. Lire le fichier partagé sur le PC (/local-home)
+    if (typeof window !== 'undefined' && (window.location.protocol === 'http:' || window.location.protocol === 'https:')) {
+      const local = await this._fetchJsonQuiet('/local-home');
+      if (local && !local.empty && Array.isArray(local.devices) && local.devices.length > 0) {
+        if (!bestRemote || (Number(local.updatedAt) || 0) >= (Number(bestRemote.updatedAt) || 0)) {
+          bestRemote = local;
+        }
+      }
+    }
+
+    const localTs = Number(this.meta.updatedAt) || 0;
+    const remoteTs = Number(bestRemote?.updatedAt) || 0;
+
+    if (bestRemote && (remoteTs > localTs || localTs === 0)) {
+      this.importHomePayload(bestRemote, { fromRemote: true });
+      await this._autoConnectPairedVelux();
+      return { imported: true, source: espUrl ? 'sync' : 'local-file' };
+    }
+
+    // Si on a déjà une répartition personnalisée dans ce navigateur mais que le fichier partagé est vide/plus vieux, on la pousse !
+    if (localTs > 0 && (!bestRemote || localTs > remoteTs)) {
+      await this.syncToRemote({ triggerDownload: false });
+      await this._autoConnectPairedVelux();
+      return { imported: false, pushed: true };
+    }
+
+    await this._autoConnectPairedVelux();
+    return { imported: false, pushed: false };
+  }
+
+  async _autoConnectPairedVelux() {
+    const st = await this.getVeluxBridgeStatus();
+    if (st && st.ok && st.paired && st.online && Array.isArray(st.accessories) && st.accessories.length > 0) {
+      this.saveVeluxConfig({ simulationMode: false, connected: true, bridgeType: 'homekit_local' });
+      this.mapRealVeluxAccessories(st.accessories);
+    }
+  }
+
+  _loadDevices() {
+    try {
+      // Récupération automatique des modifications enregistrées sous l'ancienne clé v1 !
+      const legacyRaw = localStorage.getItem(HOME_LEGACY_KEY);
+      const alreadyMigrated = localStorage.getItem(HOME_MIGRATED_KEY) === '1';
+      if (legacyRaw && !alreadyMigrated) {
+        const legacyParsed = JSON.parse(legacyRaw);
+        if (Array.isArray(legacyParsed) && legacyParsed.length > 0) {
+          const recovered = legacyParsed.map((d) => ({
+            ...d,
+            moving: false,
+            targetPosition: d.position ?? 100,
+            targetWindowPosition: d.windowPosition ?? 0,
+            scheduleMode: d.scheduleMode || 'shared',
+          }));
+          // Ajouter le 4e volet seulement s'il n'y a pas encore 4 volets ESP32
+          const espCount = recovered.filter((d) => d.protocol === 'esp32').length;
+          if (espCount < 4 && !recovered.some((d) => d.id === 'shutter_4')) {
+            recovered.push({
+              id: 'shutter_4',
+              name: 'Volet 4 (à renommer)',
+              room: 'Autres',
+              protocol: 'esp32',
+              brand: 'Volet roulant',
+              hasWindow: false,
+              position: 100,
+              targetPosition: 100,
+              windowPosition: 0,
+              targetWindowPosition: 0,
+              moving: false,
+              host: '',
+              scheduleMode: 'shared',
+            });
+          }
+          localStorage.setItem(HOME_STORAGE_KEY, JSON.stringify(recovered));
+          localStorage.setItem(HOME_MIGRATED_KEY, '1');
+          this.recoveredFromV1 = true;
+          return recovered;
+        }
+      }
+
+      const raw = localStorage.getItem(HOME_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return parsed.map((d) => ({
+            ...d,
+            moving: false,
+            targetPosition: d.position ?? 100,
+            targetWindowPosition: d.windowPosition ?? 0,
+            scheduleMode: d.scheduleMode || 'shared',
+          }));
+        }
+      }
+    } catch {
+      // Fallback defaults
+    }
+    return DEFAULT_HOME_DEVICES.map((d) => ({ ...d }));
+  }
+
+  _saveDevices() {
+    try {
+      localStorage.setItem(HOME_STORAGE_KEY, JSON.stringify(this.devices));
+    } catch {
+      // Ignorer
+    }
+  }
+
+  _loadVeluxConfig() {
+    try {
+      const raw = localStorage.getItem(VELUX_CFG_KEY);
+      if (raw) return { ...DEFAULT_VELUX_CONFIG, ...JSON.parse(raw) };
+    } catch {
+      // Fallback
+    }
+    return { ...DEFAULT_VELUX_CONFIG };
+  }
+
+  saveVeluxConfig(patch) {
+    this.veluxConfig = { ...this.veluxConfig, ...patch };
+    try {
+      localStorage.setItem(VELUX_CFG_KEY, JSON.stringify(this.veluxConfig));
+    } catch {
+      // Ignorer
+    }
+    this._emit();
+    return this.veluxConfig;
+  }
+
+  getVeluxConfig() {
+    return { ...this.veluxConfig };
+  }
+
+  onChange(cb) {
+    this.listeners.add(cb);
+    return () => this.listeners.delete(cb);
+  }
+
+  _emit() {
+    for (const cb of this.listeners) {
+      try { cb(this.devices); } catch { /* ignore */ }
+    }
+  }
+
+  getDevices() {
+    return this.devices;
+  }
+
+  getDevice(id) {
+    return this.devices.find((d) => d.id === id) || this.devices[0] || null;
+  }
+
+  getSelectedDevice() {
+    return this.getDevice(this.selectedDeviceId);
+  }
+
+  selectDevice(id) {
+    if (this.devices.some((d) => d.id === id)) {
+      this.selectedDeviceId = id;
+      this._emit();
+    }
+    return this.getSelectedDevice();
+  }
+
+  getRoomsGrouped() {
+    const map = new Map();
+    for (const dev of this.devices) {
+      const room = (dev.room || 'Autres').trim();
+      if (!map.has(room)) map.set(room, []);
+      map.get(room).push(dev);
+    }
+    return Array.from(map.entries()).map(([room, devices]) => ({
+      room,
+      devices,
+      avgPosition: Math.round(devices.reduce((s, d) => s + (d.position || 0), 0) / devices.length),
+      hasOpeningWindow: devices.some((d) => d.hasWindow),
+    }));
+  }
+
+  getSummary() {
+    const total = this.devices.length;
+    const veluxCount = this.devices.filter((d) => d.protocol === 'velux_active').length;
+    const openingCount = this.devices.filter((d) => d.hasWindow).length;
+    const shutterCount = this.devices.filter((d) => d.protocol === 'esp32' || d.protocol === 'openprofalux').length;
+    const openCount = this.devices.filter((d) => d.position >= 80).length;
+    const closedCount = this.devices.filter((d) => d.position <= 15).length;
+    const windowsOpenCount = this.devices.filter((d) => d.hasWindow && d.windowPosition >= 10).length;
+    const roomsCount = this.getRoomsGrouped().length;
+    return {
+      total,
+      veluxCount,
+      openingCount,
+      shutterCount,
+      openCount,
+      closedCount,
+      windowsOpenCount,
+      roomsCount,
+    };
+  }
+
+  syncPrimaryShutterPosition(pos, moving = false) {
+    const primary = this.devices.find((d) => d.id === 'shutter_1');
+    if (!primary) return;
+    if (primary.position !== pos || primary.moving !== moving) {
+      primary.position = Math.round(pos);
+      primary.moving = moving;
+      if (!moving) primary.targetPosition = primary.position;
+      this._saveDevices();
+      this._emit();
+    }
+  }
+
+  updateDeviceMeta(id, patch) {
+    const dev = this.devices.find((d) => d.id === id);
+    if (!dev) return null;
+    if (typeof patch.name === 'string' && patch.name.trim()) dev.name = patch.name.trim();
+    if (typeof patch.room === 'string' && patch.room.trim()) dev.room = patch.room.trim();
+    if (typeof patch.protocol === 'string') {
+      dev.protocol = patch.protocol;
+      if (!patch.brand) {
+        dev.brand = patch.protocol === 'velux_active'
+          ? 'VELUX ACTIVE'
+          : patch.protocol === 'openprofalux'
+            ? 'OpenProfalux 868'
+            : 'Profalux Zigbee';
+      }
+    }
+    if (typeof patch.openProfaluxId === 'string') dev.openProfaluxId = patch.openProfaluxId.trim();
+    if (typeof patch.brand === 'string') dev.brand = patch.brand.trim() || (dev.protocol === 'velux_active' ? 'VELUX ACTIVE' : 'Volet roulant');
+    if (typeof patch.hasWindow === 'boolean') dev.hasWindow = patch.hasWindow;
+    if (typeof patch.host === 'string') dev.host = patch.host.trim();
+    if (typeof patch.scheduleMode === 'string') dev.scheduleMode = patch.scheduleMode;
+    this._saveDevices();
+    this._emit();
+    return dev;
+  }
+
+  addDevice({ name, room, protocol = 'velux_active', hasWindow = false, host = '' }) {
+    const id = `dev_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`;
+    const dev = {
+      id,
+      name: (name || 'Nouvel équipement').trim(),
+      room: (room || 'Pièce').trim(),
+      protocol,
+      brand: protocol === 'velux_active' ? 'VELUX ACTIVE' : 'Volet roulant',
+      hasWindow: Boolean(hasWindow && protocol === 'velux_active'),
+      position: 100,
+      targetPosition: 100,
+      windowPosition: 0,
+      targetWindowPosition: 0,
+      moving: false,
+      host: host.trim(),
+      scheduleMode: 'shared',
+    };
+    this.devices.push(dev);
+    this._saveDevices();
+    this._emit();
+    return dev;
+  }
+
+  removeDevice(id) {
+    if (this.devices.length <= 1) return false;
+    this.devices = this.devices.filter((d) => d.id !== id);
+    if (this.selectedDeviceId === id) {
+      this.selectedDeviceId = this.devices[0].id;
+    }
+    this._saveDevices();
+    this._emit();
+    return true;
+  }
+
+  setAllScheduleMode(mode) {
+    const m = mode === 'custom' ? 'custom' : 'shared';
+    for (const d of this.devices) d.scheduleMode = m;
+    this._saveDevices();
+    this._emit();
+  }
+
+  async _sendCloudRelay4G(payloadObj) {
+    const body = JSON.stringify({ key: CLOUD_RELAY_SECRET, ...payloadObj });
+    const isLocalServer = typeof window !== 'undefined' && (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost');
+    const targets = isLocalServer
+      ? [`/proxy?target=${encodeURIComponent(CLOUD_RELAY_URL)}`, CLOUD_RELAY_URL]
+      : [CLOUD_RELAY_URL];
+
+    let lastErr = null;
+    for (const u of targets) {
+      try {
+        const res = await fetch(u, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+          body,
+        });
+        if (res.ok) return { ok: true, via: 'cloud_4g' };
+        lastErr = new Error(`Relais 4G HTTP ${res.status}`);
+      } catch (err) {
+        lastErr = err;
+      }
+    }
+    // Dernier recours : envoi simple no-cors (si le navigateur bloque la lecture CORS)
+    try {
+      await fetch(CLOUD_RELAY_URL, { method: 'POST', mode: 'no-cors', body });
+      return { ok: true, via: 'cloud_4g_nocors' };
+    } catch (err) {
+      throw lastErr || err;
+    }
+  }
+
+  async controlDevice(id, action, value = null, { channel = 'shutter' } = {}) {
+    const dev = this.devices.find((d) => d.id === id);
+    if (!dev) return null;
+
+    // 1. Si c'est un volet roulant Profalux sur l'ESP32-C6 (Wi-Fi local + secours automatique Relais 4G HTTPS)
+    const conn = this.primaryApi?.getConnection?.() || { simulationMode: true };
+    if (dev.protocol === 'esp32' && channel === 'shutter') {
+      const espShutters = this.devices.filter((d) => d.protocol === 'esp32');
+      const espIndex = espShutters.length <= 1 ? -1 : Math.max(0, espShutters.findIndex((d) => d.id === dev.id));
+      const hasRealHost = Boolean(dev.host && /^https?:\/\//i.test(dev.host));
+      if (!conn.simulationMode || hasRealHost) {
+        const base = (dev.host || conn.host || 'http://192.168.1.50').replace(/\/+$/, '');
+        const cleanVal = Math.max(0, Math.min(100, Math.round(Number(value) || 0)));
+        const payload = action === 'position'
+          ? { action, value: cleanVal, shutterIndex: espIndex }
+          : { action, shutterIndex: espIndex };
+        const isLocalServer = typeof window !== 'undefined' && (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost');
+        const url = isLocalServer
+          ? `/proxy?target=${encodeURIComponent(`${base}/api/control`)}`
+          : `${base}/api/control`;
+        let localOk = false;
+        try {
+          const ctrl = new AbortController();
+          const timer = setTimeout(() => ctrl.abort(), 2400);
+          const r = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+            signal: ctrl.signal,
+          });
+          clearTimeout(timer);
+          localOk = r.ok;
+        } catch {
+          localOk = false;
+        }
+        if (!localOk) {
+          // Bascule automatique en mode Relais 4G (hors Wi-Fi de la maison !)
+          await this._sendCloudRelay4G({ target: 'esp32', action, value: cleanVal });
+        }
+      } else if (espIndex <= 0 && this.primaryApi) {
+        await this.primaryApi.control(action, value);
+      }
+    }
+
+    // 2. Si c'est un volet OpenProfalux 868 MHz (Wi-Fi local + secours automatique Relais 4G via l'ESP32-C6)
+    if (dev.protocol === 'openprofalux' && channel === 'shutter' && !this.openProfaluxConfig.simulationMode) {
+      const base = (dev.host || this.openProfaluxConfig.host || 'http://openprofalux.local').replace(/\/+$/, '');
+      const cmd = action === 'open' ? 'up' : action === 'close' ? 'down' : action === 'stop' ? 'stop' : (Number(value) >= 50 ? 'up' : 'down');
+      const isLocalServer = typeof window !== 'undefined' && (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost');
+      const url = isLocalServer
+        ? `/proxy?target=${encodeURIComponent(`${base}/api/shutter`)}`
+        : `${base}/api/shutter`;
+      let localOk = false;
+      try {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 2400);
+        const r = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: dev.openProfaluxId || dev.name, cmd }),
+          signal: ctrl.signal,
+        });
+        clearTimeout(timer);
+        localOk = r.ok;
+      } catch {
+        localOk = false;
+      }
+      if (!localOk) {
+        await this._sendCloudRelay4G({
+          target: 'openprofalux',
+          id: dev.openProfaluxId || dev.name,
+          cmd,
+          host: base,
+        });
+      }
+    }
+
+    // 3. Si VELUX ACTIVE connecté en mode réel (Pont HomeKit local /velux/control)
+    if (dev.protocol === 'velux_active' && !this.veluxConfig.simulationMode) {
+      const hapTarget = channel === 'window' ? dev.hapWindow : dev.hapShutter;
+      if (hapTarget && hapTarget.aid != null && hapTarget.targetPosIid != null) {
+        const targetPos =
+          action === 'open'
+            ? 100
+            : action === 'close'
+              ? 0
+              : Math.max(0, Math.min(100, Math.round(Number(value) || 0)));
+        const veluxRes = await this._callVeluxBridge('/velux/control', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            aid: hapTarget.aid,
+            targetPosIid: hapTarget.targetPosIid,
+            holdIid: hapTarget.holdIid ?? null,
+            action,
+            position: targetPos,
+          }),
+        });
+        if (!veluxRes || !veluxRes.ok) {
+          throw new Error(veluxRes?.error || 'Impossible de commander le VELUX réel');
+        }
+        if (action === 'stop' && Number.isFinite(veluxRes.position)) {
+          if (channel === 'window' && dev.hasWindow) {
+            dev.windowPosition = Math.round(veluxRes.position);
+            dev.targetWindowPosition = dev.windowPosition;
+          } else {
+            dev.position = Math.round(veluxRes.position);
+            dev.targetPosition = dev.position;
+          }
+          dev.moving = false;
+        }
+      }
+    }
+
+    // 4. Mise à jour fluide de l'état local / simulation
+    if (channel === 'window' && dev.hasWindow) {
+      if (action === 'stop') {
+        dev.targetWindowPosition = dev.windowPosition;
+        dev.moving = false;
+      } else {
+        const target = action === 'open' ? 100 : action === 'close' ? 0 : Math.max(0, Math.min(100, Math.round(Number(value) || 0)));
+        dev.targetWindowPosition = target;
+        dev.moving = true;
+      }
+    } else {
+      if (action === 'stop') {
+        dev.targetPosition = dev.position;
+        dev.moving = false;
+      } else {
+        const target = action === 'open' ? 100 : action === 'close' ? 0 : Math.max(0, Math.min(100, Math.round(Number(value) || 0)));
+        dev.targetPosition = target;
+        dev.moving = true;
+      }
+    }
+
+    this._ensureAnimationLoop();
+    this._saveDevices();
+    this._emit();
+    return { ok: true, device: dev };
+  }
+
+  async controlGroup(scope, action, value = null, { channel = 'shutter' } = {}) {
+    const targets = this.resolveTargetDevices(scope);
+    const ch = scope === 'velux_windows' ? 'window' : channel;
+
+    // Envoi groupé atomique en 1 seule requête HomeKit pour tous les VELUX réels (zéro collision TCP !)
+    if (!this.veluxConfig.simulationMode && action !== 'stop') {
+      const batchItems = [];
+      for (const d of targets) {
+        if (d.protocol !== 'velux_active') continue;
+        if (ch === 'window' && !d.hasWindow) continue;
+        const hapTarget = ch === 'window' ? d.hapWindow : d.hapShutter;
+        if (hapTarget && hapTarget.aid != null && hapTarget.targetPosIid != null) {
+          batchItems.push({
+            aid: hapTarget.aid,
+            targetPosIid: hapTarget.targetPosIid,
+            action,
+            position: value,
+          });
+        }
+      }
+      if (batchItems.length > 0) {
+        await this._callVeluxBridge('/velux/control-batch', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ items: batchItems }),
+        });
+      }
+    }
+
+    for (const d of targets) {
+      if (ch === 'window' && !d.hasWindow) continue;
+      if (d.protocol === 'velux_active' && !this.veluxConfig.simulationMode && action !== 'stop') {
+        // Déjà envoyé dans le batch atomique : mettre à jour l'état visuel
+        const target = action === 'open' ? 100 : action === 'close' ? 0 : Math.max(0, Math.min(100, Math.round(Number(value) || 0)));
+        if (ch === 'window') d.targetWindowPosition = target;
+        else d.targetPosition = target;
+        d.moving = true;
+      } else {
+        await this.controlDevice(d.id, action, value, { channel: ch });
+      }
+    }
+    this._ensureAnimationLoop();
+    this._saveDevices();
+    this._emit();
+    return targets.length;
+  }
+
+  resolveTargetDevices(scope) {
+    if (!scope || scope === 'all') return this.devices;
+    if (scope === 'shutters') return this.devices.filter((d) => d.protocol === 'esp32' || d.protocol === 'openprofalux');
+    if (scope === 'velux') return this.devices.filter((d) => d.protocol === 'velux_active');
+    if (scope === 'velux_windows') return this.devices.filter((d) => d.hasWindow);
+    if (scope.startsWith('room:')) {
+      const roomName = scope.slice(5);
+      return this.devices.filter((d) => d.room === roomName);
+    }
+    const single = this.devices.find((d) => d.id === scope);
+    return single ? [single] : this.devices;
+  }
+
+  getTargetLabel(scope) {
+    if (!scope || scope === 'all') return 'Toute la maison';
+    if (scope === 'shutters') return 'Volets roulants (4)';
+    if (scope === 'velux') return 'Tous les VELUX (6)';
+    if (scope === 'velux_windows') return 'Fenêtres VELUX (2)';
+    if (scope.startsWith('room:')) return scope.slice(5);
+    const dev = this.devices.find((d) => d.id === scope);
+    return dev ? dev.name : 'Toute la maison';
+  }
+
+  async _callVeluxBridge(route, options = {}) {
+    const urls = [];
+    if (typeof window !== 'undefined' && (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost')) {
+      urls.push(route);
+      if (window.location.port !== '8765') {
+        urls.push(`http://127.0.0.1:8765${route}`);
+      }
+    }
+    const pcBridge = (this.veluxConfig?.pcBridgeUrl || 'http://192.168.1.100:8765').replace(/\/+$/, '');
+    if (pcBridge && !urls.includes(`${pcBridge}${route}`)) {
+      urls.push(`${pcBridge}${route}`);
+    }
+    let lastErr = null;
+    let lastJson = null;
+    for (const u of urls) {
+      try {
+        const res = await fetch(u, { ...options, cache: 'no-store' });
+        const json = await res.json();
+        if (res.ok || (res.status !== 502 && res.status !== 503 && res.status !== 504)) {
+          return json;
+        }
+        lastJson = json;
+      } catch (err) {
+        lastErr = err;
+      }
+    }
+    if (lastJson) return lastJson;
+    return { ok: false, error: 'VELUX disponible uniquement sur le Wi-Fi de la maison (sans Raspberry Pi).' };
+  }
+
+  async getVeluxBridgeStatus() {
+    return this._callVeluxBridge('/velux/status');
+  }
+
+  async discoverVeluxBridge() {
+    return this._callVeluxBridge('/velux/discover');
+  }
+
+  async pairVeluxWithPin(pin) {
+    const res = await this._callVeluxBridge('/velux/pair', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ pin }),
+    });
+    if (res && res.ok) {
+      this.saveVeluxConfig({ simulationMode: false, connected: true, bridgeType: 'homekit_local' });
+      if (Array.isArray(res.accessories) && res.accessories.length > 0) {
+        this.mapRealVeluxAccessories(res.accessories);
+      }
+    }
+    return res;
+  }
+
+  async unpairVeluxBridge() {
+    const res = await this._callVeluxBridge('/velux/unpair', { method: 'POST' });
+    this.saveVeluxConfig({ simulationMode: true, connected: false });
+    return res;
+  }
+
+  mapRealVeluxAccessories(accessories = []) {
+    const shutters = accessories.filter((a) => a.kind === 'shutter');
+    const windows = accessories.filter((a) => a.kind === 'window');
+    const veluxDevs = this.devices.filter((d) => d.protocol === 'velux_active');
+
+    // Associe chaque store/volet HomeKit réel aux appareils VELUX de la maison (par nom similaire ou dans l'ordre)
+    const usedShutters = new Set();
+    for (const dev of veluxDevs) {
+      if (dev.hapShutter) {
+        const stillExists = shutters.find((s) => s.aid === dev.hapShutter.aid && s.targetPosIid === dev.hapShutter.targetPosIid);
+        if (stillExists) {
+          dev.position = Math.round(stillExists.position);
+          dev.targetPosition = Math.round(stillExists.targetPosition);
+          usedShutters.add(stillExists.key);
+        }
+      }
+    }
+    for (const dev of veluxDevs) {
+      if (!dev.hapShutter) {
+        const next = shutters.find((s) => !usedShutters.has(s.key));
+        if (next) {
+          dev.hapShutter = { aid: next.aid, targetPosIid: next.targetPosIid, holdIid: next.holdIid, name: next.name };
+          dev.position = Math.round(next.position);
+          dev.targetPosition = Math.round(next.targetPosition);
+          usedShutters.add(next.key);
+        }
+      }
+    }
+
+    // Associe les 2 fenêtres de toit ouvrantes HomeKit réelles aux appareils avec hasWindow=true
+    const winDevs = veluxDevs.filter((d) => d.hasWindow);
+    const usedWins = new Set();
+    for (const dev of winDevs) {
+      if (dev.hapWindow) {
+        const still = windows.find((w) => w.aid === dev.hapWindow.aid && w.targetPosIid === dev.hapWindow.targetPosIid);
+        if (still) {
+          dev.windowPosition = Math.round(still.position);
+          dev.targetWindowPosition = Math.round(still.targetPosition);
+          usedWins.add(still.key);
+        }
+      }
+    }
+    for (const dev of winDevs) {
+      if (!dev.hapWindow) {
+        const next = windows.find((w) => !usedWins.has(w.key));
+        if (next) {
+          dev.hapWindow = { aid: next.aid, targetPosIid: next.targetPosIid, holdIid: next.holdIid, name: next.name };
+          dev.windowPosition = Math.round(next.position);
+          dev.targetWindowPosition = Math.round(next.targetPosition);
+          usedWins.add(next.key);
+        }
+      }
+    }
+
+    this._saveDevices();
+    this._emit();
+    return { mappedShutters: usedShutters.size, mappedWindows: usedWins.size };
+  }
+
+  _ensureAnimationLoop() {
+    if (this._animTimer) return;
+    this._animTimer = setInterval(() => {
+      let anyMoving = false;
+      for (const dev of this.devices) {
+        // Ne pas écraser shutter_1 qui est animé par VoletApi
+        if (dev.id === 'shutter_1') continue;
+
+        let devMoving = false;
+        if (dev.position !== dev.targetPosition) {
+          const diff = dev.targetPosition - dev.position;
+          const step = Math.sign(diff) * Math.min(Math.abs(diff), 6);
+          dev.position += step;
+          if (dev.position !== dev.targetPosition) devMoving = true;
+        }
+        if (dev.hasWindow && dev.windowPosition !== dev.targetWindowPosition) {
+          const diff = dev.targetWindowPosition - dev.windowPosition;
+          const step = Math.sign(diff) * Math.min(Math.abs(diff), 6);
+          dev.windowPosition += step;
+          if (dev.windowPosition !== dev.targetWindowPosition) devMoving = true;
+        }
+        dev.moving = devMoving;
+        if (devMoving) anyMoving = true;
+      }
+
+      if (!anyMoving) {
+        clearInterval(this._animTimer);
+        this._animTimer = null;
+        this._saveDevices();
+      }
+      this._emit();
+    }, 180);
+  }
+}

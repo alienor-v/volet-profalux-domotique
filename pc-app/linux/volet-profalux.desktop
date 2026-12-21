@@ -1,0 +1,13 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Volet Profalux
+GenericName=Contrôle de volet roulant
+Comment=Contrôle, appairage Zigbee et programmation solaire du volet roulant Profalux CalypsHOME (ESP32-C6)
+Exec=__EXEC_PATH__
+Icon=__ICON_PATH__
+Terminal=false
+Categories=Utility;Network;Settings;
+Keywords=volet;profalux;calypshome;zigbee;esp32;domotique;horaire;soleil;
+StartupNotify=true
+StartupWMClass=VoletProfalux

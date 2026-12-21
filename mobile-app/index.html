@@ -1,0 +1,1058 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Volet Profalux — CalypsHOME</title>
+  <meta name="description" content="Contrôle élégant et programmation solaire du volet roulant Profalux CalypsHOME Z300/ZBL300 via ESP32-C6.">
+  <meta name="theme-color" content="#F4F1EA" id="meta-theme-color">
+
+  <!-- PWA & iOS Safari -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Volet">
+  <meta name="mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+  <link rel="apple-touch-icon" href="./icons/icon.svg">
+
+  <link rel="stylesheet" href="./css/styles.css?v=10">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Barre latérale épurée (Desktop >= 920px) -->
+    <aside class="sidebar" aria-label="Navigation principale">
+      <div class="sidebar-brand">
+        <img src="./icons/icon.svg" alt="Volet Profalux" class="brand-logo">
+        <div class="brand-text">
+          <span class="brand-title">Profalux</span>
+          <span class="brand-sub">CalypsHOME · ESP32-C6</span>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav" role="tablist">
+        <button class="nav-item active" data-tab="maison" role="tab" aria-selected="true" aria-controls="tab-maison">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5V20a1.5 1.5 0 0 1-1.5 1.5H4.5A1.5 1.5 0 0 1 3 20v-9.5z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/><path d="M9 21.5V14h6v7.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/></svg>
+          <span>Ma Maison</span>
+        </button>
+        <button class="nav-item" data-tab="volet" role="tab" aria-selected="false" aria-controls="tab-volet">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="3.5" fill="none" stroke="currentColor" stroke-width="1.75"/><line x1="3.5" y1="9" x2="20.5" y2="9" stroke="currentColor" stroke-width="1.75"/><line x1="3.5" y1="13.5" x2="20.5" y2="13.5" stroke="currentColor" stroke-width="1.75"/></svg>
+          <span>Contrôle fin</span>
+        </button>
+        <button class="nav-item" data-tab="horaires" role="tab" aria-selected="false" aria-controls="tab-horaires">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.75"/><path d="M12 7.5V12l3 2" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>Horaires &amp; Soleil</span>
+        </button>
+        <button class="nav-item" data-tab="appairage" role="tab" aria-selected="false" aria-controls="tab-appairage">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13a10 10 0 0 1 14 0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/><path d="M8.5 16.5a5.2 5.2 0 0 1 7 0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/><circle cx="12" cy="19.5" r="1.35" fill="currentColor"/><path d="M2.5 9.5a14 14 0 0 1 19 0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" opacity="0.45"/></svg>
+          <span>Appairage</span>
+        </button>
+        <button class="nav-item" data-tab="reglages" role="tab" aria-selected="false" aria-controls="tab-reglages">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.75"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+          <span>Réglages</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="sidebar-status-box">
+          <div class="sidebar-status-row">
+            <span class="dot" id="sidebar-conn-dot"></span>
+            <span id="sidebar-conn-label">Simulation</span>
+          </div>
+          <div class="sidebar-status-sub" id="sidebar-host-label">volet.local</div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Zone principale -->
+    <div class="main-wrapper">
+      <!-- En-tête minimaliste -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <img src="./icons/icon.svg" alt="" class="topbar-logo">
+          <div>
+            <h1 class="topbar-title" id="page-title">Ma Maison</h1>
+            <p class="topbar-subtitle" id="topbar-subtitle">6 VELUX &amp; 4 Volets roulants</p>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <button class="status-pill" id="conn-badge" type="button" title="Paramètres de connexion">
+            <span class="pill-dot"></span>
+            <span id="conn-badge-text">Simulation</span>
+          </button>
+          <button class="icon-btn" id="btn-theme-toggle" type="button" aria-label="Changer de thème clair/sombre" title="Thème clair / sombre">
+            <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.75"/><path d="M12 2.5v2M12 19.5v2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M2.5 12h2M19.5 12h2M4.93 19.07l1.42-1.42M17.65 6.35l1.42-1.42" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg>
+            <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 13.5A8.5 8.5 0 1 1 10.5 3.5a6.8 6.8 0 0 0 10 10z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Contenu -->
+      <main class="content">
+        <!-- =============================================================== -->
+        <!-- ONGLET 0 : MA MAISON (TOUTES LES PIÈCES + GLOBAL / INDIVIDUEL)  -->
+        <!-- =============================================================== -->
+        <section class="tab-panel active" id="tab-maison" role="tabpanel">
+          <!-- Bandeau de commande globale -->
+          <div class="card glass home-hero-card">
+            <div class="home-hero-top">
+              <div>
+                <h2 class="home-hero-title">Contrôle global de la maison</h2>
+                <p class="home-hero-sub" id="home-summary-line">10 équipements · 6 VELUX (dont 2 ouvrants) · 4 volets roulants</p>
+              </div>
+              <div class="home-hero-actions-right">
+                <input type="file" id="input-import-home-file" accept=".json,application/json" class="hidden">
+                <button class="btn btn-ghost btn-sm" id="btn-import-home" type="button" title="Importer un fichier ma-maison-volet.json">Importer</button>
+                <button class="btn btn-ghost btn-sm" id="btn-export-home" type="button" title="Exporter ma-maison-volet.json">Exporter</button>
+                <button class="btn btn-secondary btn-sm" id="btn-add-device" type="button">＋ Ajouter</button>
+              </div>
+            </div>
+
+            <!-- Filtre de portée du réglage commun -->
+            <div class="home-scope-row" id="home-scope-chips" role="group" aria-label="Équipements ciblés par la commande globale">
+              <button class="chip-btn active" type="button" data-home-scope="all">Toute la maison (10)</button>
+              <button class="chip-btn" type="button" data-home-scope="velux">Tous les VELUX (6)</button>
+              <button class="chip-btn" type="button" data-home-scope="velux_windows">Fenêtres VELUX (2)</button>
+              <button class="chip-btn" type="button" data-home-scope="shutters">Volets roulants (4)</button>
+            </div>
+
+            <!-- Boutons d'action groupée -->
+            <div class="home-global-dock">
+              <button class="home-dock-btn primary" id="btn-home-open-all" type="button">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <span>Tout ouvrir</span>
+              </button>
+              <button class="home-dock-btn" id="btn-home-half-all" type="button">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><line x1="8" y1="8" x2="16" y2="8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" opacity="0.5"/></svg>
+                <span>Mi-hauteur 50%</span>
+              </button>
+              <button class="home-dock-btn" id="btn-home-stop-all" type="button">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2.5" fill="currentColor"/></svg>
+                <span>Stop</span>
+              </button>
+              <button class="home-dock-btn" id="btn-home-close-all" type="button">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <span>Tout fermer</span>
+              </button>
+            </div>
+
+            <!-- Réglage commun vs individuel -->
+            <div class="home-mode-bar">
+              <div class="home-mode-text">
+                <strong>Mode de programmation</strong>
+                <span id="home-schedule-mode-desc">Même réglage horaire pour toute la maison, ou personnalisé par pièce.</span>
+              </div>
+              <div class="segmented-control compact-seg" role="group" aria-label="Mode de programmation maison">
+                <button class="seg-btn active" id="btn-sched-mode-shared" type="button">Même réglage tous</button>
+                <button class="seg-btn" id="btn-sched-mode-custom" type="button">Chacun son réglage</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Liste des pièces -->
+          <div class="rooms-list" id="rooms-list"></div>
+        </section>
+
+        <!-- =============================================================== -->
+        <!-- ONGLET 1 : CONTRÔLE FIN (VOLET / VELUX SÉLECTIONNÉ)             -->
+        <!-- =============================================================== -->
+        <section class="tab-panel" id="tab-volet" role="tabpanel">
+          <!-- Sélecteur rapide d'équipement -->
+          <div class="device-switcher-bar" id="volet-device-switcher" aria-label="Choisir un équipement"></div>
+          <!-- Bannière mode vacances -->
+          <div class="alert-banner alert-warning hidden" id="volet-vacation-banner">
+            <span class="alert-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z" fill="currentColor"/></svg>
+            </span>
+            <div class="alert-body">
+              <strong>Mode Vacances actif</strong> — Les ouvertures et fermetures automatiques sont en pause.
+            </div>
+            <button class="btn btn-sm btn-ghost" type="button" id="btn-goto-horaires-vac">Gérer</button>
+          </div>
+
+          <div class="volet-grid">
+            <!-- Carte Hero : Fenêtre architecturale interactive -->
+            <div class="card glass window-card">
+              <div class="window-card-header">
+                <div class="window-status-col">
+                  <span class="state-chip" id="shutter-state-badge">Ouvert</span>
+                  <span class="moving-hint hidden" id="shutter-target-hint">→ 50%</span>
+                </div>
+                <div class="position-readout">
+                  <span id="shutter-position-text">100</span><span class="pct-sign">%</span>
+                </div>
+              </div>
+
+              <!-- Fenêtre panoramique tactile (glisser-déposer direct) -->
+              <div class="window-stage" id="window-stage" data-sky="day" role="img" aria-label="Aperçu interactif du volet roulant">
+                <div class="window-outer-frame">
+                  <div class="window-glass" id="window-glass-interactive">
+                    <!-- Ciel atmosphérique minimaliste -->
+                    <div class="sky-backdrop">
+                      <div class="sky-stars"></div>
+                      <div class="sky-orb" id="sky-orb"></div>
+                      <div class="sky-glow"></div>
+                      <div class="sky-hills"></div>
+                    </div>
+                    <!-- Montants fins & reflet verre -->
+                    <div class="window-mullions"></div>
+                    <div class="window-glare"></div>
+
+                    <!-- Coffre architectural fin -->
+                    <div class="shutter-casing">
+                      <span class="casing-brand">PROFALUX</span>
+                    </div>
+
+                    <!-- Tablier coulissant tactile -->
+                    <div class="shutter-track" id="shutter-track">
+                      <div class="shutter-curtain" id="shutter-curtain" style="--closed-pct: 0%;">
+                        <div class="shutter-slats" id="shutter-slats"></div>
+                        <div class="shutter-bottom-bar" title="Glisser vers le haut ou le bas">
+                          <span class="drag-pill"></span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="drag-hint">Glissez la barre du volet ou utilisez les commandes</div>
+              </div>
+
+              <div class="window-card-footer">
+                <div class="meta-chip">
+                  <span class="meta-dot" id="volet-zigbee-dot"></span>
+                  <span id="volet-zigbee-text">Zigbee appairé</span>
+                </div>
+                <div class="meta-chip" id="volet-clock-chip">
+                  <svg class="inline-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                  <span id="shutter-clock-text">--:--</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Colonne de commandes & Soleil -->
+            <div class="volet-controls-col">
+              <!-- Dock de commandes tactile -->
+              <div class="card glass controls-card">
+                <div class="controls-head">
+                  <h2 class="card-title">Commande directe</h2>
+                  <span class="controls-sub">Réponse instantanée</span>
+                </div>
+
+                <div class="action-buttons" role="group" aria-label="Commandes du volet">
+                  <button class="action-btn action-open" id="btn-open" type="button">
+                    <span class="action-icon-wrap" aria-hidden="true">
+                      <svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    </span>
+                    <span class="action-label">Ouvrir</span>
+                    <span class="action-sub">100%</span>
+                  </button>
+                  <button class="action-btn action-stop" id="btn-stop" type="button">
+                    <span class="action-icon-wrap" aria-hidden="true">
+                      <svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2.5" fill="currentColor"/></svg>
+                    </span>
+                    <span class="action-label">Stop</span>
+                    <span class="action-sub">Pause</span>
+                  </button>
+                  <button class="action-btn action-close" id="btn-close" type="button">
+                    <span class="action-icon-wrap" aria-hidden="true">
+                      <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    </span>
+                    <span class="action-label">Fermer</span>
+                    <span class="action-sub">0%</span>
+                  </button>
+                </div>
+
+                <!-- Slider tactile élégant -->
+                <div class="slider-section">
+                  <div class="slider-header">
+                    <label for="position-slider">Ouverture précise</label>
+                    <strong class="slider-value" id="slider-value-label">100%</strong>
+                  </div>
+                  <div class="range-wrap">
+                    <input
+                      type="range"
+                      id="position-slider"
+                      class="position-range"
+                      min="0"
+                      max="100"
+                      step="1"
+                      value="100"
+                      aria-label="Position du volet en pourcentage"
+                    >
+                  </div>
+                  <div class="slider-scale">
+                    <span>Fermé</span>
+                    <span>Mi-hauteur</span>
+                    <span>Ouvert</span>
+                  </div>
+                </div>
+
+                <!-- Presets rapides en barre segmentée -->
+                <div class="presets-row" role="group" aria-label="Positions préenregistrées">
+                  <button class="preset-btn" type="button" data-pos="0">0%</button>
+                  <button class="preset-btn" type="button" data-pos="25">25%</button>
+                  <button class="preset-btn" type="button" data-pos="50">50%</button>
+                  <button class="preset-btn" type="button" data-pos="75">75%</button>
+                  <button class="preset-btn" type="button" data-pos="100">100%</button>
+                </div>
+
+                <!-- Contrôle fenêtre de toit ouvrante (visible uniquement sur les 2 VELUX ouvrants) -->
+                <div class="velux-window-control hidden" id="volet-velux-window-box">
+                  <div class="slider-header">
+                    <span>Fenêtre de toit VELUX (ouverture air)</span>
+                    <strong class="slider-value" id="volet-window-value">Fermée (0%)</strong>
+                  </div>
+                  <div class="velux-win-btns">
+                    <button class="btn btn-secondary btn-sm" id="btn-velux-win-close" type="button">Fermer fenêtre</button>
+                    <button class="btn btn-secondary btn-sm" id="btn-velux-win-vent" type="button">Aérer 25%</button>
+                    <button class="btn btn-primary btn-sm" id="btn-velux-win-open" type="button">Ouvrir 100%</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Cartes Soleil (avec arc solaire) & Prochaine action -->
+              <div class="info-mini-grid">
+                <div class="card glass solar-summary-card">
+                  <div class="mini-card-head">
+                    <span class="mini-title">
+                      <svg class="inline-ico accent-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.5v2M12 19.5v2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M2.5 12h2M19.5 12h2M4.93 19.07l1.42-1.42M17.65 6.35l1.42-1.42" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                      Soleil du jour
+                    </span>
+                    <span class="mini-badge" id="solar-city-label">Lausanne</span>
+                  </div>
+
+                  <!-- Arc solaire doré temps réel -->
+                  <div class="sun-arc-wrap" aria-hidden="true">
+                    <svg class="sun-arc-svg" viewBox="0 0 220 74">
+                      <defs>
+                        <linearGradient id="sunArcGrad" x1="0" y1="0" x2="1" y2="0">
+                          <stop offset="0%" stop-color="#F6AD55" stop-opacity="0.35"/>
+                          <stop offset="50%" stop-color="#E06D2B" stop-opacity="0.95"/>
+                          <stop offset="100%" stop-color="#C05621" stop-opacity="0.35"/>
+                        </linearGradient>
+                      </defs>
+                      <line x1="14" y1="62" x2="206" y2="62" class="sun-horizon"/>
+                      <path d="M 22 62 Q 110 -8 198 62" fill="none" class="sun-track"/>
+                      <path d="M 22 62 Q 110 -8 198 62" fill="none" stroke="url(#sunArcGrad)" stroke-width="2.5" stroke-linecap="round" id="sun-arc-progress"/>
+                      <circle cx="110" cy="27" r="6" class="sun-dot" id="sun-arc-dot"/>
+                      <circle cx="110" cy="27" r="12" class="sun-dot-halo" id="sun-arc-halo"/>
+                    </svg>
+                  </div>
+
+                  <div class="solar-times-row">
+                    <div class="solar-stat">
+                      <span class="solar-stat-label">Lever</span>
+                      <strong class="solar-stat-val" id="solar-sunrise">--:--</strong>
+                    </div>
+                    <div class="solar-divider"></div>
+                    <div class="solar-stat">
+                      <span class="solar-stat-label">Coucher</span>
+                      <strong class="solar-stat-val" id="solar-sunset">--:--</strong>
+                    </div>
+                  </div>
+                  <div class="solar-daylength" id="solar-daylength">Durée du jour : --h --m</div>
+                </div>
+
+                <button class="card glass next-event-card" id="next-schedule-card" type="button">
+                  <div class="mini-card-head">
+                    <span class="mini-title">
+                      <svg class="inline-ico accent-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 7.5V12l3 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                      Prochaine action
+                    </span>
+                    <span class="mini-link">Horaires →</span>
+                  </div>
+                  <div class="next-event-body">
+                    <div class="next-event-time" id="next-schedule-time">--:--</div>
+                    <div class="next-event-name" id="next-schedule-name">Aucune règle active</div>
+                    <div class="next-event-sub" id="next-schedule-action">Touchez pour programmer</div>
+                  </div>
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <!-- ONGLET 2 : HORAIRES                                             -->
+        <!-- =============================================================== -->
+        <section class="tab-panel" id="tab-horaires" role="tabpanel">
+          <div class="section-header">
+            <div>
+              <h2 class="section-title">Horaires &amp; Soleil</h2>
+              <p class="section-desc">Ouvrez et fermez selon l'heure, les jours ou le cycle solaire.</p>
+            </div>
+            <button class="btn btn-primary" id="btn-add-schedule" type="button">
+              <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+              Nouvelle règle
+            </button>
+          </div>
+
+          <!-- Mode vacances -->
+          <div class="card glass vacation-card" id="vacation-card">
+            <div class="vacation-info">
+              <div class="soft-icon-badge warm" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z" fill="currentColor"/></svg>
+              </div>
+              <div>
+                <h3>Mode Vacances</h3>
+                <p>Met toutes les programmations en pause sans les effacer.</p>
+              </div>
+            </div>
+            <label class="switch" aria-label="Activer le mode vacances">
+              <input type="checkbox" id="toggle-vacation">
+              <span class="switch-slider"></span>
+            </label>
+          </div>
+
+          <!-- Bandeau prochaine action -->
+          <div class="next-banner glass" id="schedules-next-banner">
+            <span class="next-banner-dot"></span>
+            <span id="schedules-next-text">Calcul de la prochaine exécution…</span>
+          </div>
+
+          <!-- Liste des règles -->
+          <div class="schedules-list" id="schedules-list"></div>
+
+          <div class="card glass empty-state hidden" id="schedules-empty">
+            <div class="soft-icon-badge lg" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="3" fill="none" stroke="currentColor" stroke-width="1.75"/><line x1="3" y1="9" x2="21" y2="9" stroke="currentColor" stroke-width="1.75"/><line x1="8" y1="2.5" x2="8" y2="5.5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/><line x1="16" y1="2.5" x2="16" y2="5.5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg>
+            </div>
+            <h3>Aucune programmation</h3>
+            <p>Créez votre première règle pour ouvrir le volet au lever du soleil ou à heure fixe.</p>
+            <button class="btn btn-primary" id="btn-add-schedule-empty" type="button">Créer une règle</button>
+          </div>
+
+          <!-- Prévisions solaires 7 jours -->
+          <div class="card glass forecast-card">
+            <div class="card-header-row">
+              <div>
+                <h3 class="card-title">Éphémérides solaires — 7 jours</h3>
+                <p class="card-sub">Heures exactes calculées pour vos règles automatiques</p>
+              </div>
+              <span class="mini-badge" id="forecast-city-badge">Lausanne</span>
+            </div>
+            <div class="forecast-grid" id="solar-forecast-grid"></div>
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <!-- ONGLET 3 : APPAIRAGE                                            -->
+        <!-- =============================================================== -->
+        <section class="tab-panel" id="tab-appairage" role="tabpanel">
+          <div class="section-header">
+            <div>
+              <h2 class="section-title">Appairage Zigbee</h2>
+              <p class="section-desc">Associez votre moteur Profalux CalypsHOME avec l'ESP32-C6.</p>
+            </div>
+            <button class="btn btn-ghost" id="btn-refresh-pairing" type="button">Actualiser</button>
+          </div>
+
+          <!-- Statut Zigbee actuel -->
+          <div class="card glass pairing-status-card" id="pairing-status-card">
+            <div class="pairing-status-left">
+              <div class="status-icon-circle" id="pairing-status-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M5 13a10 10 0 0 1 14 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M8.5 16.5a5.2 5.2 0 0 1 7 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="19.5" r="1.4" fill="currentColor"/></svg>
+              </div>
+              <div>
+                <h3 id="pairing-status-title">Volet appairé</h3>
+                <p id="pairing-status-desc">L'ESP32-C6 communique avec le moteur Profalux.</p>
+              </div>
+            </div>
+            <span class="state-chip" id="pairing-mode-badge">window_covering</span>
+          </div>
+
+          <!-- Assistant pas à pas -->
+          <div class="wizard-grid">
+            <!-- Étape 1 -->
+            <div class="card glass wizard-step">
+              <div class="step-badge">Étape 1</div>
+              <h3>Ouvrir le réseau Zigbee</h3>
+              <p class="step-text">Autorisez l'association sur l'ESP32-C6 pendant 2 minutes afin que votre moteur Profalux puisse le rejoindre.</p>
+
+              <div class="duration-chips" role="group" aria-label="Durée d'ouverture du réseau">
+                <button class="chip-btn" type="button" data-pair-duration="60">60 s</button>
+                <button class="chip-btn active" type="button" data-pair-duration="120">120 s</button>
+                <button class="chip-btn" type="button" data-pair-duration="180">180 s</button>
+              </div>
+
+              <button class="btn btn-primary btn-lg btn-full" id="btn-start-pairing" type="button">
+                Ouvrir l'appairage Zigbee
+              </button>
+
+              <!-- Compte à rebours circulaire -->
+              <div class="pairing-timer hidden" id="pairing-timer-wrap">
+                <div class="ring-container">
+                  <svg class="countdown-ring" viewBox="0 0 120 120">
+                    <circle class="ring-bg" cx="60" cy="60" r="52"/>
+                    <circle class="ring-fg" id="pairing-ring-progress" cx="60" cy="60" r="52"/>
+                  </svg>
+                  <div class="ring-label">
+                    <strong id="pairing-countdown-text">120s</strong>
+                    <span>restantes</span>
+                  </div>
+                </div>
+                <div class="pairing-timer-info">
+                  <strong>Réseau ouvert</strong>
+                  <p>Passez à l'étape 2 sur la télécommande CalypsOne.</p>
+                  <div class="linear-bar">
+                    <div class="linear-bar-fill" id="pairing-progress-bar" style="width: 100%"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Étape 2 -->
+            <div class="card glass wizard-step">
+              <div class="step-badge">Étape 2</div>
+              <h3>Télécommande CalypsOne</h3>
+              <p class="step-text">Avec un trombone dans le petit trou <strong>R</strong> au dos de la télécommande :</p>
+
+              <div class="remote-diagram">
+                <svg viewBox="0 0 280 116" class="remote-svg" role="img" aria-label="Schéma du dos de la télécommande CalypsOne avec le trou R">
+                  <rect x="18" y="12" width="108" height="92" rx="16" fill="var(--surface-soft)" stroke="var(--border-strong)" stroke-width="1.5"/>
+                  <text x="72" y="32" text-anchor="middle" fill="var(--text-muted)" font-size="9" font-weight="600" letter-spacing="0.06em">DOS CALYPSONE</text>
+                  <circle cx="72" cy="62" r="13" fill="none" stroke="var(--accent)" stroke-width="1.75" stroke-dasharray="3 2.5"/>
+                  <circle cx="72" cy="62" r="4.5" fill="var(--accent)"/>
+                  <text x="72" y="90" text-anchor="middle" fill="var(--accent)" font-size="11" font-weight="700">Trou R</text>
+                  <path d="M138 62 L94 62" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"/>
+                  <polygon points="92,62 100,57.5 100,66.5" fill="var(--accent)"/>
+                  <rect x="144" y="24" width="120" height="70" rx="12" fill="var(--surface-soft)" stroke="var(--border)" stroke-width="1.25"/>
+                  <text x="204" y="48" text-anchor="middle" fill="var(--text)" font-size="11" font-weight="700">4× appuis courts</text>
+                  <text x="204" y="66" text-anchor="middle" fill="var(--accent)" font-size="11" font-weight="700">+ 1× appui long</text>
+                  <text x="204" y="82" text-anchor="middle" fill="var(--text-muted)" font-size="10">(maintenir 15 sec)</text>
+                </svg>
+              </div>
+
+              <ol class="step-checklist">
+                <li><strong>4 appuis courts</strong> successifs dans le trou <strong>R</strong>.</li>
+                <li><strong>1 appui long de 15 secondes</strong> sans relâcher.</li>
+              </ol>
+
+              <div class="chrono-box">
+                <button class="btn btn-secondary btn-full" id="btn-helper-15s" type="button">
+                  Lancer le chrono d'aide (15 s)
+                </button>
+                <div class="chrono-progress hidden" id="chrono-15s-wrap">
+                  <div class="chrono-header">
+                    <span id="chrono-15s-status">Maintenez appuyé…</span>
+                    <strong id="chrono-15s-count">0 / 15 s</strong>
+                  </div>
+                  <div class="linear-bar">
+                    <div class="linear-bar-fill chrono-fill" id="chrono-15s-bar" style="width: 0%"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Étape 3 -->
+            <div class="card glass wizard-step">
+              <div class="step-badge">Étape 3</div>
+              <h3>Vérification</h3>
+              <p class="step-text">Le volet effectue un <strong>petit va-et-vient</strong> pour confirmer l'association. Testez ensuite :</p>
+
+              <div class="test-actions-row">
+                <button class="btn btn-secondary" id="btn-test-open" type="button">Ouvrir</button>
+                <button class="btn btn-secondary" id="btn-test-stop" type="button">Stop</button>
+                <button class="btn btn-secondary" id="btn-test-close" type="button">Fermer</button>
+              </div>
+
+              <div class="tip-box">
+                <strong>Bon à savoir :</strong> si le volet ne bouge pas ou répond inversé, ajustez le profil <code>dimmer</code> ou l'inversion dans <strong>Réglages</strong>.
+              </div>
+            </div>
+          </div>
+
+          <!-- Réinitialisation Zigbee -->
+          <div class="card glass danger-card">
+            <div class="danger-content">
+              <div>
+                <h3>Réinitialiser l'appairage Zigbee</h3>
+                <p>Efface uniquement le réseau Zigbee mémorisé dans l'ESP32-C6. Le Wi-Fi et vos horaires sont conservés.</p>
+              </div>
+              <button class="btn btn-danger" id="btn-reset-zigbee" type="button">Réinitialiser</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <!-- ONGLET 4 : RÉGLAGES                                             -->
+        <!-- =============================================================== -->
+        <section class="tab-panel" id="tab-reglages" role="tabpanel">
+          <div class="section-header">
+            <div>
+              <h2 class="section-title">Réglages</h2>
+              <p class="section-desc">Boîtier ESP32-C6, ville solaire, moteur et thème.</p>
+            </div>
+          </div>
+
+          <div class="settings-grid">
+            <!-- 1. Connexion ESP32-C6 -->
+            <div class="card glass settings-card">
+              <h3 class="card-title">Connexion ESP32-C6</h3>
+              <p class="card-sub">Basculez entre le mode Simulation et votre boîtier ESP32-C6 réel.</p>
+
+              <div class="segmented-control" role="group" aria-label="Mode de connexion">
+                <button class="seg-btn active" id="btn-mode-sim" type="button">Simulation</button>
+                <button class="seg-btn" id="btn-mode-real" type="button">ESP32-C6 Réel</button>
+              </div>
+
+              <div class="form-group">
+                <label for="input-host">Adresse de l'ESP32-C6</label>
+                <input type="url" id="input-host" class="input" placeholder="http://volet.local" autocomplete="off" spellcheck="false">
+                <div class="quick-fill-row">
+                  <button class="chip-btn chip-sm" type="button" data-fill-host="http://volet.local">volet.local</button>
+                  <button class="chip-btn chip-sm" type="button" data-fill-host="http://192.168.1.42">192.168.1.42</button>
+                </div>
+              </div>
+
+              <button class="btn btn-primary btn-full" id="btn-save-connection" type="button">Tester &amp; enregistrer</button>
+
+              <div class="device-stats-grid" id="device-stats-grid">
+                <div class="stat-item"><span>Statut</span><strong id="stat-wifi">—</strong></div>
+                <div class="stat-item"><span>IP</span><strong id="stat-ip">—</strong></div>
+                <div class="stat-item"><span>Wi-Fi</span><strong id="stat-rssi">—</strong></div>
+                <div class="stat-item"><span>Firmware</span><strong id="stat-fw">—</strong></div>
+                <div class="stat-item"><span>NTP</span><strong id="stat-ntp">—</strong></div>
+                <div class="stat-item"><span>Uptime</span><strong id="stat-uptime">—</strong></div>
+              </div>
+            </div>
+
+            <!-- 2. Localisation & Soleil -->
+            <div class="card glass settings-card">
+              <h3 class="card-title">Localisation solaire</h3>
+              <p class="card-sub">Détermine avec précision les heures de lever et de coucher du soleil.</p>
+
+              <div class="form-group">
+                <label for="select-city">Ville</label>
+                <div class="input-action-row">
+                  <select id="select-city" class="input"></select>
+                  <button class="btn btn-secondary" id="btn-use-gps" type="button" title="Utiliser ma position GPS">GPS</button>
+                </div>
+              </div>
+
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label for="input-lat">Latitude</label>
+                  <input type="number" id="input-lat" class="input" step="0.0001" min="-90" max="90">
+                </div>
+                <div class="form-group">
+                  <label for="input-lon">Longitude</label>
+                  <input type="number" id="input-lon" class="input" step="0.0001" min="-180" max="180">
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="input-timezone">Fuseau horaire</label>
+                <input type="text" id="input-timezone" class="input" value="CET-1CEST,M3.5.0,M10.5.0/3">
+              </div>
+
+              <div class="solar-preview-pill" id="settings-solar-preview">
+                Aujourd'hui : Lever --:-- · Coucher --:--
+              </div>
+            </div>
+
+            <!-- 3. Moteur & Zigbee -->
+            <div class="card glass settings-card">
+              <h3 class="card-title">Moteur &amp; Zigbee</h3>
+              <p class="card-sub">Paramètres enregistrés en mémoire dans l'ESP32-C6.</p>
+
+              <div class="form-group">
+                <label for="select-zigbee-mode">Profil Profalux</label>
+                <select id="select-zigbee-mode" class="input">
+                  <option value="window_covering">Window Covering — Standard Z300 / ZBL300</option>
+                  <option value="dimmer">Dimmer / Niveau — Compatibilité alternative</option>
+                </select>
+              </div>
+
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label for="input-travel-time">Course (sec)</label>
+                  <input type="number" id="input-travel-time" class="input" min="5" max="120" value="25">
+                </div>
+                <div class="form-group">
+                  <label for="input-hostname">Nom (.local)</label>
+                  <input type="text" id="input-hostname" class="input" value="volet" pattern="[a-z0-9-]+">
+                </div>
+              </div>
+
+              <div class="toggle-row">
+                <div>
+                  <strong>Inverser le sens du moteur</strong>
+                  <span class="toggle-desc">Si Ouvrir fait descendre le volet.</span>
+                </div>
+                <label class="switch" aria-label="Inverser le sens du moteur">
+                  <input type="checkbox" id="input-invert-dir">
+                  <span class="switch-slider"></span>
+                </label>
+              </div>
+
+              <button class="btn btn-primary btn-full" id="btn-save-device-config" type="button">
+                Enregistrer les réglages
+              </button>
+            </div>
+
+            <!-- 4. Apparence & Installation -->
+            <div class="card glass settings-card">
+              <h3 class="card-title">Apparence &amp; Mobile</h3>
+              <p class="card-sub">Choisissez votre ambiance et ajoutez l'appli sur votre téléphone.</p>
+
+              <div class="segmented-control" role="group" aria-label="Thème visuel">
+                <button class="seg-btn active" id="btn-theme-light" type="button">Clair</button>
+                <button class="seg-btn" id="btn-theme-dark" type="button">Sombre</button>
+              </div>
+
+              <button class="btn btn-primary btn-full hidden" id="btn-pwa-install" type="button">
+                Installer sur cet appareil
+              </button>
+
+              <div class="install-guides">
+                <details class="guide-accordion" open>
+                  <summary>iPhone / iPad (Safari)</summary>
+                  <ol>
+                    <li>Ouvrez cette page dans <strong>Safari</strong>.</li>
+                    <li>Touchez <strong>Partager</strong> puis <strong>« Sur l'écran d'accueil »</strong>.</li>
+                  </ol>
+                </details>
+                <details class="guide-accordion">
+                  <summary>Android (APK ou Chrome)</summary>
+                  <ol>
+                    <li>Utilisez l'APK généré dans le dossier <code>android-app/</code>, ou dans <strong>Chrome</strong> : menu <strong>⋮</strong> → <strong>« Installer l'application »</strong>.</li>
+                  </ol>
+                </details>
+              </div>
+            </div>
+            <!-- 5. Passerelle VELUX ACTIVE (HomeKit local - Code 8 chiffres) -->
+            <div class="card glass settings-card">
+              <h3 class="card-title">Passerelle VELUX ACTIVE (Wi-Fi local)</h3>
+              <p class="card-sub">Connectez vos 6 VELUX directement sur votre Wi-Fi grâce au code HomeKit à 8 chiffres imprimé sous la petite boîte blanche.</p>
+
+              <div class="segmented-control" role="group" aria-label="Mode VELUX ACTIVE">
+                <button class="seg-btn active" id="btn-velux-sim" type="button">Simulation</button>
+                <button class="seg-btn" id="btn-velux-real" type="button">VELUX Réels</button>
+              </div>
+
+              <div class="velux-gw-banner" id="velux-gw-status">
+                <div>
+                  <strong id="velux-gw-title">Recherche de la passerelle VELUX…</strong>
+                  <div class="toggle-desc" id="velux-gw-sub">Cliquez sur Scanner le Wi-Fi pour vérifier l'état de la passerelle.</div>
+                </div>
+                <button class="btn btn-secondary btn-sm" id="btn-velux-scan" type="button">Scanner</button>
+              </div>
+
+              <div class="form-group">
+                <label for="input-velux-pin">Code HomeKit à 8 chiffres (sous la box VELUX ACTIVE)</label>
+                <div class="input-action-row">
+                  <input type="text" id="input-velux-pin" class="input" placeholder="Ex : 123-45-678" maxlength="10" autocomplete="off" inputmode="numeric">
+                  <button class="btn btn-primary" id="btn-velux-pair-pin" type="button">Appairer</button>
+                </div>
+              </div>
+
+              <div class="velux-detected-list hidden" id="velux-detected-list"></div>
+
+              <div class="velux-paired-actions hidden" id="velux-paired-actions">
+                <button class="btn btn-secondary btn-sm" id="btn-velux-sync-pos" type="button">Actualiser positions</button>
+                <button class="btn btn-danger btn-sm" id="btn-velux-unpair" type="button">Dissocier</button>
+              </div>
+
+              <div class="form-group">
+                <label for="input-velux-pc-bridge">Adresse du pont VELUX PC (pour contrôler depuis Android/iPhone)</label>
+                <div class="input-action-row">
+                  <input type="url" id="input-velux-pc-bridge" class="input" placeholder="http://192.168.1.100:8765" autocomplete="off">
+                  <button class="btn btn-secondary btn-sm" id="btn-save-velux-bridge" type="button">OK</button>
+                </div>
+              </div>
+
+              <div class="toggle-row">
+                <div>
+                  <strong>Export auto (.json) à chaque modif</strong>
+                  <span class="toggle-desc">Exporte <code>ma-maison-volet.json</code> + synchro PC/ESP32 à chaque validation.</span>
+                </div>
+                <label class="switch" aria-label="Export automatique à chaque modification">
+                  <input type="checkbox" id="input-auto-export-home" checked>
+                  <span class="switch-slider"></span>
+                </label>
+              </div>
+            </div>
+
+            <!-- 6. OpenProfalux 868 MHz (ESP32 + CC1101 pour les 3 volets du bas) -->
+            <div class="card glass settings-card">
+              <h3 class="card-title">OpenProfalux 868 MHz (CC1101)</h3>
+              <p class="card-sub">Pilote vos 3 volets Profalux 868 MHz du bas (Cuisine, Salon, Pièce du fond) via <code>Isno-Open/OpenProfalux</code>.</p>
+
+              <div class="segmented-control" role="group" aria-label="Mode OpenProfalux">
+                <button class="seg-btn active" id="btn-openprofalux-sim" type="button">Simulation</button>
+                <button class="seg-btn" id="btn-openprofalux-real" type="button">Boîtier CC1101 Réel</button>
+              </div>
+
+              <div class="form-group">
+                <label for="input-openprofalux-host">Adresse du boîtier OpenProfalux</label>
+                <input type="url" id="input-openprofalux-host" class="input" placeholder="http://openprofalux.local" autocomplete="off" spellcheck="false">
+              </div>
+
+              <div class="velux-paired-actions">
+                <button class="btn btn-primary btn-sm" id="btn-save-openprofalux" type="button">Enregistrer &amp; tester</button>
+                <button class="btn btn-secondary btn-sm" id="btn-open-openprofalux-ui" type="button">Ouvrir portail OpenProfalux ↗</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 6. Journal de diagnostic -->
+          <div class="card glass logs-card">
+            <div class="card-header-row">
+              <div>
+                <h3 class="card-title">Journal en direct</h3>
+                <p class="card-sub">Événements Zigbee, NTP et horaires.</p>
+              </div>
+              <div class="logs-actions">
+                <select id="select-log-level" class="input input-sm" aria-label="Filtrer par niveau">
+                  <option value="all">Tous</option>
+                  <option value="info">Info</option>
+                  <option value="warn">Alertes</option>
+                  <option value="error">Erreurs</option>
+                </select>
+                <button class="btn btn-secondary btn-sm" id="btn-refresh-logs" type="button">Actualiser</button>
+                <button class="btn btn-ghost btn-sm" id="btn-copy-logs" type="button">Copier</button>
+              </div>
+            </div>
+            <div class="logs-viewer" id="logs-viewer" role="log" aria-live="polite">
+              <div class="log-empty">Chargement…</div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Barre flottante mobile (< 920px) -->
+    <nav class="bottom-nav bottom-nav-5" role="tablist" aria-label="Navigation mobile">
+      <button class="bottom-nav-item active" data-tab="maison" role="tab" aria-selected="true">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5V20a1.5 1.5 0 0 1-1.5 1.5H4.5A1.5 1.5 0 0 1 3 20v-9.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 21.5V14h6v7.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+        <span>Maison</span>
+      </button>
+      <button class="bottom-nav-item" data-tab="volet" role="tab" aria-selected="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="3.5" fill="none" stroke="currentColor" stroke-width="1.8"/><line x1="3.5" y1="9" x2="20.5" y2="9" stroke="currentColor" stroke-width="1.8"/><line x1="3.5" y1="13.5" x2="20.5" y2="13.5" stroke="currentColor" stroke-width="1.8"/></svg>
+        <span>Volet</span>
+      </button>
+      <button class="bottom-nav-item" data-tab="horaires" role="tab" aria-selected="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 7.5V12l3 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <span>Horaires</span>
+      </button>
+      <button class="bottom-nav-item" data-tab="appairage" role="tab" aria-selected="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13a10 10 0 0 1 14 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M8.5 16.5a5.2 5.2 0 0 1 7 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="19.5" r="1.4" fill="currentColor"/></svg>
+        <span>Appairage</span>
+      </button>
+      <button class="bottom-nav-item" data-tab="reglages" role="tab" aria-selected="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+        <span>Réglages</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- =================================================================== -->
+  <!-- MODAL : ÉDITION / AJOUT D'HORAIRE                                   -->
+  <!-- =================================================================== -->
+  <div class="modal-backdrop hidden" id="schedule-modal" role="dialog" aria-modal="true" aria-labelledby="schedule-modal-title">
+    <div class="modal-card glass">
+      <div class="modal-header">
+        <h2 id="schedule-modal-title">Nouvelle règle</h2>
+        <button class="icon-btn" id="btn-close-schedule-modal" type="button" aria-label="Fermer">✕</button>
+      </div>
+
+      <form id="schedule-form" class="modal-body">
+        <input type="hidden" id="rule-id">
+
+        <div class="form-group">
+          <label for="rule-name">Nom de la règle</label>
+          <input type="text" id="rule-name" class="input" placeholder="Ex : Réveil semaine" maxlength="48" required>
+        </div>
+
+        <div class="form-group">
+          <label for="rule-target">Appliquer à (pièce / équipements)</label>
+          <select id="rule-target" class="input"></select>
+        </div>
+
+        <div class="form-group">
+          <label>Action</label>
+          <div class="pill-radio-group" id="rule-action-group">
+            <button type="button" class="pill-radio active" data-action="open">Ouvrir</button>
+            <button type="button" class="pill-radio" data-action="close">Fermer</button>
+            <button type="button" class="pill-radio" data-action="position">Position %</button>
+          </div>
+        </div>
+
+        <div class="form-group hidden" id="rule-position-group">
+          <div class="slider-header">
+            <label for="rule-position">Hauteur souhaitée</label>
+            <strong id="rule-position-label">50%</strong>
+          </div>
+          <input type="range" id="rule-position" class="position-range" min="0" max="100" step="5" value="50">
+        </div>
+
+        <div class="form-group">
+          <label>Déclencheur</label>
+          <div class="pill-radio-group" id="rule-trigger-group">
+            <button type="button" class="pill-radio active" data-trigger="fixed">Heure fixe</button>
+            <button type="button" class="pill-radio" data-trigger="sunrise">Lever soleil</button>
+            <button type="button" class="pill-radio" data-trigger="sunset">Coucher soleil</button>
+          </div>
+        </div>
+
+        <div class="form-group" id="rule-fixed-group">
+          <label for="rule-time">Heure</label>
+          <input type="time" id="rule-time" class="input" value="07:30">
+        </div>
+
+        <div class="solar-options hidden" id="rule-solar-group">
+          <div class="form-group">
+            <div class="slider-header">
+              <label for="rule-offset">Décalage solaire</label>
+              <strong class="offset-badge" id="rule-offset-label">0 min (exact)</strong>
+            </div>
+            <input type="range" id="rule-offset" class="position-range" min="-120" max="120" step="5" value="0">
+            <div class="slider-scale">
+              <span>-2h</span>
+              <span>Exact</span>
+              <span>+2h</span>
+            </div>
+          </div>
+
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="rule-min-time">Pas avant</label>
+              <div class="clearable-input">
+                <input type="time" id="rule-min-time" class="input">
+                <button type="button" class="clear-btn" data-clear="rule-min-time" title="Effacer">✕</button>
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="rule-max-time">Pas après</label>
+              <div class="clearable-input">
+                <input type="time" id="rule-max-time" class="input">
+                <button type="button" class="clear-btn" data-clear="rule-max-time" title="Effacer">✕</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="rule-preview-box" id="rule-computed-preview">
+          <span>Aujourd'hui :</span>
+          <strong id="rule-preview-time">07:30</strong>
+          <span class="clamped-tag hidden" id="rule-preview-clamped">borné</span>
+        </div>
+
+        <div class="form-group">
+          <div class="slider-header">
+            <label>Jours</label>
+            <div class="day-presets">
+              <button type="button" class="chip-btn chip-sm" data-day-preset="weekdays">Semaine</button>
+              <button type="button" class="chip-btn chip-sm" data-day-preset="weekend">Week-end</button>
+              <button type="button" class="chip-btn chip-sm" data-day-preset="everyday">Tous</button>
+            </div>
+          </div>
+          <div class="days-selector" id="rule-days-selector" role="group" aria-label="Sélection des jours">
+            <button type="button" class="day-btn" data-day="1">Lu</button>
+            <button type="button" class="day-btn" data-day="2">Ma</button>
+            <button type="button" class="day-btn" data-day="3">Me</button>
+            <button type="button" class="day-btn" data-day="4">Je</button>
+            <button type="button" class="day-btn" data-day="5">Ve</button>
+            <button type="button" class="day-btn" data-day="6">Sa</button>
+            <button type="button" class="day-btn" data-day="0">Di</button>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-danger hidden" id="btn-delete-rule-modal">Supprimer</button>
+          <div class="modal-footer-right">
+            <button type="button" class="btn btn-ghost" id="btn-cancel-schedule-modal">Annuler</button>
+            <button type="submit" class="btn btn-primary" id="btn-save-rule-modal">Enregistrer</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL : AJOUTER / MODIFIER UN ÉQUIPEMENT -->
+  <div class="modal-backdrop hidden" id="device-modal" role="dialog" aria-modal="true" aria-labelledby="device-modal-title">
+    <div class="modal-card glass">
+      <div class="modal-header">
+        <h2 id="device-modal-title">Modifier l'équipement</h2>
+        <button class="icon-btn" id="btn-close-device-modal" type="button" aria-label="Fermer">✕</button>
+      </div>
+      <form id="device-form" class="modal-body">
+        <input type="hidden" id="dev-id">
+        <div class="form-group">
+          <label for="dev-name">Nom de l'équipement</label>
+          <input type="text" id="dev-name" class="input" placeholder="Ex : VELUX Chambre Utilisateur" maxlength="48" required>
+        </div>
+        <div class="form-group">
+          <label for="dev-room">Pièce</label>
+          <input type="text" id="dev-room" class="input" placeholder="Ex : Chambre, Salon, Bureau…" maxlength="36" required>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="dev-protocol">Système</label>
+            <select id="dev-protocol" class="input">
+              <option value="velux_active">VELUX ACTIVE (HomeKit)</option>
+              <option value="esp32">Profalux Zigbee (ESP32-C6)</option>
+              <option value="openprofalux">OpenProfalux 868 MHz (CC1101)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="dev-sched-mode">Réglage horaire</label>
+            <select id="dev-sched-mode" class="input">
+              <option value="shared">Commun (toute la maison)</option>
+              <option value="custom">Individuel (personnalisé)</option>
+            </select>
+          </div>
+        </div>
+        <div class="toggle-row" id="dev-window-toggle-row">
+          <div>
+            <strong>Fenêtre de toit ouvrante</strong>
+            <span class="toggle-desc">Active le contrôle d'ouverture/aération en plus du volet.</span>
+          </div>
+          <label class="switch" aria-label="Fenêtre de toit ouvrante">
+            <input type="checkbox" id="dev-has-window">
+            <span class="switch-slider"></span>
+          </label>
+        </div>
+        <div class="form-group hidden" id="dev-openprofalux-group">
+          <label for="dev-openprofalux-id">ID / Nom du volet dans OpenProfalux</label>
+          <input type="text" id="dev-openprofalux-id" class="input" placeholder="Ex : Cuisine, Salon, PieceDuFond">
+        </div>
+        <div class="form-group hidden" id="dev-host-group">
+          <label for="dev-host">Adresse ESP32 dédiée (optionnel)</label>
+          <input type="url" id="dev-host" class="input" placeholder="Laisser vide = ESP32 principal (volet.local)">
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-danger hidden" id="btn-delete-device-modal">Supprimer</button>
+          <div class="modal-footer-right">
+            <button type="button" class="btn btn-ghost" id="btn-cancel-device-modal">Annuler</button>
+            <button type="submit" class="btn btn-primary">Enregistrer</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL : CONFIRMATION -->
+  <div class="modal-backdrop hidden" id="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title">
+    <div class="modal-card modal-sm glass">
+      <div class="modal-header">
+        <h2 id="confirm-modal-title">Confirmation</h2>
+        <button class="icon-btn" id="btn-close-confirm" type="button" aria-label="Fermer">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="confirm-modal-message">Voulez-vous vraiment continuer ?</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" id="btn-confirm-cancel">Annuler</button>
+        <button type="button" class="btn btn-danger" id="btn-confirm-ok">Confirmer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Notifications Toast -->
+  <div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+  <script type="module" src="./js/app.js?v=10"></script>
+</body>
+</html>

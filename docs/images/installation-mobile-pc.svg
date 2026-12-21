@@ -1,0 +1,213 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 420" width="920" height="420" role="img" aria-labelledby="title-install desc-install">
+  <title id="title-install">Installation rapide sur Windows, Linux, Android et iOS</title>
+  <desc id="desc-install">Grille de 4 cartes illustrées expliquant comment installer l'application Volet Profalux sur Windows via VoletProfalux.exe et System Tray, sur Linux via install-linux.sh, sur Android via Chrome et sur iOS via Safari.</desc>
+
+  <defs>
+    <style>
+      .font { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+      .title { font-size: 18px; font-weight: 700; fill: #0f172a; }
+      .subtitle { font-size: 12px; font-weight: 500; fill: #475569; }
+      .card-hdr { font-size: 13px; font-weight: 700; fill: #0f172a; }
+      .step-txt { font-size: 10.2px; font-weight: 500; fill: #334155; }
+      .step-b { font-size: 10.2px; font-weight: 700; fill: #0f172a; }
+      .mono { font-family: 'Cascadia Code', Consolas, Monaco, monospace; font-size: 9.5px; font-weight: 700; }
+      .badge-n { font-size: 9.5px; font-weight: 800; fill: #ffffff; }
+    </style>
+    <filter id="shadow" x="-3%" y="-3%" width="106%" height="108%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#0f172a" flood-opacity="0.06"/>
+    </filter>
+  </defs>
+
+  <!-- Fond -->
+  <rect x="0" y="0" width="920" height="420" rx="14" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+
+  <!-- En-tête -->
+  <rect x="0" y="0" width="920" height="60" rx="14" fill="#f8fafc"/>
+  <rect x="0" y="46" width="920" height="14" fill="#f8fafc"/>
+  <line x1="0" y1="60" x2="920" y2="60" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="460" y="27" text-anchor="middle" class="font title">Installer l'application sur tous vos écrans (PC &amp; Mobile)</text>
+  <text x="460" y="46" text-anchor="middle" class="font subtitle">Aucun App Store ni compte requis : installation directe sur votre réseau Wi-Fi local</text>
+
+  <!-- ==================== CARTE 1 : WINDOWS ==================== -->
+  <g filter="url(#shadow)">
+    <rect x="22" y="74" width="208" height="280" rx="12" fill="#ffffff" stroke="#93c5fd" stroke-width="1.6"/>
+    <rect x="22" y="74" width="208" height="42" rx="12" fill="#eff6ff"/>
+    <rect x="22" y="102" width="208" height="14" fill="#eff6ff"/>
+    <line x1="22" y1="116" x2="230" y2="116" stroke="#bfdbfe" stroke-width="1"/>
+    <!-- Logo Windows 4 carreaux -->
+    <rect x="38" y="86" width="8" height="8" rx="1" fill="#2563eb"/>
+    <rect x="48" y="86" width="8" height="8" rx="1" fill="#2563eb"/>
+    <rect x="38" y="96" width="8" height="8" rx="1" fill="#2563eb"/>
+    <rect x="48" y="96" width="8" height="8" rx="1" fill="#2563eb"/>
+    <text x="66" y="100" class="font card-hdr" style="fill:#1e3a8a;">Windows</text>
+  </g>
+
+  <!-- Aperçu visuel Windows + System Tray -->
+  <rect x="36" y="128" width="180" height="92" rx="7" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+  <!-- Fenêtre app -->
+  <rect x="46" y="136" width="96" height="58" rx="4" fill="#ffffff" stroke="#94a3b8" stroke-width="1"/>
+  <rect x="46" y="136" width="96" height="12" rx="4" fill="#1d4ed8"/>
+  <text x="53" y="145" class="font" style="font-size:7px;font-weight:700;fill:#ffffff;">VoletProfalux.exe</text>
+  <rect x="54" y="154" width="24" height="12" rx="2" fill="#dbeafe"/>
+  <text x="66" y="163" text-anchor="middle" class="font" style="font-size:8px;fill:#1d4ed8;">▲</text>
+  <rect x="82" y="154" width="24" height="12" rx="2" fill="#fee2e2"/>
+  <text x="94" y="163" text-anchor="middle" class="font" style="font-size:8px;fill:#dc2626;">■</text>
+  <rect x="110" y="154" width="24" height="12" rx="2" fill="#dbeafe"/>
+  <text x="122" y="163" text-anchor="middle" class="font" style="font-size:8px;fill:#1d4ed8;">▼</text>
+  <rect x="54" y="172" width="80" height="14" rx="3" fill="#f1f5f9"/>
+  <text x="94" y="182" text-anchor="middle" class="font" style="font-size:7.5px;font-weight:600;fill:#475569;">Position : 100 %</text>
+  <!-- Barre des tâches + System Tray -->
+  <rect x="36" y="204" width="180" height="16" rx="0" fill="#1e293b"/>
+  <circle cx="196" cy="212" r="5" fill="#38bdf8" stroke="#ffffff" stroke-width="1"/>
+  <!-- Menu clic droit System Tray -->
+  <rect x="148" y="162" width="60" height="38" rx="4" fill="#ffffff" stroke="#2563eb" stroke-width="1.2"/>
+  <text x="178" y="174" text-anchor="middle" class="font" style="font-size:7.5px;font-weight:700;fill:#1d4ed8;">System Tray</text>
+  <text x="178" y="185" text-anchor="middle" class="font" style="font-size:7px;fill:#334155;">▲ Ouvrir</text>
+  <text x="178" y="195" text-anchor="middle" class="font" style="font-size:7px;fill:#334155;">▼ Fermer</text>
+
+  <!-- Étapes Windows -->
+  <circle cx="44" cy="242" r="8" fill="#2563eb"/>
+  <text x="44" y="245.5" text-anchor="middle" class="font badge-n">1</text>
+  <text x="58" y="240" class="font step-txt">Double-cliquer sur</text>
+  <text x="58" y="253" class="mono" fill="#1d4ed8">VoletProfalux.exe</text>
+
+  <circle cx="44" cy="278" r="8" fill="#2563eb"/>
+  <text x="44" y="281.5" text-anchor="middle" class="font badge-n">2</text>
+  <text x="58" y="276" class="font step-txt">Icône visible dans le</text>
+  <text x="58" y="289" class="font step-b">System Tray (en bas à droite)</text>
+
+  <circle cx="44" cy="316" r="8" fill="#2563eb"/>
+  <text x="44" y="319.5" text-anchor="middle" class="font badge-n">3</text>
+  <text x="58" y="314" class="font step-txt">Clic droit pour piloter</text>
+  <text x="58" y="327" class="font step-txt">ou ouvrir l'interface complète</text>
+
+  <!-- ==================== CARTE 2 : LINUX ==================== -->
+  <g filter="url(#shadow)">
+    <rect x="244" y="74" width="208" height="280" rx="12" fill="#ffffff" stroke="#fcd34d" stroke-width="1.6"/>
+    <rect x="244" y="74" width="208" height="42" rx="12" fill="#fffbeb"/>
+    <rect x="244" y="102" width="208" height="14" fill="#fffbeb"/>
+    <line x1="244" y1="116" x2="452" y2="116" stroke="#fde68a" stroke-width="1"/>
+    <!-- Icône Terminal Linux -->
+    <rect x="258" y="85" width="22" height="19" rx="3" fill="#1e293b"/>
+    <text x="269" y="98" text-anchor="middle" class="mono" fill="#f59e0b">&gt;_</text>
+    <text x="288" y="100" class="font card-hdr" style="fill:#92400e;">Linux (Desktop)</text>
+  </g>
+
+  <!-- Aperçu visuel Terminal Linux -->
+  <rect x="258" y="128" width="180" height="92" rx="7" fill="#0f172a" stroke="#475569" stroke-width="1.2"/>
+  <circle cx="270" cy="139" r="3" fill="#ef4444"/>
+  <circle cx="280" cy="139" r="3" fill="#f59e0b"/>
+  <circle cx="290" cy="139" r="3" fill="#22c55e"/>
+  <text x="268" y="160" class="mono" fill="#94a3b8">$ cd pc-app/linux</text>
+  <text x="268" y="176" class="mono" fill="#fde047">$ ./install-linux.sh</text>
+  <text x="268" y="194" class="mono" fill="#4ade80">✓ Application installée</text>
+  <text x="268" y="209" class="mono" fill="#38bdf8">✓ Icône menu ajoutée</text>
+
+  <!-- Étapes Linux -->
+  <circle cx="266" cy="242" r="8" fill="#d97706"/>
+  <text x="266" y="245.5" text-anchor="middle" class="font badge-n">1</text>
+  <text x="280" y="240" class="font step-txt">Ouvrir un terminal dans</text>
+  <text x="280" y="253" class="mono" fill="#b45309">pc-app/linux/</text>
+
+  <circle cx="266" cy="278" r="8" fill="#d97706"/>
+  <text x="266" y="281.5" text-anchor="middle" class="font badge-n">2</text>
+  <text x="280" y="276" class="font step-txt">Exécuter le script :</text>
+  <text x="280" y="289" class="mono" fill="#b45309">./install-linux.sh</text>
+
+  <circle cx="266" cy="316" r="8" fill="#d97706"/>
+  <text x="266" y="319.5" text-anchor="middle" class="font badge-n">3</text>
+  <text x="280" y="314" class="font step-txt">Lancer « Volet Profalux »</text>
+  <text x="280" y="327" class="font step-txt">depuis le menu Applications</text>
+
+  <!-- ==================== CARTE 3 : ANDROID ==================== -->
+  <g filter="url(#shadow)">
+    <rect x="466" y="74" width="208" height="280" rx="12" fill="#ffffff" stroke="#86efac" stroke-width="1.6"/>
+    <rect x="466" y="74" width="208" height="42" rx="12" fill="#f0fdf4"/>
+    <rect x="466" y="102" width="208" height="14" fill="#f0fdf4"/>
+    <line x1="466" y1="116" x2="674" y2="116" stroke="#bbf7d0" stroke-width="1"/>
+    <!-- Icône Android / Chrome -->
+    <circle cx="490" cy="95" r="10" fill="#16a34a"/>
+    <circle cx="490" cy="95" r="4.5" fill="#ffffff"/>
+    <circle cx="490" cy="95" r="2.5" fill="#16a34a"/>
+    <text x="508" y="100" class="font card-hdr" style="fill:#14532d;">Android (Chrome)</text>
+  </g>
+
+  <!-- Aperçu visuel Android Chrome -->
+  <rect x="480" y="128" width="180" height="92" rx="7" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+  <!-- Barre URL Chrome -->
+  <rect x="490" y="136" width="160" height="20" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+  <text x="504" y="149" class="mono" fill="#334155">http://volet.local</text>
+  <!-- Bouton 3 points entouré -->
+  <circle cx="639" cy="146" r="8" fill="#dcfce7" stroke="#16a34a" stroke-width="1.3"/>
+  <circle cx="639" cy="142.5" r="1.3" fill="#15803d"/>
+  <circle cx="639" cy="146" r="1.3" fill="#15803d"/>
+  <circle cx="639" cy="149.5" r="1.3" fill="#15803d"/>
+  <!-- Menu déroulant Chrome -->
+  <rect x="506" y="162" width="140" height="48" rx="6" fill="#ffffff" stroke="#16a34a" stroke-width="1.3"/>
+  <text x="518" y="177" class="font" style="font-size:8.5px;fill:#64748b;">Favoris • Partager</text>
+  <rect x="512" y="183" width="128" height="20" rx="4" fill="#dcfce7"/>
+  <text x="576" y="196" text-anchor="middle" class="font" style="font-size:8.5px;font-weight:700;fill:#15803d;">+ Ajouter à l'écran d'accueil</text>
+
+  <!-- Étapes Android -->
+  <circle cx="488" cy="242" r="8" fill="#16a34a"/>
+  <text x="488" y="245.5" text-anchor="middle" class="font badge-n">1</text>
+  <text x="502" y="240" class="font step-txt">Ouvrir Chrome et aller sur</text>
+  <text x="502" y="253" class="mono" fill="#15803d">http://volet.local</text>
+
+  <circle cx="488" cy="278" r="8" fill="#16a34a"/>
+  <text x="488" y="281.5" text-anchor="middle" class="font badge-n">2</text>
+  <text x="502" y="276" class="font step-txt">Toucher le menu <tspan font-weight="800">⋮</tspan></text>
+  <text x="502" y="289" class="font step-txt">en haut à droite</text>
+
+  <circle cx="488" cy="316" r="8" fill="#16a34a"/>
+  <text x="488" y="319.5" text-anchor="middle" class="font badge-n">3</text>
+  <text x="502" y="314" class="font step-b">« Ajouter à l'écran d'accueil »</text>
+  <text x="502" y="327" class="font step-txt">puis confirmer « Installer »</text>
+
+  <!-- ==================== CARTE 4 : iOS (SAFARI) ==================== -->
+  <g filter="url(#shadow)">
+    <rect x="688" y="74" width="208" height="280" rx="12" fill="#ffffff" stroke="#c4b5fd" stroke-width="1.6"/>
+    <rect x="688" y="74" width="208" height="42" rx="12" fill="#f5f3ff"/>
+    <rect x="688" y="102" width="208" height="14" fill="#f5f3ff"/>
+    <line x1="688" y1="116" x2="896" y2="116" stroke="#ddd6fe" stroke-width="1"/>
+    <!-- Icône Safari boussole -->
+    <circle cx="712" cy="95" r="10" fill="#7c3aed"/>
+    <polygon points="712,88 715,95 712,102 709,95" fill="#ffffff"/>
+    <text x="730" y="100" class="font card-hdr" style="fill:#4c1d95;">iOS (Safari)</text>
+  </g>
+
+  <!-- Aperçu visuel iOS Safari -->
+  <rect x="702" y="128" width="180" height="92" rx="7" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+  <!-- Barre basse Safari avec icône Partager -->
+  <rect x="712" y="136" width="160" height="18" rx="9" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+  <text x="792" y="148" text-anchor="middle" class="mono" fill="#334155">volet.local</text>
+  <!-- Feuille de partage iOS -->
+  <rect x="718" y="160" width="148" height="28" rx="6" fill="#ede9fe" stroke="#7c3aed" stroke-width="1.2"/>
+  <text x="792" y="178" text-anchor="middle" class="font" style="font-size:8.5px;font-weight:700;fill:#5b21b6;">+ Sur l'écran d'accueil</text>
+  <!-- Bouton Partager en bas mis en évidence -->
+  <circle cx="792" cy="204" r="12" fill="#ede9fe" stroke="#7c3aed" stroke-width="1.4"/>
+  <rect x="786" y="201" width="12" height="10" rx="1.5" fill="none" stroke="#5b21b6" stroke-width="1.5"/>
+  <line x1="792" y1="205" x2="792" y2="195" stroke="#5b21b6" stroke-width="1.6"/>
+  <polyline points="789,198 792,194.5 795,198" fill="none" stroke="#5b21b6" stroke-width="1.6" stroke-linecap="round"/>
+
+  <!-- Étapes iOS -->
+  <circle cx="710" cy="242" r="8" fill="#7c3aed"/>
+  <text x="710" y="245.5" text-anchor="middle" class="font badge-n">1</text>
+  <text x="724" y="240" class="font step-txt">Ouvrir <tspan font-weight="700">Safari</tspan> (obligatoire)</text>
+  <text x="724" y="253" class="mono" fill="#5b21b6">http://volet.local</text>
+
+  <circle cx="710" cy="278" r="8" fill="#7c3aed"/>
+  <text x="710" y="281.5" text-anchor="middle" class="font badge-n">2</text>
+  <text x="724" y="276" class="font step-txt">Toucher <tspan font-weight="700">Partager</tspan> en bas</text>
+  <text x="724" y="289" class="font step-txt">(icône carré avec flèche ↑)</text>
+
+  <circle cx="710" cy="316" r="8" fill="#7c3aed"/>
+  <text x="710" y="319.5" text-anchor="middle" class="font badge-n">3</text>
+  <text x="724" y="314" class="font step-b">« Sur l'écran d'accueil »</text>
+  <text x="724" y="327" class="font step-txt">puis toucher « Ajouter »</text>
+
+  <!-- ==================== BANDEAU BAS PARTAGÉ ==================== -->
+  <rect x="22" y="368" width="874" height="38" rx="10" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1.2"/>
+  <text x="460" y="391" text-anchor="middle" class="font" style="font-size:11.2px;font-weight:600;fill:#1e293b;">Astuce : si <tspan class="mono" fill="#1d4ed8">http://volet.local</tspan> ne répond pas sur un ancien téléphone, utilisez l'adresse IP locale affichée par l'ESP32-C6 (ex : <tspan class="mono" fill="#1d4ed8">http://192.168.1.42</tspan>).</text>
+</svg>

@@ -1,0 +1,41 @@
+{
+  "name": "Volet Profalux — CalypsHOME ESP32-C6",
+  "short_name": "Volet",
+  "description": "Contrôle et programmation solaire de votre volet roulant Profalux CalypsHOME Z300/ZBL300 via ESP32-C6.",
+  "lang": "fr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0b1120",
+  "theme_color": "#0b1120",
+  "categories": ["utilities", "lifestyle"],
+  "icons": [
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-maskable.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Contrôle du volet",
+      "short_name": "Volet",
+      "url": "./index.html#volet",
+      "icons": [{ "src": "./icons/icon.svg", "sizes": "any" }]
+    },
+    {
+      "name": "Horaires & Soleil",
+      "short_name": "Horaires",
+      "url": "./index.html#horaires",
+      "icons": [{ "src": "./icons/icon.svg", "sizes": "any" }]
+    }
+  ]
+}

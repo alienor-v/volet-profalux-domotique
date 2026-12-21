@@ -1,0 +1,22 @@
+{
+  "name": "volet-profalux-mobile",
+  "version": "1.0.0",
+  "description": "Application mobile PWA & Capacitor pour contrôler un volet roulant Profalux CalypsHOME Z300/ZBL300 via ESP32-C6",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node serve-mobile.mjs",
+    "build:web": "node -e \"import('node:fs').then(fs => { fs.rmSync('www', { recursive: true, force: true }); fs.mkdirSync('www', { recursive: true }); for (const item of ['index.html', 'manifest.json', 'manifest.webmanifest', 'sw.js', 'styles.css', 'css', 'js', 'icons']) { if (fs.existsSync(item)) fs.cpSync(item, 'www/' + item, { recursive: true }); } console.log('Bundle web préparé dans ./www'); })\"",
+    "cap:init": "npm run build:web && npx cap add android && npx cap add ios",
+    "cap:android": "npm run build:web && npx cap sync android && npx cap open android",
+    "cap:ios": "npm run build:web && npx cap sync ios && npx cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/core": "^6.1.0"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^6.1.0",
+    "@capacitor/cli": "^6.1.0",
+    "@capacitor/ios": "^6.1.0"
+  }
+}

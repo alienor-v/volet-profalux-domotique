@@ -1,0 +1,18 @@
+# Secrets & local configuration
+velux-bridge/pairing.json
+home-config.json
+android-app/local.properties
+*.env
+
+# Dependencies & build outputs
+node_modules/
+android-app/app/build/
+android-app/.gradle/
+android-app/build/
+*.apk
+*.exe
+*.bin
+*.elf
+.pio/
+.DS_Store
+Thumbs.db

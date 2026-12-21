@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F6A154"/>
+      <stop offset="55%" stop-color="#E27133"/>
+      <stop offset="100%" stop-color="#C45322"/>
+    </linearGradient>
+    <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFF7E6"/>
+      <stop offset="100%" stop-color="#FFE0A6"/>
+    </linearGradient>
+  </defs>
+  <rect width="192" height="192" rx="44" fill="url(#bg)"/>
+  <!-- Architectural window frame -->
+  <rect x="34" y="34" width="124" height="124" rx="22" fill="rgba(255,255,255,0.16)" stroke="rgba(255,255,255,0.45)" stroke-width="3"/>
+  <!-- Rising sun behind slats -->
+  <circle cx="96" cy="126" r="24" fill="url(#sun)"/>
+  <!-- Clean shutter slats -->
+  <rect x="44" y="44" width="104" height="15" rx="6" fill="#FFFFFF"/>
+  <rect x="44" y="65" width="104" height="15" rx="6" fill="#FFFFFF" opacity="0.94"/>
+  <rect x="44" y="86" width="104" height="15" rx="6" fill="#FFFFFF" opacity="0.86"/>
+  <!-- Minimalist pull handle -->
+  <rect x="82" y="106" width="28" height="4.5" rx="2.25" fill="#FFFFFF" opacity="0.8"/>
+</svg>

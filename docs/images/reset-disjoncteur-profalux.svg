@@ -1,0 +1,186 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 400" width="920" height="400" role="img" aria-labelledby="title-reset desc-reset">
+  <title id="title-reset">Procédure de secours au disjoncteur électrique pour volet Profalux</title>
+  <desc id="desc-reset">Quatre étapes de sécurité au tableau électrique : repérer le disjoncteur du volet, couper pendant 10 secondes, remettre le courant sur ON, puis réappairer la télécommande CalypsOne sans intervention d'un technicien.</desc>
+
+  <defs>
+    <style>
+      .font { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+      .title { font-size: 18px; font-weight: 700; fill: #0f172a; }
+      .subtitle { font-size: 12px; font-weight: 500; fill: #475569; }
+      .step-t { font-size: 12px; font-weight: 700; fill: #0f172a; }
+      .body { font-size: 10.5px; font-weight: 500; fill: #475569; }
+      .small { font-size: 9.5px; font-weight: 600; fill: #64748b; }
+      .mono { font-family: 'Cascadia Code', Consolas, Monaco, monospace; font-size: 9px; font-weight: 700; }
+    </style>
+    <filter id="shadow" x="-3%" y="-3%" width="106%" height="108%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#0f172a" flood-opacity="0.06"/>
+    </filter>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 1 1 L 9 5 L 1 9 z" fill="#64748b"/>
+    </marker>
+  </defs>
+
+  <!-- Fond -->
+  <rect x="0" y="0" width="920" height="400" rx="14" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+
+  <!-- En-tête -->
+  <rect x="0" y="0" width="920" height="60" rx="14" fill="#f8fafc"/>
+  <rect x="0" y="46" width="920" height="14" fill="#f8fafc"/>
+  <line x1="0" y1="60" x2="920" y2="60" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="460" y="27" text-anchor="middle" class="font title">Procédure de secours : réinitialisation au disjoncteur</text>
+  <text x="460" y="46" text-anchor="middle" class="font subtitle">À utiliser uniquement si le volet ne répond plus — récupération complète sans technicien</text>
+
+  <!-- ==================== ÉTAPE 1 : REPÉRER LE DISJONCTEUR ==================== -->
+  <g filter="url(#shadow)">
+    <rect x="22" y="76" width="198" height="232" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+    <circle cx="44" cy="98" r="11" fill="#2563eb"/>
+    <text x="44" y="102" text-anchor="middle" class="font" style="font-size:11.5px;font-weight:800;fill:#ffffff;">1</text>
+    <text x="62" y="102" class="font step-t">Repérer le disjoncteur</text>
+  </g>
+
+  <!-- Illustration Tableau électrique 4 modules -->
+  <g>
+    <rect x="44" y="122" width="154" height="104" rx="6" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.5"/>
+    <!-- Rail DIN -->
+    <rect x="52" y="164" width="138" height="20" fill="#cbd5e1"/>
+
+    <!-- Module 1 (Prises) -->
+    <rect x="56" y="132" width="28" height="72" rx="2" fill="#ffffff" stroke="#94a3b8" stroke-width="1"/>
+    <rect x="61" y="152" width="18" height="12" rx="1.5" fill="#16a34a"/>
+    <text x="70" y="216" text-anchor="middle" class="font" style="font-size:7.5px;fill:#64748b;">PRISES</text>
+
+    <!-- Module 2 (Éclairage) -->
+    <rect x="89" y="132" width="28" height="72" rx="2" fill="#ffffff" stroke="#94a3b8" stroke-width="1"/>
+    <rect x="94" y="152" width="18" height="12" rx="1.5" fill="#16a34a"/>
+    <text x="103" y="216" text-anchor="middle" class="font" style="font-size:7.5px;fill:#64748b;">LUMIÈRE</text>
+
+    <!-- Module 3 (VOLET — mis en surbrillance) -->
+    <rect x="120" y="128" width="34" height="80" rx="4" fill="#fffbeb" stroke="#d97706" stroke-width="2" stroke-dasharray="3,2"/>
+    <rect x="123" y="132" width="28" height="72" rx="2" fill="#ffffff" stroke="#d97706" stroke-width="1.4"/>
+    <rect x="128" y="152" width="18" height="12" rx="1.5" fill="#2563eb"/>
+    <text x="137" y="218" text-anchor="middle" class="font" style="font-size:8.5px;font-weight:800;fill:#b45309;">VOLET</text>
+
+    <!-- Module 4 (Chauffage) -->
+    <rect x="158" y="132" width="28" height="72" rx="2" fill="#ffffff" stroke="#94a3b8" stroke-width="1"/>
+    <rect x="163" y="152" width="18" height="12" rx="1.5" fill="#16a34a"/>
+    <text x="172" y="216" text-anchor="middle" class="font" style="font-size:7.5px;fill:#64748b;">AUTRE</text>
+  </g>
+  <text x="121" y="250" text-anchor="middle" class="font body">Identifier le disjoncteur</text>
+  <text x="121" y="265" text-anchor="middle" class="font body">qui alimente le volet</text>
+  <text x="121" y="280" text-anchor="middle" class="font small">(souvent 10A ou 16A)</text>
+
+  <!-- Flèche 1 -> 2 -->
+  <line x1="224" y1="192" x2="244" y2="192" stroke="#64748b" stroke-width="2" marker-end="url(#arr)"/>
+
+  <!-- ==================== ÉTAPE 2 : COUPER 10 SECONDES ==================== -->
+  <g filter="url(#shadow)">
+    <rect x="248" y="76" width="198" height="232" rx="12" fill="#ffffff" stroke="#dc2626" stroke-width="1.6"/>
+    <circle cx="270" cy="98" r="11" fill="#dc2626"/>
+    <text x="270" y="102" text-anchor="middle" class="font" style="font-size:11.5px;font-weight:800;fill:#ffffff;">2</text>
+    <text x="288" y="102" class="font step-t" style="fill:#991b1b;">Couper 10 secondes</text>
+  </g>
+
+  <!-- Zoom disjoncteur position OFF (bas) -->
+  <g>
+    <rect x="282" y="122" width="66" height="104" rx="5" fill="#f8fafc" stroke="#64748b" stroke-width="1.5"/>
+    <rect x="292" y="132" width="46" height="14" rx="2" fill="#e2e8f0"/>
+    <text x="315" y="142" text-anchor="middle" class="mono" fill="#334155">VOLET</text>
+    <!-- Fenêtre indicateur OFF -->
+    <rect x="303" y="152" width="24" height="12" rx="2" fill="#dc2626"/>
+    <text x="315" y="161" text-anchor="middle" class="mono" fill="#ffffff">OFF</text>
+    <!-- Manette baissée -->
+    <rect x="297" y="170" width="36" height="22" rx="3" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1"/>
+    <rect x="295" y="182" width="40" height="18" rx="3" fill="#dc2626" stroke="#991b1b" stroke-width="1.2"/>
+    <path d="M 315 204 L 315 216" stroke="#dc2626" stroke-width="2"/>
+    <polygon points="315,220 310,212 320,212" fill="#dc2626"/>
+
+    <!-- Chrono 10 s -->
+    <circle cx="394" cy="174" r="30" fill="#fef2f2" stroke="#fca5a5" stroke-width="2"/>
+    <rect x="387" y="138" width="14" height="6" rx="2" fill="#dc2626"/>
+    <text x="394" y="173" text-anchor="middle" class="font" style="font-size:15px;font-weight:800;fill:#dc2626;">10 s</text>
+    <text x="394" y="188" text-anchor="middle" class="font" style="font-size:9px;font-weight:700;fill:#991b1b;">Attendre</text>
+  </g>
+  <text x="347" y="250" text-anchor="middle" class="font body">Abaisser le levier sur <tspan font-weight="700" fill="#dc2626">OFF</tspan></text>
+  <text x="347" y="265" text-anchor="middle" class="font body">et patienter 10 secondes</text>
+  <text x="347" y="280" text-anchor="middle" class="font small">pour vider la mémoire radio</text>
+
+  <!-- Flèche 2 -> 3 -->
+  <line x1="450" y1="192" x2="470" y2="192" stroke="#64748b" stroke-width="2" marker-end="url(#arr)"/>
+
+  <!-- ==================== ÉTAPE 3 : REMETTRE LE COURANT ==================== -->
+  <g filter="url(#shadow)">
+    <rect x="474" y="76" width="198" height="232" rx="12" fill="#ffffff" stroke="#16a34a" stroke-width="1.6"/>
+    <circle cx="496" cy="98" r="11" fill="#16a34a"/>
+    <text x="496" y="102" text-anchor="middle" class="font" style="font-size:11.5px;font-weight:800;fill:#ffffff;">3</text>
+    <text x="514" y="102" class="font step-t" style="fill:#14532d;">Remettre sur ON</text>
+  </g>
+
+  <!-- Zoom disjoncteur position ON (haut) -->
+  <g>
+    <rect x="508" y="122" width="66" height="104" rx="5" fill="#f8fafc" stroke="#64748b" stroke-width="1.5"/>
+    <rect x="518" y="132" width="46" height="14" rx="2" fill="#e2e8f0"/>
+    <text x="541" y="142" text-anchor="middle" class="mono" fill="#334155">VOLET</text>
+    <!-- Fenêtre indicateur ON -->
+    <rect x="529" y="152" width="24" height="12" rx="2" fill="#16a34a"/>
+    <text x="541" y="161" text-anchor="middle" class="mono" fill="#ffffff">ON</text>
+    <!-- Manette remontée -->
+    <rect x="523" y="170" width="36" height="22" rx="3" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1"/>
+    <rect x="521" y="166" width="40" height="18" rx="3" fill="#16a34a" stroke="#15803d" stroke-width="1.2"/>
+    <path d="M 541 214 L 541 200" stroke="#16a34a" stroke-width="2"/>
+    <polygon points="541,196 536,204 546,204" fill="#16a34a"/>
+
+    <!-- Indicateur redémarrage moteur -->
+    <circle cx="620" cy="174" r="30" fill="#f0fdf4" stroke="#86efac" stroke-width="2"/>
+    <path d="M 608 174 A 12 12 0 1 1 620 186" fill="none" stroke="#16a34a" stroke-width="2.5" stroke-linecap="round"/>
+    <polygon points="620,186 613,182 616,190" fill="#16a34a"/>
+    <text x="620" y="218" text-anchor="middle" class="font" style="font-size:9.5px;font-weight:700;fill:#15803d;">Moteur prêt</text>
+  </g>
+  <text x="573" y="250" text-anchor="middle" class="font body">Remonter le levier sur <tspan font-weight="700" fill="#15803d">ON</tspan></text>
+  <text x="573" y="265" text-anchor="middle" class="font body">Le moteur redémarre</text>
+  <text x="573" y="280" text-anchor="middle" class="font small">proprement en 3 secondes</text>
+
+  <!-- Flèche 3 -> 4 -->
+  <line x1="676" y1="192" x2="696" y2="192" stroke="#64748b" stroke-width="2" marker-end="url(#arr)"/>
+
+  <!-- ==================== ÉTAPE 4 : RÉAPPAIRER CALYPSONE ==================== -->
+  <g filter="url(#shadow)">
+    <rect x="700" y="76" width="198" height="232" rx="12" fill="#ffffff" stroke="#d97706" stroke-width="1.6"/>
+    <circle cx="722" cy="98" r="11" fill="#d97706"/>
+    <text x="722" y="102" text-anchor="middle" class="font" style="font-size:11.5px;font-weight:800;fill:#ffffff;">4</text>
+    <text x="740" y="102" class="font step-t" style="fill:#92400e;">Réappairer CalypsOne</text>
+  </g>
+
+  <!-- Mini télécommande + geste de secours -->
+  <g>
+    <rect x="732" y="126" width="54" height="96" rx="9" fill="#f8fafc" stroke="#64748b" stroke-width="1.5"/>
+    <rect x="742" y="136" width="34" height="19" rx="4" fill="#eff6ff" stroke="#2563eb" stroke-width="1.2"/>
+    <polygon points="759,141 753,150 765,150" fill="#1d4ed8"/>
+    <rect x="742" y="160" width="34" height="17" rx="4" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1"/>
+    <rect x="754" y="164" width="10" height="9" rx="1" fill="#475569"/>
+    <rect x="742" y="182" width="34" height="19" rx="4" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1"/>
+    <polygon points="759,196 753,187 765,187" fill="#475569"/>
+
+    <!-- Pastilles d'action à droite -->
+    <rect x="798" y="132" width="84" height="36" rx="7" fill="#fffbeb" stroke="#fcd34d" stroke-width="1.2"/>
+    <text x="840" y="148" text-anchor="middle" class="font" style="font-size:10px;font-weight:800;fill:#b45309;">1. Trou R</text>
+    <text x="840" y="161" text-anchor="middle" class="font" style="font-size:9px;font-weight:600;fill:#78350f;">1 appui court</text>
+
+    <rect x="798" y="176" width="84" height="36" rx="7" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.2"/>
+    <text x="840" y="192" text-anchor="middle" class="font" style="font-size:10px;font-weight:800;fill:#1d4ed8;">2. Touche ▲</text>
+    <text x="840" y="205" text-anchor="middle" class="font" style="font-size:9px;font-weight:600;fill:#1e40af;">Va-et-vient OK</text>
+  </g>
+  <text x="799" y="248" text-anchor="middle" class="font body">La CalypsOne reprend</text>
+  <text x="799" y="263" text-anchor="middle" class="font body">immédiatement la main.</text>
+  <text x="799" y="278" text-anchor="middle" class="font small">Puis relancer l'appairage</text>
+  <text x="799" y="291" text-anchor="middle" class="font small">ESP32-C6 (4 courts + 15 s).</text>
+
+  <!-- ==================== BANDEAU SÉCURITÉ ÉLECTRIQUE ==================== -->
+  <rect x="22" y="324" width="876" height="60" rx="10" fill="#fef2f2" stroke="#fca5a5" stroke-width="1.5"/>
+  <!-- Triangle attention -->
+  <polygon points="54,338 38,368 70,368" fill="#dc2626"/>
+  <text x="54" y="363" text-anchor="middle" class="font" style="font-size:16px;font-weight:800;fill:#ffffff;">!</text>
+  <text x="84" y="346" class="font" style="font-size:12px;font-weight:800;fill:#991b1b;">Consignes de sécurité &amp; tranquillité d'esprit</text>
+  <text x="84" y="363" class="font" style="font-size:10.8px;font-weight:500;fill:#7f1d1d;">• Ne jamais ouvrir le capot du tableau ni toucher aux câbles : manipuler uniquement le levier plastique avec les mains sèches.</text>
+  <text x="84" y="378" class="font" style="font-size:10.8px;font-weight:500;fill:#7f1d1d;">• Rassurez-vous : couper le disjoncteur ne dérègle pas les butées hautes et basses (fins de course) de votre volet Profalux.</text>
+</svg>

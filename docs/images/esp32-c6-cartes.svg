@@ -1,0 +1,230 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 440" width="920" height="440" role="img" aria-labelledby="title-boards desc-boards">
+  <title id="title-boards">Comparatif des cartes ESP32-C6 compatibles</title>
+  <desc id="desc-boards">Schéma côte à côte de l'ESP32-C6-DevKitC-1 et de la Seeed XIAO ESP32-C6 avec port USB-C, boutons BOOT et RESET, LED d'état et antenne intégrée.</desc>
+
+  <defs>
+    <style>
+      .font { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+      .title { font-size: 18px; font-weight: 700; fill: #0f172a; }
+      .subtitle { font-size: 12px; font-weight: 500; fill: #475569; }
+      .card-hdr { font-size: 13px; font-weight: 700; fill: #0f172a; }
+      .label-b { font-size: 11px; font-weight: 700; fill: #0f172a; }
+      .label-s { font-size: 10px; font-weight: 500; fill: #475569; }
+      .chip-txt { font-family: 'Cascadia Code', Consolas, Monaco, monospace; font-size: 8.5px; font-weight: 700; fill: #334155; }
+      .pcb-txt { font-family: 'Cascadia Code', Consolas, Monaco, monospace; font-size: 7.5px; font-weight: 700; fill: #e2e8f0; }
+    </style>
+    <filter id="card-shadow" x="-3%" y="-3%" width="106%" height="108%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#0f172a" flood-opacity="0.06"/>
+    </filter>
+  </defs>
+
+  <!-- Fond -->
+  <rect x="0" y="0" width="920" height="440" rx="14" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+
+  <!-- En-tête -->
+  <rect x="0" y="0" width="920" height="60" rx="14" fill="#f8fafc"/>
+  <rect x="0" y="46" width="920" height="14" fill="#f8fafc"/>
+  <line x1="0" y1="60" x2="920" y2="60" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="460" y="27" text-anchor="middle" class="font title">Cartes ESP32-C6 compatibles : repérage des boutons, LED &amp; USB-C</text>
+  <text x="460" y="46" text-anchor="middle" class="font subtitle">Deux cartes au choix, même firmware, aucune soudure requise</text>
+
+  <!-- ==================== CARTE GAUCHE : ESP32-C6-DevKitC-1 ==================== -->
+  <g filter="url(#card-shadow)">
+    <rect x="24" y="74" width="424" height="254" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+    <rect x="24" y="74" width="424" height="32" rx="12" fill="#eff6ff"/>
+    <rect x="24" y="94" width="424" height="12" fill="#eff6ff"/>
+    <line x1="24" y1="106" x2="448" y2="106" stroke="#bfdbfe" stroke-width="1"/>
+    <text x="236" y="95" text-anchor="middle" class="font card-hdr" style="fill:#1e3a8a;">Option 1 : ESP32-C6-DevKitC-1 (format classique)</text>
+  </g>
+
+  <!-- PCB DevKitC-1 -->
+  <g>
+    <!-- Corps PCB noir/bleu nuit -->
+    <rect x="184" y="124" width="98" height="168" rx="6" fill="#1e293b" stroke="#0f172a" stroke-width="1.5"/>
+
+    <!-- Antenne PCB méandre en haut -->
+    <rect x="198" y="128" width="70" height="22" rx="2" fill="#0f172a"/>
+    <path d="M 204 146 L 204 134 L 214 134 L 214 144 L 224 144 L 224 134 L 234 134 L 234 144 L 244 144 L 244 134 L 254 134 L 254 146 L 262 146" fill="none" stroke="#eab308" stroke-width="2" stroke-linecap="square"/>
+
+    <!-- Capot métallique ESP32-C6-WROOM-1 -->
+    <rect x="198" y="154" width="70" height="62" rx="3" fill="#cbd5e1" stroke="#64748b" stroke-width="1.2"/>
+    <text x="233" y="181" text-anchor="middle" class="chip-txt">ESP32-C6</text>
+    <text x="233" y="194" text-anchor="middle" class="chip-txt" style="font-size:7.5px;">WROOM-1</text>
+    <text x="233" y="206" text-anchor="middle" class="chip-txt" style="font-size:6.5px;fill:#64748b;">Wi-Fi 6 + Zigbee</text>
+
+    <!-- Rangées de broches dorées gauche et droite -->
+    <g fill="#f59e0b" stroke="#92400e" stroke-width="0.5">
+      <circle cx="191" cy="144" r="2.6"/><circle cx="191" cy="156" r="2.6"/><circle cx="191" cy="168" r="2.6"/>
+      <circle cx="191" cy="180" r="2.6"/><circle cx="191" cy="192" r="2.6"/><circle cx="191" cy="204" r="2.6"/>
+      <circle cx="191" cy="216" r="2.6"/><circle cx="191" cy="228" r="2.6"/><circle cx="191" cy="240" r="2.6"/>
+      <circle cx="191" cy="252" r="2.6"/><circle cx="191" cy="264" r="2.6"/><circle cx="191" cy="276" r="2.6"/>
+
+      <circle cx="275" cy="144" r="2.6"/><circle cx="275" cy="156" r="2.6"/><circle cx="275" cy="168" r="2.6"/>
+      <circle cx="275" cy="180" r="2.6"/><circle cx="275" cy="192" r="2.6"/><circle cx="275" cy="204" r="2.6"/>
+      <circle cx="275" cy="216" r="2.6"/><circle cx="275" cy="228" r="2.6"/><circle cx="275" cy="240" r="2.6"/>
+      <circle cx="275" cy="252" r="2.6"/><circle cx="275" cy="264" r="2.6"/><circle cx="275" cy="276" r="2.6"/>
+    </g>
+
+    <!-- LED RGB d'état -->
+    <rect x="227" y="226" width="12" height="12" rx="2" fill="#f8fafc" stroke="#94a3b8" stroke-width="1"/>
+    <circle cx="233" cy="232" r="4" fill="#22c55e"/>
+
+    <!-- Bouton RESET (gauche) -->
+    <rect x="200" y="250" width="16" height="16" rx="2.5" fill="#94a3b8" stroke="#475569" stroke-width="1"/>
+    <circle cx="208" cy="258" r="4" fill="#334155"/>
+    <text x="208" y="247" text-anchor="middle" class="pcb-txt">RST</text>
+
+    <!-- Bouton BOOT (droite) -->
+    <rect x="250" y="250" width="16" height="16" rx="2.5" fill="#94a3b8" stroke="#2563eb" stroke-width="1.3"/>
+    <circle cx="258" cy="258" r="4" fill="#2563eb"/>
+    <text x="258" y="247" text-anchor="middle" class="pcb-txt" style="fill:#93c5fd;">BOOT</text>
+
+    <!-- Ports USB-C en bas -->
+    <rect x="219" y="278" width="28" height="18" rx="3" fill="#cbd5e1" stroke="#475569" stroke-width="1.3"/>
+    <rect x="225" y="287" width="16" height="5" rx="2" fill="#334155"/>
+  </g>
+
+  <!-- Annotations DevKitC-1 -->
+  <!-- Antenne -->
+  <line x1="268" y1="139" x2="296" y2="139" stroke="#d97706" stroke-width="1.5"/>
+  <circle cx="268" cy="139" r="3" fill="#d97706"/>
+  <text x="302" y="137" class="font label-b" style="fill:#b45309;">Antenne intégrée</text>
+  <text x="302" y="150" class="font label-s">Wi-Fi 6 + Zigbee 3.0</text>
+  <text x="302" y="162" class="font label-s">Ne pas couvrir de métal</text>
+
+  <!-- LED d'état -->
+  <polyline points="227,232 172,232 162,216" fill="none" stroke="#16a34a" stroke-width="1.5"/>
+  <circle cx="227" cy="232" r="3" fill="#16a34a"/>
+  <text x="156" y="213" text-anchor="end" class="font label-b" style="fill:#15803d;">LED d'état RGB</text>
+  <text x="156" y="226" text-anchor="end" class="font label-s">Bleu / Vert / Rouge</text>
+
+  <!-- Bouton RESET -->
+  <line x1="200" y1="258" x2="162" y2="258" stroke="#475569" stroke-width="1.5"/>
+  <circle cx="200" cy="258" r="3" fill="#475569"/>
+  <text x="156" y="255" text-anchor="end" class="font label-b">Bouton RESET</text>
+  <text x="156" y="268" text-anchor="end" class="font label-s">Redémarre la carte</text>
+
+  <!-- Bouton BOOT -->
+  <line x1="266" y1="258" x2="296" y2="258" stroke="#2563eb" stroke-width="1.5"/>
+  <circle cx="266" cy="258" r="3" fill="#2563eb"/>
+  <text x="302" y="254" class="font label-b" style="fill:#1d4ed8;">Bouton BOOT</text>
+  <text x="302" y="267" class="font label-s" style="font-weight:700;fill:#1e40af;">Appui long 5 s =</text>
+  <text x="302" y="279" class="font label-s" style="font-weight:700;fill:#1e40af;">appairage Zigbee</text>
+
+  <!-- Port USB-C -->
+  <line x1="233" y1="296" x2="233" y2="306" stroke="#0f172a" stroke-width="1.5"/>
+  <text x="233" y="319" text-anchor="middle" class="font label-b">Port USB-C (programmation DATA &amp; chargeur 5V)</text>
+
+  <!-- ==================== CARTE DROITE : Seeed XIAO ESP32-C6 ==================== -->
+  <g filter="url(#card-shadow)">
+    <rect x="472" y="74" width="424" height="254" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+    <rect x="472" y="74" width="424" height="32" rx="12" fill="#f0fdf4"/>
+    <rect x="472" y="94" width="424" height="12" fill="#f0fdf4"/>
+    <line x1="472" y1="106" x2="896" y2="106" stroke="#bbf7d0" stroke-width="1"/>
+    <text x="684" y="95" text-anchor="middle" class="font card-hdr" style="fill:#14532d;">Option 2 : Seeed XIAO ESP32-C6 (ultra-compact)</text>
+  </g>
+
+  <!-- PCB XIAO ESP32-C6 -->
+  <g>
+    <!-- Corps PCB noir mat compact -->
+    <rect x="642" y="142" width="84" height="126" rx="6" fill="#0f172a" stroke="#020617" stroke-width="1.5"/>
+
+    <!-- Antenne céramique + connecteur u.FL en haut -->
+    <rect x="658" y="147" width="36" height="12" rx="2" fill="#dc2626" stroke="#f87171" stroke-width="0.8"/>
+    <circle cx="708" cy="153" r="5" fill="#f59e0b" stroke="#fde047" stroke-width="1"/>
+    <circle cx="708" cy="153" r="2" fill="#475569"/>
+
+    <!-- Capot métallique ESP32-C6 -->
+    <rect x="656" y="168" width="56" height="50" rx="3" fill="#cbd5e1" stroke="#64748b" stroke-width="1.2"/>
+    <text x="684" y="191" text-anchor="middle" class="chip-txt">XIAO</text>
+    <text x="684" y="203" text-anchor="middle" class="chip-txt" style="font-size:7.5px;">ESP32-C6</text>
+
+    <!-- Pastilles dorées latérales (7 de chaque côté) -->
+    <g fill="#f59e0b" stroke="#92400e" stroke-width="0.5">
+      <rect x="639" y="160" width="7" height="6" rx="2"/><rect x="639" y="174" width="7" height="6" rx="2"/>
+      <rect x="639" y="188" width="7" height="6" rx="2"/><rect x="639" y="202" width="7" height="6" rx="2"/>
+      <rect x="639" y="216" width="7" height="6" rx="2"/><rect x="639" y="230" width="7" height="6" rx="2"/>
+      <rect x="639" y="244" width="7" height="6" rx="2"/>
+
+      <rect x="722" y="160" width="7" height="6" rx="2"/><rect x="722" y="174" width="7" height="6" rx="2"/>
+      <rect x="722" y="188" width="7" height="6" rx="2"/><rect x="722" y="202" width="7" height="6" rx="2"/>
+      <rect x="722" y="216" width="7" height="6" rx="2"/><rect x="722" y="230" width="7" height="6" rx="2"/>
+      <rect x="722" y="244" width="7" height="6" rx="2"/>
+    </g>
+
+    <!-- LED d'état -->
+    <rect x="658" y="226" width="10" height="8" rx="1.5" fill="#f8fafc"/>
+    <circle cx="663" cy="230" r="3" fill="#22c55e"/>
+
+    <!-- Micro-bouton R (RESET) -->
+    <rect x="653" y="244" width="12" height="12" rx="2" fill="#94a3b8" stroke="#475569" stroke-width="1"/>
+    <circle cx="659" cy="250" r="3" fill="#334155"/>
+    <text x="659" y="241" text-anchor="middle" class="pcb-txt">R</text>
+
+    <!-- Micro-bouton B (BOOT) -->
+    <rect x="703" y="244" width="12" height="12" rx="2" fill="#94a3b8" stroke="#2563eb" stroke-width="1.3"/>
+    <circle cx="709" cy="250" r="3" fill="#2563eb"/>
+    <text x="709" y="241" text-anchor="middle" class="pcb-txt" style="fill:#93c5fd;">B</text>
+
+    <!-- Port USB-C centré en bas -->
+    <rect x="670" y="256" width="28" height="18" rx="3" fill="#cbd5e1" stroke="#475569" stroke-width="1.3"/>
+    <rect x="676" y="265" width="16" height="5" rx="2" fill="#334155"/>
+  </g>
+
+  <!-- Annotations XIAO ESP32-C6 -->
+  <!-- Antenne -->
+  <line x1="713" y1="153" x2="742" y2="153" stroke="#d97706" stroke-width="1.5"/>
+  <circle cx="713" cy="153" r="3" fill="#d97706"/>
+  <text x="748" y="150" class="font label-b" style="fill:#b45309;">Antenne intégrée</text>
+  <text x="748" y="163" class="font label-s">+ prise antenne externe</text>
+  <text x="748" y="175" class="font label-s">(option longue portée)</text>
+
+  <!-- LED d'état -->
+  <polyline points="658,230 626,230 616,216" fill="none" stroke="#16a34a" stroke-width="1.5"/>
+  <circle cx="658" cy="230" r="3" fill="#16a34a"/>
+  <text x="610" y="213" text-anchor="end" class="font label-b" style="fill:#15803d;">LED d'état</text>
+  <text x="610" y="226" text-anchor="end" class="font label-s">Indicateur visuel</text>
+
+  <!-- Bouton R (RESET) -->
+  <line x1="653" y1="250" x2="616" y2="250" stroke="#475569" stroke-width="1.5"/>
+  <circle cx="653" cy="250" r="3" fill="#475569"/>
+  <text x="610" y="248" text-anchor="end" class="font label-b">Bouton R (RESET)</text>
+  <text x="610" y="261" text-anchor="end" class="font label-s">Redémarrage rapide</text>
+
+  <!-- Bouton B (BOOT) -->
+  <line x1="715" y1="250" x2="742" y2="250" stroke="#2563eb" stroke-width="1.5"/>
+  <circle cx="715" cy="250" r="3" fill="#2563eb"/>
+  <text x="748" y="246" class="font label-b" style="fill:#1d4ed8;">Bouton B (BOOT)</text>
+  <text x="748" y="259" class="font label-s" style="font-weight:700;fill:#1e40af;">Appui long 5 s =</text>
+  <text x="748" y="271" class="font label-s" style="font-weight:700;fill:#1e40af;">appairage Zigbee</text>
+
+  <!-- Port USB-C + taille -->
+  <line x1="684" y1="274" x2="684" y2="288" stroke="#0f172a" stroke-width="1.5"/>
+  <text x="684" y="301" text-anchor="middle" class="font label-b">Port USB-C (DATA &amp; 5V)</text>
+  <rect x="614" y="307" width="140" height="16" rx="8" fill="#f0fdf4" stroke="#86efac" stroke-width="1"/>
+  <text x="684" y="318.5" text-anchor="middle" class="font" style="font-size:9.5px;font-weight:700;fill:#15803d;">Format pouce : 21 × 17,5 mm</text>
+
+  <!-- ==================== BANDEAU BAS : USB-C ET CODE COULEUR LED ==================== -->
+  <!-- Encadré Câble USB-C -->
+  <rect x="24" y="342" width="424" height="82" rx="10" fill="#fffbeb" stroke="#fcd34d" stroke-width="1.5"/>
+  <rect x="38" y="356" width="32" height="32" rx="8" fill="#f59e0b"/>
+  <text x="54" y="378" text-anchor="middle" class="font" style="font-size:18px;font-weight:800;fill:#ffffff;">!</text>
+  <text x="82" y="363" class="font card-hdr" style="font-size:12px;fill:#92400e;">Règle d'or du câble USB-C</text>
+  <text x="82" y="381" class="font label-s" style="font-size:10.8px;fill:#78350f;">• <tspan font-weight="700">Pour programmer (1 fois) :</tspan> câble USB-C <tspan font-weight="700">DATA</tspan> vers le PC.</text>
+  <text x="82" y="397" class="font label-s" style="font-size:10.8px;fill:#78350f;">• <tspan font-weight="700">Au quotidien :</tspan> simple chargeur USB-C 5V de téléphone.</text>
+  <text x="82" y="413" class="font label-s" style="font-size:10px;fill:#92400e;">(Un câble « charge seule » empêche le PC de détecter la carte)</text>
+
+  <!-- Encadré Code Couleur LED -->
+  <rect x="472" y="342" width="424" height="82" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="490" y="362" class="font card-hdr" style="font-size:12px;">Code couleur de la LED d'état</text>
+
+  <circle cx="496" cy="380" r="5.5" fill="#2563eb"/>
+  <text x="510" y="384" class="font label-s" style="font-size:10.8px;fill:#1e293b;"><tspan font-weight="700" fill="#1d4ed8">Bleu</tspan> : appairage Zigbee ouvert (2 minutes)</text>
+
+  <circle cx="496" cy="397" r="5.5" fill="#16a34a"/>
+  <text x="510" y="401" class="font label-s" style="font-size:10.8px;fill:#1e293b;"><tspan font-weight="700" fill="#15803d">Vert</tspan> : Wi-Fi &amp; Zigbee connectés — prêt à fonctionner</text>
+
+  <circle cx="496" cy="414" r="5.5" fill="#dc2626"/>
+  <text x="510" y="418" class="font label-s" style="font-size:10.8px;fill:#1e293b;"><tspan font-weight="700" fill="#dc2626">Rouge</tspan> : erreur Wi-Fi (vérifier box ou mot de passe)</text>
+</svg>
