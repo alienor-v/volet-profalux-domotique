@@ -6,6 +6,8 @@ Ce guide explique comment mettre en place tes **3 anciens volets roulants Profal
 
 ## 1. Câblage ESP32 ↔ CC1101 868 MHz
 
+![Schéma de câblage ESP32 DevKit vers CC1101 868 MHz](images/cablage-esp32-cc1101.svg)
+
 > **⚠️ ATTENTION CRITIQUE :**
 > 1. Branche **VCC uniquement sur `3V3` (3,3 V)** — **JAMAIS sur `5V` / `VIN`**, sinon le module CC1101 grille instantanément !
 > 2. **Ne mets JAMAIS sous tension sans antenne** (antenne SMA 868 MHz vissée, ou fil rigide de **8,6 cm** soudé sur la pastille `ANT`).
