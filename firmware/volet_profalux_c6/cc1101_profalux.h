@@ -3,6 +3,8 @@
 #include <Arduino.h>
 #include <SPI.h>
 #include <Preferences.h>
+#include <driver/rmt_tx.h>
+#include <driver/rmt_encoder.h>
 #include "config.h"
 
 // ============================================================================
@@ -447,44 +449,71 @@ private:
     return true;
   }
 
-  // ---- Émission OOK PWM sur GDO0 (fidèle télécommande : RPT=0 sur 1re trame, RPT=1 ensuite, 18 ms entre trames) ----
+  // ---- Émission OOK PWM sur GDO0 via périphérique matériel RMT (1 us exact, immunisé Wi-Fi/Zigbee) ----
   void txBurst(const char* bits, int repeats, bool firstIsNewPress = true) {
-    const uint32_t te  = _txTeUs;
-    const uint32_t te2 = te * 2;
-    const uint32_t hdr = te * 10;
+    const uint16_t te  = (uint16_t)_txTeUs;
+    const uint16_t te2 = (uint16_t)(te * 2);
+    const uint16_t hdr = (uint16_t)(te * 10);
+    const uint16_t gap = 18000; // 18 ms entre trames
 
-    pinMode(CC1101_PIN_GDO0, OUTPUT);
-    digitalWrite(CC1101_PIN_GDO0, LOW);
+    // Prépare 2 trames RMT : [0] RPT=0 (1re trame), [1] RPT=1 (répétitions)
+    static rmt_symbol_word_t syms[2][80];
+    size_t nSyms = 0;
+    for (int f = 0; f < 2; ++f) {
+      size_t k = 0;
+      for (int i = 0; i < 22; i += 2) {
+        syms[f][k++] = { .duration0 = te, .level0 = 1, .duration1 = te, .level1 = 0 };
+      }
+      syms[f][k++] = { .duration0 = te, .level0 = 1, .duration1 = hdr, .level1 = 0 };
+      for (int i = 0; i < 66; ++i) {
+        char b = (i == 65) ? ((f == 0) ? '0' : '1') : bits[i];
+        if (b == '1') {
+          syms[f][k++] = { .duration0 = te,  .level0 = 1, .duration1 = te2, .level1 = 0 };
+        } else {
+          syms[f][k++] = { .duration0 = te2, .level0 = 1, .duration1 = te,  .level1 = 0 };
+        }
+      }
+      syms[f][k - 1].duration1 = (uint16_t)(syms[f][k - 1].duration1 + gap);
+      nSyms = k;
+    }
+
+    rmt_channel_handle_t txChan = nullptr;
+    rmt_encoder_handle_t copyEnc = nullptr;
+    rmt_tx_channel_config_t cfg = {};
+    cfg.gpio_num = (gpio_num_t)CC1101_PIN_GDO0;
+    cfg.clk_src = RMT_CLK_SRC_DEFAULT;
+    cfg.resolution_hz = 1000000; // 1 tick = 1 us exact
+    cfg.mem_block_symbols = 48;  // Bloc matériel ESP32-C6
+    cfg.trans_queue_depth = 4;
+
+    if (rmt_new_tx_channel(&cfg, &txChan) != ESP_OK) {
+      voletLog("error", "CC1101 RMT TX : échec création canal");
+      return;
+    }
+    rmt_copy_encoder_config_t encCfg = {};
+    if (rmt_new_copy_encoder(&encCfg, &copyEnc) != ESP_OK) {
+      rmt_del_channel(txChan);
+      voletLog("error", "CC1101 RMT TX : échec encodeur");
+      return;
+    }
+    rmt_enable(txChan);
 
     strobe(0x35); // STX
     delayMicroseconds(800); // Calage PLL (FS_AUTOCAL)
 
+    rmt_transmit_config_t txCfg = {};
+    txCfg.loop_count = 0;
     for (int r = 0; r < repeats; ++r) {
-      // Préambule : 23 alternances H/L de Te
-      for (int i = 0; i < 23; ++i) {
-        digitalWrite(CC1101_PIN_GDO0, (i & 1) == 0 ? HIGH : LOW);
-        delayMicroseconds(te);
-      }
-      // En-tête : silence 10 * Te
-      digitalWrite(CC1101_PIN_GDO0, LOW);
-      delayMicroseconds(hdr);
-
-      // 66 bits PWM HCS300 : '1' = H(Te) L(2*Te), '0' = H(2*Te) L(Te)
-      // Bit 65 (RPT) : '0' sur la 1re trame d'un appui, '1' sur les répétitions
-      for (int i = 0; i < 66; ++i) {
-        char b = (i == 65) ? ((firstIsNewPress && r == 0) ? '0' : '1') : bits[i];
-        if (b == '1') {
-          digitalWrite(CC1101_PIN_GDO0, HIGH); delayMicroseconds(te);
-          digitalWrite(CC1101_PIN_GDO0, LOW);  delayMicroseconds(te2);
-        } else {
-          digitalWrite(CC1101_PIN_GDO0, HIGH); delayMicroseconds(te2);
-          digitalWrite(CC1101_PIN_GDO0, LOW);  delayMicroseconds(te);
-        }
-      }
-      digitalWrite(CC1101_PIN_GDO0, LOW);
-      delay(18); // Silence inter-trame réel Profalux (~18 ms)
+      int idx = (firstIsNewPress && r == 0) ? 0 : 1;
+      rmt_transmit(txChan, copyEnc, syms[idx], nSyms * sizeof(rmt_symbol_word_t), &txCfg);
+      rmt_tx_wait_all_done(txChan, 500);
     }
 
     strobe(0x36); // SIDLE
+    rmt_disable(txChan);
+    rmt_del_encoder(copyEnc);
+    rmt_del_channel(txChan);
+    pinMode(CC1101_PIN_GDO0, OUTPUT);
+    digitalWrite(CC1101_PIN_GDO0, LOW);
   }
 };
