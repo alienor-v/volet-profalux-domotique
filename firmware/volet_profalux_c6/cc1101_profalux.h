@@ -77,6 +77,67 @@ public:
   uint32_t getFreqKhz() const { return _freqKhz; }
   int      getShutterCount() const { return _shutterCount; }
 
+  bool setFreqKhz(uint32_t khz) {
+    if (!_detected || khz < 300000 || khz > 928000) return false;
+    uint32_t w = (uint32_t)(((uint64_t)khz * 65536ULL + 13000ULL) / 26000ULL);
+    uint8_t f2 = (w >> 16) & 0xFF;
+    uint8_t f1 = (w >> 8) & 0xFF;
+    uint8_t f0 = w & 0xFF;
+    strobe(0x36); // SIDLE
+    writeRegVerified(0x0D, f2);
+    writeRegVerified(0x0E, f1);
+    writeRegVerified(0x0F, f0);
+    _freqKhz = khz;
+    voletLogf("info", "CC1101 fréquence réglée à %u kHz (FREQ=%02X %02X %02X)", (unsigned)khz, f2, f1, f0);
+    return true;
+  }
+
+  // Diagnostic TX (MARCSTATE) + scan RSSI (dBm) sur 868.32..868.45 MHz pendant ~2.5s
+  String runRfDiagnosticJson() {
+    if (!_detected) return "{\"ok\":false,\"error\":\"CC1101 non détecté\"}";
+
+    // 1. Test passage en TX (MARCSTATE attendu = 0x13)
+    strobe(0x36); // SIDLE
+    strobe(0x35); // STX
+    delayMicroseconds(1000);
+    uint8_t marcTx = readStatusReg(0x35) & 0x1F;
+    strobe(0x36); // SIDLE
+
+    // 2. Scan RSSI sur les fréquences Profalux 868 MHz (reste en RX 350ms par canal)
+    static const uint32_t freqs[] = { 868320, 868350, 868380, 868400, 868425, 868450 };
+    const int nFreqs = (int)(sizeof(freqs) / sizeof(freqs[0]));
+    uint32_t savedFreq = _freqKhz;
+
+    String json = "{\"ok\":true,\"marcTx\":";
+    json += String(marcTx);
+    json += ",\"txOk\":";
+    json += (marcTx == 0x13) ? "true" : "false";
+    json += ",\"scan\":[";
+
+    for (int i = 0; i < nFreqs; ++i) {
+      setFreqKhz(freqs[i]);
+      strobe(0x34); // SRX
+      delayMicroseconds(1200);
+      int bestDbm = -140;
+      unsigned long tEnd = millis() + 350UL;
+      while (millis() < tEnd) {
+        uint8_t raw = readStatusReg(0x34); // RSSI
+        int dbm = (raw >= 128) ? (((int)raw - 256) / 2 - 74) : ((int)raw / 2 - 74);
+        if (dbm > bestDbm) bestDbm = dbm;
+        delayMicroseconds(400);
+      }
+      strobe(0x36); // SIDLE
+      if (i > 0) json += ",";
+      json += "{\"khz\":"; json += String(freqs[i]);
+      json += ",\"peakDbm\":"; json += String(bestDbm);
+      json += "}";
+    }
+    json += "]}";
+
+    setFreqKhz(savedFreq);
+    return json;
+  }
+
   const Pfx868Shutter* getShutter(int idx) const {
     if (idx < 0 || idx >= _shutterCount) return nullptr;
     return &_shutters[idx];

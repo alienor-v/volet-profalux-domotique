@@ -285,6 +285,10 @@ public:
     _server.on("/api/cc1101/status", HTTP_OPTIONS, [this]() { handleCorsPreflight(); });
     _server.on("/api/cc1101/enrol", HTTP_POST, [this]() { handlePostCC1101Enrol(); });
     _server.on("/api/cc1101/enrol", HTTP_OPTIONS, [this]() { handleCorsPreflight(); });
+    _server.on("/api/cc1101/diag", HTTP_GET, [this]() { handleGetCC1101Diag(); });
+    _server.on("/api/cc1101/diag", HTTP_OPTIONS, [this]() { handleCorsPreflight(); });
+    _server.on("/api/cc1101/freq", HTTP_POST, [this]() { handlePostCC1101Freq(); });
+    _server.on("/api/cc1101/freq", HTTP_OPTIONS, [this]() { handleCorsPreflight(); });
 
     // Route globale : gère tout OPTIONS CORS inconnu et renvoie 404 JSON sinon
     _server.onNotFound([this]() {
@@ -801,6 +805,27 @@ private:
       return;
     }
     sendJson(200, String("{\"ok\":true,\"enrolled\":true,\"id\":\"") + jsonEscape(id) + "\"}");
+  }
+
+  void handleGetCC1101Diag() {
+    if (!_cc1101) {
+      sendJson(503, "{\"ok\":false,\"error\":\"CC1101 indisponible\"}");
+      return;
+    }
+    sendJson(200, _cc1101->runRfDiagnosticJson());
+  }
+
+  void handlePostCC1101Freq() {
+    if (!_cc1101 || !_cc1101->isDetected()) {
+      sendJson(503, "{\"ok\":false,\"error\":\"CC1101 non détecté\"}");
+      return;
+    }
+    int khz = 868425;
+    if (!VoletJson::getInt(_server.arg("plain"), "freqKhz", khz) || !_cc1101->setFreqKhz((uint32_t)khz)) {
+      sendJson(400, "{\"ok\":false,\"error\":\"freqKhz invalide (ex: 868350, 868400, 868425)\"}");
+      return;
+    }
+    sendJson(200, String("{\"ok\":true,\"freqKhz\":") + String(khz) + "}");
   }
 
   // --------------------------------------------------------------------------
