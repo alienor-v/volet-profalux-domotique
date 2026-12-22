@@ -17,16 +17,16 @@ Ce guide explique comment brancher ton module **CC1101 868 MHz** directement sur
 > 3. Repère-toi toujours aux **noms écrits sur le circuit** (`VCC`, `GND`, `MOSI/SI`, `MISO/SO`, `SCK/SCLK`, `CSN/CS`, `GDO0`), jamais à l'ordre des broches qui varie selon les vendeurs.
 > 4. **Pas de broches (2,0 mm)** : certains petits modules CC1101 verts ont un espacement de 2,0 mm (plus fin que les câbles Dupont 2,54 mm). Vérifie qu'aucun fil ne touche son voisin.
 
-| Broche CC1101 | Broche ESP32-C6 SuperMini | Rôle |
+| Broche CC1101 V2.0 (2×4) | Broche ESP32-C6 SuperMini (18 broches) | Rôle |
 | :--- | :--- | :--- |
-| **VCC** | **3V3** (à droite, au-dessus de GND) | Alimentation 3,3 V uniquement |
-| **GND** | **GND** (à droite, au-dessus de 5V) | Masse commune |
-| **MOSI** (ou `SI`) | **23** (tout en haut à gauche) | SPI Data Out |
-| **MISO** (ou `SO`) | **19** (à gauche) | SPI Data In |
-| **SCLK** (ou `SCK`) | **18** (à gauche) | Horloge SPI |
-| **CSN** (ou `CS`) | **5** (à droite) | Sélection puce SPI |
-| **GDO0** | **4** (à droite) | Signal radio OOK |
-| **GDO2** | *(non connecté)* | — |
+| **Pin 2 — VCC** | **3V3** (à droite, au-dessus de GND) | Alimentation 3,3 V uniquement |
+| **Pin 1 (carré) — GND** | **GND** (à droite, au-dessus de 5V) | Masse commune |
+| **Pin 6 — MOSI** (ou `SI`) | **22** (tout en haut à gauche) | SPI Data Out |
+| **Pin 7 — MISO** (ou `SO`) | **19** (à gauche) | SPI Data In |
+| **Pin 5 — SCK** (ou `SCLK`) | **18** (à gauche) | Horloge SPI |
+| **Pin 4 — CSN** (ou `CS`) | **5** (tout en haut à droite) | Sélection puce SPI |
+| **Pin 3 — GDO0** | **4** (à droite) | Signal radio OOK |
+| **Pin 8 — GDO2** | *(non connecté)* | — |
 
 ---
 

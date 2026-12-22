@@ -7,8 +7,8 @@
 
 // ============================================================================
 // PILOTE CC1101 868.425 MHz — PROFALUX KEELOQ (0x067) SUR ESP32-C6 SUPERMINI
-// - Câblage SPI (identique au schéma ESP32-C6 SuperMini) :
-//     SCK  = GPIO 18   |  MISO = GPIO 19  |  MOSI = GPIO 23
+// - Câblage SPI (ESP32-C6 SuperMini 18 broches) :
+//     SCK  = GPIO 18   |  MISO = GPIO 19  |  MOSI = GPIO 22
 //     CSN  = GPIO 5    |  GDO0 = GPIO 4   |  VCC  = 3V3 (jamais 5V !)
 // - Détection automatique au démarrage (PARTNUM 0x00 / VERSION 0x04 ou 0x14).
 //   Si le module n'est pas encore branché, l'ESP32-C6 continue de fonctionner
@@ -19,7 +19,7 @@
 
 #define CC1101_PIN_SCK   18
 #define CC1101_PIN_MISO  19
-#define CC1101_PIN_MOSI  23
+#define CC1101_PIN_MOSI  22
 #define CC1101_PIN_CS    5
 #define CC1101_PIN_GDO0  4
 
