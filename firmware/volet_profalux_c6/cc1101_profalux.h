@@ -103,6 +103,22 @@ public:
     uint8_t marcTx = readStatusReg(0x35) & 0x1F;
     strobe(0x36); // SIDLE
 
+    // 1b. Test fil jaune GDO0 (en RX, l'entrée GDO0 doit suivre le bruit/signal OOK)
+    pinMode(CC1101_PIN_GDO0, INPUT);
+    strobe(0x34); // SRX
+    delayMicroseconds(1000);
+    int gdo0Toggles = 0;
+    int lastGdo = digitalRead(CC1101_PIN_GDO0);
+    unsigned long gEnd = millis() + 250UL;
+    while (millis() < gEnd) {
+      int cur = digitalRead(CC1101_PIN_GDO0);
+      if (cur != lastGdo) { gdo0Toggles++; lastGdo = cur; }
+      delayMicroseconds(50);
+    }
+    strobe(0x36); // SIDLE
+    pinMode(CC1101_PIN_GDO0, OUTPUT);
+    digitalWrite(CC1101_PIN_GDO0, LOW);
+
     // 2. Scan RSSI sur les fréquences Profalux 868 MHz (reste en RX 350ms par canal)
     static const uint32_t freqs[] = { 868320, 868350, 868380, 868400, 868425, 868450 };
     const int nFreqs = (int)(sizeof(freqs) / sizeof(freqs[0]));
@@ -112,6 +128,8 @@ public:
     json += String(marcTx);
     json += ",\"txOk\":";
     json += (marcTx == 0x13) ? "true" : "false";
+    json += ",\"gdo0Toggles\":";
+    json += String(gdo0Toggles);
     json += ",\"scan\":[";
 
     for (int i = 0; i < nFreqs; ++i) {
@@ -206,7 +224,7 @@ public:
     voletLogf("info", "CC1101 ENRÔLEMENT 868 MHz -> %s (serial=0x%07X cnt=%u, ~5s)...",
               sh.id, (unsigned)sh.serial, (unsigned)cnt);
     for (int r = 0; r < 5; ++r) {
-      txBurst(bits, 9);
+      txBurst(bits, 9, r == 0);
       delay(15);
     }
     voletLogf("info", "CC1101 ENRÔLEMENT terminé pour %s.", sh.id);
@@ -429,8 +447,8 @@ private:
     return true;
   }
 
-  // ---- Émission OOK PWM sur GDO0 ----
-  void txBurst(const char* bits, int repeats) {
+  // ---- Émission OOK PWM sur GDO0 (fidèle télécommande : RPT=0 sur 1re trame, RPT=1 ensuite, 18 ms entre trames) ----
+  void txBurst(const char* bits, int repeats, bool firstIsNewPress = true) {
     const uint32_t te  = _txTeUs;
     const uint32_t te2 = te * 2;
     const uint32_t hdr = te * 10;
@@ -452,8 +470,10 @@ private:
       delayMicroseconds(hdr);
 
       // 66 bits PWM HCS300 : '1' = H(Te) L(2*Te), '0' = H(2*Te) L(Te)
+      // Bit 65 (RPT) : '0' sur la 1re trame d'un appui, '1' sur les répétitions
       for (int i = 0; i < 66; ++i) {
-        if (bits[i] == '1') {
+        char b = (i == 65) ? ((firstIsNewPress && r == 0) ? '0' : '1') : bits[i];
+        if (b == '1') {
           digitalWrite(CC1101_PIN_GDO0, HIGH); delayMicroseconds(te);
           digitalWrite(CC1101_PIN_GDO0, LOW);  delayMicroseconds(te2);
         } else {
@@ -462,8 +482,7 @@ private:
         }
       }
       digitalWrite(CC1101_PIN_GDO0, LOW);
-      delayMicroseconds(2000);
-      yield();
+      delay(18); // Silence inter-trame réel Profalux (~18 ms)
     }
 
     strobe(0x36); // SIDLE
