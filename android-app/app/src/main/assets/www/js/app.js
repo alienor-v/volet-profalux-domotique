@@ -644,15 +644,11 @@ function closeDeviceModal() {
 
 function syncVeluxForm() {
   const v = home.getVeluxConfig();
-  $('btn-velux-sim')?.classList.toggle('active', Boolean(v.simulationMode));
-  $('btn-velux-real')?.classList.toggle('active', !v.simulationMode);
   if ($('input-velux-pc-bridge')) $('input-velux-pc-bridge').value = v.pcBridgeUrl || 'http://192.168.1.100:8765';
   if ($('input-auto-export-home')) $('input-auto-export-home').checked = home.isAutoExportEnabled();
 
   const op = home.getOpenProfaluxConfig();
-  $('btn-openprofalux-sim')?.classList.toggle('active', Boolean(op.simulationMode));
-  $('btn-openprofalux-real')?.classList.toggle('active', !op.simulationMode);
-  if ($('input-openprofalux-host')) $('input-openprofalux-host').value = op.host || 'http://openprofalux.local';
+  if ($('input-openprofalux-host')) $('input-openprofalux-host').value = op.host || 'http://192.168.1.50';
 }
 
 async function refreshVeluxBridgeUI({ quiet = false } = {}) {
@@ -1276,8 +1272,6 @@ function updateSettingsSolarPreview() {
 
 function syncSettingsFormFromState() {
   const conn = api.getConnection();
-  $('btn-mode-sim').classList.toggle('active', conn.simulationMode);
-  $('btn-mode-real').classList.toggle('active', !conn.simulationMode);
   $('input-host').value = conn.host;
 
   const cfg = state.config;
@@ -1605,18 +1599,7 @@ function bindEvents() {
   });
 
   // Réglages Passerelle VELUX ACTIVE (HomeKit 8 chiffres)
-  $('btn-velux-sim').addEventListener('click', () => {
-    home.saveVeluxConfig({ simulationMode: true });
-    syncVeluxForm();
-    showToast('VELUX ACTIVE en mode Simulation', 'info');
-  });
-  $('btn-velux-real').addEventListener('click', () => {
-    home.saveVeluxConfig({ simulationMode: false });
-    syncVeluxForm();
-    refreshVeluxBridgeUI();
-    showToast('Mode VELUX Réels activé', 'success');
-  });
-  $('btn-velux-scan').addEventListener('click', () => {
+  $('btn-velux-scan')?.addEventListener('click', () => {
     refreshVeluxBridgeUI();
   });
   $('btn-velux-pair-pin').addEventListener('click', async () => {
@@ -1742,33 +1725,16 @@ function bindEvents() {
     });
   });
 
-  // Réglages OpenProfalux 868 MHz (ESP32 + CC1101)
-  $('btn-openprofalux-sim')?.addEventListener('click', async () => {
-    home.saveOpenProfaluxConfig({ simulationMode: true });
-    syncVeluxForm();
-    await home.syncToRemote({ triggerDownload: false });
-    showToast('OpenProfalux 868 MHz en mode Simulation', 'info');
-  });
-  $('btn-openprofalux-real')?.addEventListener('click', async () => {
-    home.saveOpenProfaluxConfig({ simulationMode: false });
-    syncVeluxForm();
-    await home.syncToRemote({ triggerDownload: false });
-    showToast('OpenProfalux 868 MHz en mode Boîtier Réel', 'success');
-  });
+  // Réglages Profalux 868 MHz (CC1101 intégré sur ESP32-C6)
   $('btn-save-openprofalux')?.addEventListener('click', async () => {
-    const host = $('input-openprofalux-host').value.trim() || 'http://openprofalux.local';
-    const sim = $('btn-openprofalux-sim').classList.contains('active');
-    home.saveOpenProfaluxConfig({ host, simulationMode: sim });
+    const host = $('input-openprofalux-host').value.trim() || 'http://192.168.1.50';
+    home.saveOpenProfaluxConfig({ host, simulationMode: false });
     await home.syncToRemote({ triggerDownload: false });
-    if (sim) {
-      showToast('Adresse OpenProfalux sauvegardée (Simulation active)', 'info');
-      return;
-    }
     const test = await home.testOpenProfaluxConnection();
     if (test.ok) {
-      showToast(`Boîtier OpenProfalux connecté sur ${host} !`, 'success');
+      showToast(`Boîtier CC1101 connecté sur ${host} !`, 'success');
     } else {
-      showToast(test.error || 'Boîtier OpenProfalux injoignable', 'warn', 4200);
+      showToast(test.error || 'Boîtier CC1101 injoignable', 'warn', 4200);
     }
   });
   $('btn-open-openprofalux-ui')?.addEventListener('click', () => {
@@ -1967,21 +1933,7 @@ function bindEvents() {
     );
   });
 
-  // Onglet Réglages — Connexion
-  $('btn-mode-sim').addEventListener('click', async () => {
-    api.setConnection({ simulationMode: true });
-    syncSettingsFormFromState();
-    await loadAllData({ silent: true });
-    showToast('Mode Simulation activé', 'info');
-  });
-
-  $('btn-mode-real').addEventListener('click', async () => {
-    const host = $('input-host').value.trim() || 'http://volet.local';
-    api.setConnection({ host, simulationMode: false });
-    syncSettingsFormFromState();
-    await loadAllData();
-  });
-
+  // Onglet Réglages — Connexion (mode réel uniquement)
   document.querySelectorAll('[data-fill-host]').forEach((btn) => {
     btn.addEventListener('click', () => {
       $('input-host').value = btn.dataset.fillHost;
@@ -1989,12 +1941,11 @@ function bindEvents() {
   });
 
   $('btn-save-connection').addEventListener('click', async () => {
-    const host = $('input-host').value.trim() || 'http://volet.local';
-    const simMode = $('btn-mode-sim').classList.contains('active');
-    api.setConnection({ host, simulationMode: simMode });
+    const host = $('input-host').value.trim() || 'http://192.168.1.50';
+    api.setConnection({ host, simulationMode: false });
     await loadAllData();
     if (state.online) {
-      showToast(simMode ? 'Simulateur connecté' : `Connecté à ${host}`, 'success');
+      showToast(`Connecté à ${host}`, 'success');
     }
   });
 
@@ -2123,6 +2074,11 @@ function bindEvents() {
 // Initialisation de l'application
 // ============================================================================
 async function bootstrap() {
+  // Mode matériel réel actif en permanence (plus de mode Simulation)
+  api.setConnection({ simulationMode: false });
+  home.saveVeluxConfig({ simulationMode: false });
+  home.saveOpenProfaluxConfig({ simulationMode: false });
+
   initTheme();
   initShutterSlats();
   initDirectWindowDrag();

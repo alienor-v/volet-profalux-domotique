@@ -78,7 +78,7 @@
         <div class="topbar-right">
           <button class="status-pill" id="conn-badge" type="button" title="Paramètres de connexion">
             <span class="pill-dot"></span>
-            <span id="conn-badge-text">Simulation</span>
+            <span id="conn-badge-text">ESP32-C6</span>
           </button>
           <button class="icon-btn" id="btn-theme-toggle" type="button" aria-label="Changer de thème clair/sombre" title="Thème clair / sombre">
             <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.75"/><path d="M12 2.5v2M12 19.5v2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M2.5 12h2M19.5 12h2M4.93 19.07l1.42-1.42M17.65 6.35l1.42-1.42" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg>
@@ -626,12 +626,7 @@
             <!-- 1. Connexion ESP32-C6 -->
             <div class="card glass settings-card">
               <h3 class="card-title">Connexion ESP32-C6</h3>
-              <p class="card-sub">Basculez entre le mode Simulation et votre boîtier ESP32-C6 réel.</p>
-
-              <div class="segmented-control" role="group" aria-label="Mode de connexion">
-                <button class="seg-btn active" id="btn-mode-sim" type="button">Simulation</button>
-                <button class="seg-btn" id="btn-mode-real" type="button">ESP32-C6 Réel</button>
-              </div>
+              <p class="card-sub">Adresse de votre boîtier ESP32-C6 sur le Wi-Fi local.</p>
 
               <div class="form-group">
                 <label for="input-host">Adresse de l'ESP32-C6</label>
@@ -763,11 +758,6 @@
               <h3 class="card-title">Passerelle VELUX ACTIVE (Wi-Fi local)</h3>
               <p class="card-sub">Connectez vos 6 VELUX directement sur votre Wi-Fi grâce au code HomeKit à 8 chiffres imprimé sous la petite boîte blanche.</p>
 
-              <div class="segmented-control" role="group" aria-label="Mode VELUX ACTIVE">
-                <button class="seg-btn active" id="btn-velux-sim" type="button">Simulation</button>
-                <button class="seg-btn" id="btn-velux-real" type="button">VELUX Réels</button>
-              </div>
-
               <div class="velux-gw-banner" id="velux-gw-status">
                 <div>
                   <strong id="velux-gw-title">Recherche de la passerelle VELUX…</strong>
@@ -815,11 +805,6 @@
             <div class="card glass settings-card">
               <h3 class="card-title">Profalux 868 MHz (CC1101)</h3>
               <p class="card-sub">Pilote vos 3 anciens volets (Cuisine, Ancien bureau, Pièce du fond) via le CC1101 branché sur votre ESP32-C6 (<code>192.168.1.50</code>).</p>
-
-              <div class="segmented-control" role="group" aria-label="Mode OpenProfalux">
-                <button class="seg-btn active" id="btn-openprofalux-sim" type="button">Simulation</button>
-                <button class="seg-btn" id="btn-openprofalux-real" type="button">Boîtier CC1101 Réel</button>
-              </div>
 
               <div class="form-group">
                 <label for="input-openprofalux-host">Adresse du boîtier CC1101 (ESP32-C6)</label>
