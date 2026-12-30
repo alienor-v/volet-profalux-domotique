@@ -305,7 +305,7 @@ function initDirectWindowDrag() {
     renderShutterPosition(lastPos, { fromDrag: true });
     const slider = $('position-slider');
     if (slider) {
-      slider.value = String(lastPos);
+      slider.value = String(toClosedPct(lastPos));
       setRangeFill(slider);
     }
   });
@@ -316,7 +316,7 @@ function initDirectWindowDrag() {
     renderShutterPosition(lastPos, { fromDrag: true });
     const slider = $('position-slider');
     if (slider) {
-      slider.value = String(lastPos);
+      slider.value = String(toClosedPct(lastPos));
       setRangeFill(slider);
     }
   });
@@ -334,9 +334,13 @@ function initDirectWindowDrag() {
   glass.addEventListener('pointercancel', endDrag);
 }
 
+function toClosedPct(openPct) {
+  return Math.max(0, Math.min(100, 100 - Math.round(Number(openPct) || 0)));
+}
+
 function renderShutterPosition(position, { fromDrag = false } = {}) {
   const pos = Math.max(0, Math.min(100, Math.round(Number(position) || 0)));
-  const closedPct = 100 - pos;
+  const closedPct = toClosedPct(pos);
 
   const curtain = $('shutter-curtain');
   if (curtain) {
@@ -344,12 +348,12 @@ function renderShutterPosition(position, { fromDrag = false } = {}) {
     curtain.style.setProperty('--closed-pct', `${closedPct}%`);
   }
 
-  $('shutter-position-text').textContent = String(pos);
-  $('slider-value-label').textContent = `${pos}%`;
+  $('shutter-position-text').textContent = String(closedPct);
+  $('slider-value-label').textContent = `${closedPct}%`;
 
   const slider = $('position-slider');
   if (slider && !fromDrag) {
-    slider.value = String(pos);
+    slider.value = String(closedPct);
     setRangeFill(slider);
   }
 
@@ -438,7 +442,7 @@ function renderMaisonTab() {
     header.innerHTML = `
       <div class="room-header-left">
         <h3 class="room-title"></h3>
-        <span class="room-count">${grp.devices.length} équip. · moy. ${grp.avgPosition}%</span>
+        <span class="room-count">${grp.devices.length} équip. · moy. ${toClosedPct(grp.avgPosition)}%</span>
       </div>
       <div class="room-quick-btns">
         <button class="chip-btn chip-sm btn-room-open" type="button">Ouvrir pièce</button>
@@ -485,14 +489,14 @@ function renderMaisonTab() {
             </div>
           </div>
           <div class="device-pct-col">
-            <span class="device-pct">${Math.round(dev.position)}%</span>
+            <span class="device-pct">${toClosedPct(dev.position)}%</span>
             <button type="button" class="icon-btn btn-edit-dev" title="Renommer / configurer" aria-label="Modifier">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </button>
           </div>
         </div>
         <div class="mini-shutter-bar">
-          <div class="mini-shutter-fill" style="width:${Math.round(dev.position)}%"></div>
+          <div class="mini-shutter-fill" style="width:${toClosedPct(dev.position)}%"></div>
         </div>
         <div class="device-controls-row">
           <button type="button" class="dev-act-btn btn-dev-open">Ouvrir</button>
@@ -1775,13 +1779,13 @@ function bindEvents() {
   slider.addEventListener('input', () => {
     state.isSliderDragging = true;
     setRangeFill(slider);
-    renderShutterPosition(Number(slider.value), { fromDrag: true });
+    renderShutterPosition(100 - Number(slider.value), { fromDrag: true });
   });
   slider.addEventListener('change', () => {
     state.isSliderDragging = false;
-    const val = Number(slider.value);
-    renderShutterPosition(val, { fromDrag: false });
-    sendControl('position', val);
+    const openPos = 100 - Number(slider.value);
+    renderShutterPosition(openPos, { fromDrag: false });
+    sendControl('position', openPos);
   });
 
   document.querySelectorAll('.preset-btn').forEach((btn) => {

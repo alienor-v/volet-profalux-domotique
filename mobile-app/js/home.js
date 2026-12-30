@@ -733,20 +733,29 @@ export class HomeManager {
   syncFromEspStatus(status) {
     if (!status) return false;
     let changed = false;
+    const now = Date.now();
+
+    const applyRemote = (dev, p, t, mv) => {
+      const recentlyCommanded = (now - (dev._lastLocalCmdMs || 0)) < 5000;
+      const activelyAnimatingLocal = dev.moving && (now - (dev._lastLocalCmdMs || 0)) < 35000;
+      // Ne jamais écraser une animation locale qu'on vient de lancer
+      if (recentlyCommanded) return;
+      if (activelyAnimatingLocal && t === dev.targetPosition) return;
+      if (Math.abs(dev.position - p) >= 2 || dev.targetPosition !== t || dev.moving !== mv) {
+        dev.position = p;
+        dev._posFloat = p;
+        dev.targetPosition = t;
+        dev.moving = mv || (p !== t);
+        changed = true;
+      }
+    };
 
     // 1. Volet Salon (Zigbee 3.0)
     const salon = this.devices.find((d) => d.protocol === 'esp32') || this.devices.find((d) => d.id === 'shutter_3');
     if (salon && Number.isFinite(Number(status.position))) {
       const p = Math.max(0, Math.min(100, Math.round(Number(status.position))));
       const t = Number.isFinite(Number(status.targetPosition)) ? Math.max(0, Math.min(100, Math.round(Number(status.targetPosition)))) : p;
-      const mv = Boolean(status.moving);
-      if (Math.abs(salon.position - p) >= 1 || salon.targetPosition !== t || salon.moving !== mv) {
-        salon.position = p;
-        salon._posFloat = p;
-        salon.targetPosition = t;
-        salon.moving = mv;
-        changed = true;
-      }
+      applyRemote(salon, p, t, Boolean(status.moving));
     }
 
     // 2. Volets 868 MHz (Cuisine, AncienBureau, PieceDuFond)
@@ -756,15 +765,11 @@ export class HomeManager {
         if (!dev) continue;
         const p = Math.max(0, Math.min(100, Math.round(Number(s868.pos))));
         const t = Number.isFinite(Number(s868.target)) ? Math.max(0, Math.min(100, Math.round(Number(s868.target)))) : p;
-        const mv = Boolean(s868.moving);
-        if (Math.abs(dev.position - p) >= 1 || dev.targetPosition !== t || dev.moving !== mv || dev.remoteSerial !== s868.remoteSerial) {
-          dev.position = p;
-          dev._posFloat = p;
-          dev.targetPosition = t;
-          dev.moving = mv;
-          dev.remoteSerial = s868.remoteSerial || '0x0000000';
+        if (s868.remoteSerial && dev.remoteSerial !== s868.remoteSerial) {
+          dev.remoteSerial = s868.remoteSerial;
           changed = true;
         }
+        applyRemote(dev, p, t, Boolean(s868.moving));
       }
     }
 
@@ -1026,6 +1031,7 @@ export class HomeManager {
   async controlDevice(id, action, value = null, { channel = 'shutter' } = {}) {
     const dev = this.devices.find((d) => d.id === id);
     if (!dev) return null;
+    dev._lastLocalCmdMs = Date.now();
     let via = 'wifi';
     const skipLocalFor4g = (this._prefer4gUntil || 0) > Date.now();
 
