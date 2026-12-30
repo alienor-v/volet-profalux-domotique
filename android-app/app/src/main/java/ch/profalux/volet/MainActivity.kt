@@ -23,8 +23,10 @@ import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import androidx.webkit.WebViewAssetLoader
 import org.json.JSONObject
+import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.atomic.AtomicInteger
@@ -217,6 +219,48 @@ class MainActivity : AppCompatActivity() {
             fun notify(title: String, message: String) {
                 runOnUiThread {
                     showNativeNotification(title, message)
+                }
+            }
+
+            @JavascriptInterface
+            fun installApkUpdate(urlStr: String) {
+                thread(start = true) {
+                    try {
+                        val conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
+                            requestMethod = "GET"
+                            connectTimeout = 8000
+                            readTimeout = 20000
+                        }
+                        if (conn.responseCode !in 200..299) {
+                            throw Exception("HTTP ${conn.responseCode}")
+                        }
+                        val outFile = File(cacheDir, "VoletProfalux-update.apk")
+                        conn.inputStream.use { input ->
+                            outFile.outputStream().use { output -> input.copyTo(output) }
+                        }
+                        conn.disconnect()
+                        val uri = FileProvider.getUriForFile(
+                            this@MainActivity,
+                            "${packageName}.fileprovider",
+                            outFile
+                        )
+                        val intent = Intent(Intent.ACTION_VIEW).apply {
+                            setDataAndType(uri, "application/vnd.android.package-archive")
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        }
+                        runOnUiThread {
+                            startActivity(intent)
+                        }
+                    } catch (e: Exception) {
+                        val msg = JSONObject.quote(e.message ?: "Erreur téléchargement APK")
+                        webView.post {
+                            webView.evaluateJavascript(
+                                "window.__onApkUpdateError && window.__onApkUpdateError($msg);",
+                                null
+                            )
+                        }
+                    }
                 }
             }
         }, "AndroidRelay")

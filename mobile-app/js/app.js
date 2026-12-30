@@ -2609,6 +2609,21 @@ function bindEvents() {
   bindRxBtn('btn-bind-rx-bureau', 'AncienBureau', 'Ancien bureau');
   bindRxBtn('btn-bind-rx-fond', 'PieceDuFond', 'Pièce du fond');
 
+  // Bouton mise à jour de l'appli Android en 1 clic par Wi-Fi
+  window.__onApkUpdateError = (msg) => {
+    showToast(`Mise à jour Wi-Fi impossible : ${msg}`, 'error', 5000);
+  };
+  $('btn-apk-wifi-update')?.addEventListener('click', () => {
+    const pcBase = (home.getVeluxConfig()?.pcBridgeUrl || 'http://192.168.1.100:8765').replace(/\/+$/, '');
+    const apkUrl = `${pcBase}/download/apk`;
+    if (window.AndroidRelay && typeof window.AndroidRelay.installApkUpdate === 'function') {
+      showToast('Téléchargement de la mise à jour en Wi-Fi…', 'info', 3000);
+      window.AndroidRelay.installApkUpdate(apkUrl);
+    } else {
+      window.open(apkUrl, '_blank', 'noopener');
+    }
+  });
+
   // Écouteur temps réel du simulateur / API & Maison
   api.onStateChange((updatedStatus) => {
     handleStatusUpdate(updatedStatus);
