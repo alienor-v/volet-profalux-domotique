@@ -2547,6 +2547,33 @@ code {
   flex-shrink: 0;
 }
 
+.scenes-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.scenes-header-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+.scenes-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+body.parent-mode .scenes-header-actions {
+  display: none !important;
+}
+.scene-btn.is-editing {
+  outline: 2px dashed var(--accent);
+  outline-offset: -2px;
+}
+
 .scenes-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2582,6 +2609,33 @@ code {
   align-items: center;
   gap: 6px;
   flex-shrink: 0;
+}
+
+.scenes-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.scenes-header-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+.scenes-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+body.parent-mode .scenes-header-actions {
+  display: none !important;
+}
+.scene-btn.is-editing {
+  outline: 2px dashed var(--accent);
+  outline-offset: -2px;
 }
 
 .scenes-grid {

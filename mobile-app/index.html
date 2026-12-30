@@ -123,36 +123,14 @@
           </div>
 
           <!-- Scènes familiales en 1 clic -->
-          <div class="scenes-grid" id="scenes-grid" aria-label="Scènes familiales rapides">
-            <button class="scene-btn scene-night" type="button" data-scene="goodnight">
-              <span class="scene-emoji" aria-hidden="true">🌙</span>
-              <span class="scene-text">
-                <strong>Bonne nuit</strong>
-                <small>Tout fermer + Éco</small>
-              </span>
-            </button>
-            <button class="scene-btn scene-cinema" type="button" data-scene="cinema">
-              <span class="scene-emoji" aria-hidden="true">🎬</span>
-              <span class="scene-text">
-                <strong>Cinéma</strong>
-                <small>Salon &amp; Cuisine</small>
-              </span>
-            </button>
-            <button class="scene-btn scene-leave" type="button" data-scene="leave">
-              <span class="scene-emoji" aria-hidden="true">🚪</span>
-              <span class="scene-text">
-                <strong>On part</strong>
-                <small>Fenêtres + Éco</small>
-              </span>
-            </button>
-            <button class="scene-btn scene-aeration" type="button" data-scene="aeration" id="btn-scene-aeration">
-              <span class="scene-emoji" aria-hidden="true">💨</span>
-              <span class="scene-text">
-                <strong>Aération 15m</strong>
-                <small id="scene-aeration-countdown">Fenêtres à 50%</small>
-              </span>
-            </button>
+          <div class="scenes-header-row" id="scenes-header-row">
+            <span class="scenes-header-label">Modes rapides</span>
+            <div class="scenes-header-actions">
+              <button type="button" class="chip-btn chip-sm" id="btn-add-scene">+ Nouveau</button>
+              <button type="button" class="chip-btn chip-sm" id="btn-toggle-edit-scenes">✎ Modifier</button>
+            </div>
           </div>
+          <div class="scenes-grid" id="scenes-grid" aria-label="Scènes familiales rapides"></div>
 
           <!-- Bandeau de commande globale -->
           <div class="card glass home-hero-card">
@@ -1200,6 +1178,83 @@
           <button type="button" class="btn btn-danger hidden" id="btn-delete-device-modal">Supprimer</button>
           <div class="modal-footer-right">
             <button type="button" class="btn btn-ghost" id="btn-cancel-device-modal">Annuler</button>
+            <button type="submit" class="btn btn-primary">Enregistrer</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL : MODIFIER / CRÉER UN MODE (SCÈNE) -->
+  <div class="modal-backdrop hidden" id="scene-modal" role="dialog" aria-modal="true" aria-labelledby="scene-modal-title">
+    <div class="modal-card glass">
+      <div class="modal-header">
+        <h3 id="scene-modal-title">Modifier le mode</h3>
+        <button class="icon-btn" id="btn-close-scene-modal" type="button" aria-label="Fermer">✕</button>
+      </div>
+      <form id="scene-form" class="modal-body">
+        <input type="hidden" id="scene-id-input">
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="scene-emoji-input">Icône (emoji)</label>
+            <input type="text" id="scene-emoji-input" class="input" maxlength="4" placeholder="🌙" required>
+          </div>
+          <div class="form-group">
+            <label for="scene-name-input">Nom du mode</label>
+            <input type="text" id="scene-name-input" class="input" maxlength="24" placeholder="Ex : Bonne nuit" required>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="scene-sub-input">Description courte</label>
+          <input type="text" id="scene-sub-input" class="input" maxlength="36" placeholder="Ex : Tout fermer + Éco">
+        </div>
+        <div class="form-group">
+          <label for="scene-shutters-select">Volets roulants &amp; VELUX</label>
+          <select id="scene-shutters-select" class="input">
+            <option value="none">Ne rien changer</option>
+            <option value="all:close">Tout fermer (volets + VELUX)</option>
+            <option value="all:open">Tout ouvrir (volets + VELUX)</option>
+            <option value="salon_cuisine:close">Fermer Salon + Cuisine</option>
+            <option value="salon_cuisine:open">Ouvrir Salon + Cuisine</option>
+            <option value="shutters:close">Fermer les 4 volets Profalux</option>
+            <option value="shutters:open">Ouvrir les 4 volets Profalux</option>
+            <option value="velux:close">Fermer les 6 VELUX</option>
+            <option value="velux:open">Ouvrir les 6 VELUX</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="scene-windows-select">Fenêtres de toit VELUX ouvrantes (2)</label>
+          <select id="scene-windows-select" class="input">
+            <option value="none">Ne rien changer</option>
+            <option value="close">Fermer les fenêtres</option>
+            <option value="aerate_15">Ouvrir volets puis aérer 15 min (50%)</option>
+            <option value="open">Ouvrir volets puis ouvrir fenêtres</option>
+          </select>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="scene-heaters-select">Chauffage (NodOn)</label>
+            <select id="scene-heaters-select" class="input">
+              <option value="none">Ne rien changer</option>
+              <option value="eco">Passer en Éco</option>
+              <option value="comfort">Passer en Confort</option>
+              <option value="frost">Hors-gel</option>
+              <option value="off">Arrêt</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="scene-wh-select">Chauffe-eau (Shelly)</label>
+            <select id="scene-wh-select" class="input">
+              <option value="none">Ne rien changer</option>
+              <option value="on">Allumer</option>
+              <option value="off">Couper</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-danger hidden" id="btn-delete-scene-modal">Supprimer</button>
+          <div class="modal-footer-right">
+            <button type="button" class="btn btn-ghost" id="btn-cancel-scene-modal">Annuler</button>
             <button type="submit" class="btn btn-primary">Enregistrer</button>
           </div>
         </div>

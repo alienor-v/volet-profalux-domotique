@@ -645,48 +645,149 @@ function updateAerationCountdownUI() {
   }
 }
 
-async function runScene(sceneId) {
-  vibrate(18);
-  if (sceneId === 'goodnight') {
-    clearAerationTimer();
-    await Promise.allSettled([
-      home.controlGroup('all', 'close'),
-      home.controlGroup('velux_windows', 'close', 0, { channel: 'window' }),
-      home.setAllHeatersMode('eco'),
-    ]);
-    renderClimateSection();
-    showToast('🌙 Bonne nuit : volets & fenêtres fermés, radiateurs en Éco', 'success', 3800);
-  } else if (sceneId === 'cinema') {
-    const devices = home.getDevices();
-    const salon = devices.find((d) => d.id === 'shutter_3' || /salon/i.test(d.name));
-    const cuisine = devices.find((d) => d.id === 'shutter_2' || /cuisine/i.test(d.name));
-    const targets = [salon, cuisine].filter(Boolean);
-    await Promise.allSettled(targets.map((d) => home.controlDevice(d.id, 'close')));
-    showToast('🎬 Cinéma : Volet Salon & Volet Cuisine fermés', 'success', 3200);
-  } else if (sceneId === 'leave') {
-    clearAerationTimer();
-    await Promise.allSettled([
-      home.controlGroup('velux_windows', 'close', 0, { channel: 'window' }),
-      home.setAllHeatersMode('eco'),
-    ]);
-    renderClimateSection();
-    showToast('🚪 On part : fenêtres de toit fermées, radiateurs en Éco', 'success', 3400);
-  } else if (sceneId === 'aeration') {
-    await home.controlGroup('velux_windows', 'position', 50, { channel: 'window' });
-    if (state.aerationTimer) clearInterval(state.aerationTimer);
-    state.aerationEndMs = Date.now() + 15 * 60 * 1000;
-    updateAerationCountdownUI();
-    state.aerationTimer = setInterval(async () => {
-      if (Date.now() >= state.aerationEndMs) {
-        clearAerationTimer();
-        await home.controlGroup('velux_windows', 'close', 0, { channel: 'window' });
-        showToast('💨 Aération 15 min terminée — fenêtres de toit refermées', 'success', 4200);
-      } else {
-        updateAerationCountdownUI();
-      }
-    }, 1000);
-    showToast('💨 Aération lancée : fenêtres VELUX à 50% (fermeture auto dans 15 min)', 'info', 4200);
+const SCENES_STORAGE_KEY = 'volet_profalux_scenes_v1';
+const DEFAULT_SCENES = [
+  { id: 'goodnight', emoji: '🌙', name: 'Bonne nuit', sub: 'Tout fermer + Éco', shutters: 'all:close', windows: 'close', heaters: 'eco', waterHeaters: 'none' },
+  { id: 'cinema',    emoji: '🎬', name: 'Cinéma',     sub: 'Salon & Cuisine',   shutters: 'salon_cuisine:close', windows: 'none', heaters: 'none', waterHeaters: 'none' },
+  { id: 'leave',     emoji: '🚪', name: 'On part',    sub: 'Fenêtres + Éco',    shutters: 'none', windows: 'close', heaters: 'eco', waterHeaters: 'none' },
+  { id: 'aeration',  emoji: '💨', name: 'Aération 15m', sub: 'Volets + fenêtres 50%', shutters: 'none', windows: 'aerate_15', heaters: 'none', waterHeaters: 'none' },
+];
+let editingScenesMode = false;
+
+function loadScenes() {
+  try {
+    const raw = localStorage.getItem(SCENES_STORAGE_KEY);
+    if (raw) {
+      const arr = JSON.parse(raw);
+      if (Array.isArray(arr) && arr.length > 0) return arr;
+    }
+  } catch { /* ignore */ }
+  return JSON.parse(JSON.stringify(DEFAULT_SCENES));
+}
+
+function saveScenes(list) {
+  try { localStorage.setItem(SCENES_STORAGE_KEY, JSON.stringify(list)); } catch { /* ignore */ }
+}
+
+function renderScenesGrid() {
+  const grid = $('scenes-grid');
+  if (!grid) return;
+  const scenes = loadScenes();
+  grid.innerHTML = '';
+  for (const sc of scenes) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `scene-btn${editingScenesMode ? ' is-editing' : ''}`;
+    btn.dataset.scene = sc.id;
+    if (sc.windows === 'aerate_15') btn.id = 'btn-scene-aeration';
+    const subId = sc.windows === 'aerate_15' ? ' id="scene-aeration-countdown"' : '';
+    btn.innerHTML = `
+      <span class="scene-emoji" aria-hidden="true">${sc.emoji || '✨'}</span>
+      <span class="scene-text">
+        <strong></strong>
+        <small${subId}></small>
+      </span>
+    `;
+    btn.querySelector('strong').textContent = editingScenesMode ? `✎ ${sc.name}` : sc.name;
+    btn.querySelector('small').textContent = sc.sub || '';
+    grid.appendChild(btn);
   }
+  updateAerationCountdownUI();
+}
+
+function openSceneModal(scene = null) {
+  const modal = $('scene-modal');
+  if (!modal) return;
+  const isNew = !scene;
+  $('scene-modal-title').textContent = isNew ? 'Nouveau mode' : `Modifier « ${scene.name} »`;
+  $('scene-id-input').value = isNew ? '' : scene.id;
+  $('scene-emoji-input').value = isNew ? '✨' : (scene.emoji || '✨');
+  $('scene-name-input').value = isNew ? '' : (scene.name || '');
+  $('scene-sub-input').value = isNew ? '' : (scene.sub || '');
+  $('scene-shutters-select').value = isNew ? 'none' : (scene.shutters || 'none');
+  $('scene-windows-select').value = isNew ? 'none' : (scene.windows || 'none');
+  $('scene-heaters-select').value = isNew ? 'none' : (scene.heaters || 'none');
+  $('scene-wh-select').value = isNew ? 'none' : (scene.waterHeaters || 'none');
+  const delBtn = $('btn-delete-scene-modal');
+  if (delBtn) delBtn.classList.toggle('hidden', isNew || loadScenes().length <= 1);
+  modal.classList.remove('hidden');
+}
+
+function closeSceneModal() {
+  $('scene-modal')?.classList.add('hidden');
+}
+
+async function openRoofWindowsSafely(targetPct) {
+  // Vérifie d'abord les volets extérieurs des 2 VELUX ouvrants : s'ils sont fermés, on les ouvre avant la fenêtre !
+  const winDevs = home.getDevices().filter((d) => d.hasWindow);
+  const closedShutters = winDevs.filter((d) => Number(d.position) < 90);
+  if (closedShutters.length > 0) {
+    showToast('Ouverture des volets VELUX avant aération…', 'info', 2500);
+    await Promise.allSettled(closedShutters.map((d) => home.controlDevice(d.id, 'open')));
+    await new Promise((r) => setTimeout(r, 1500));
+  }
+  await home.controlGroup('velux_windows', targetPct >= 100 ? 'open' : 'position', targetPct, { channel: 'window' });
+}
+
+async function runScene(sceneId) {
+  const scenes = loadScenes();
+  const sc = scenes.find((x) => x.id === sceneId);
+  if (!sc) return;
+  if (editingScenesMode) {
+    openSceneModal(sc);
+    return;
+  }
+  vibrate(18);
+  const tasks = [];
+
+  if (sc.shutters && sc.shutters !== 'none') {
+    const [scope, act] = sc.shutters.split(':');
+    if (scope === 'salon_cuisine') {
+      const devices = home.getDevices();
+      const salon = devices.find((d) => d.id === 'shutter_3' || /salon/i.test(d.name));
+      const cuisine = devices.find((d) => d.id === 'shutter_2' || /cuisine/i.test(d.name));
+      [salon, cuisine].filter(Boolean).forEach((d) => tasks.push(home.controlDevice(d.id, act)));
+    } else {
+      tasks.push(home.controlGroup(scope, act));
+    }
+  }
+
+  if (sc.windows === 'close') {
+    clearAerationTimer();
+    tasks.push(home.controlGroup('velux_windows', 'close', 0, { channel: 'window' }));
+  } else if (sc.windows === 'open') {
+    clearAerationTimer();
+    tasks.push(openRoofWindowsSafely(100));
+  } else if (sc.windows === 'aerate_15') {
+    tasks.push(openRoofWindowsSafely(50).then(() => {
+      if (state.aerationTimer) clearInterval(state.aerationTimer);
+      state.aerationEndMs = Date.now() + 15 * 60 * 1000;
+      updateAerationCountdownUI();
+      state.aerationTimer = setInterval(async () => {
+        if (Date.now() >= state.aerationEndMs) {
+          clearAerationTimer();
+          await home.controlGroup('velux_windows', 'close', 0, { channel: 'window' });
+          showToast('💨 Aération 15 min terminée — fenêtres refermées', 'success', 4200);
+        } else {
+          updateAerationCountdownUI();
+        }
+      }, 1000);
+    }));
+  }
+
+  if (sc.heaters && sc.heaters !== 'none') {
+    tasks.push(home.setAllHeatersMode(sc.heaters));
+  }
+
+  if (sc.waterHeaters === 'on' || sc.waterHeaters === 'off') {
+    const turnOn = sc.waterHeaters === 'on';
+    const whs = home.getClimateState().waterHeaters || [];
+    whs.forEach((w) => tasks.push(home.setWaterHeaterState(w.id, turnOn)));
+  }
+
+  await Promise.allSettled(tasks);
+  renderClimateSection();
+  showToast(`${sc.emoji || '✨'} ${sc.name} exécuté`, 'success', 3200);
 }
 
 // ============================================================================
@@ -1874,11 +1975,56 @@ function bindEvents() {
     );
   });
 
-  // Scènes familiales en 1 clic (#1)
+  // Scènes familiales en 1 clic (#1) + éditeur de modes
+  renderScenesGrid();
   $('scenes-grid')?.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-scene]');
     if (!btn) return;
     runScene(btn.dataset.scene);
+  });
+  $('btn-add-scene')?.addEventListener('click', () => openSceneModal(null));
+  $('btn-toggle-edit-scenes')?.addEventListener('click', () => {
+    editingScenesMode = !editingScenesMode;
+    const btn = $('btn-toggle-edit-scenes');
+    if (btn) btn.textContent = editingScenesMode ? '✓ Terminé' : '✎ Modifier';
+    renderScenesGrid();
+  });
+  $('btn-close-scene-modal')?.addEventListener('click', closeSceneModal);
+  $('btn-cancel-scene-modal')?.addEventListener('click', closeSceneModal);
+  $('btn-delete-scene-modal')?.addEventListener('click', () => {
+    const id = $('scene-id-input').value;
+    const list = loadScenes().filter((x) => x.id !== id);
+    if (list.length > 0) {
+      saveScenes(list);
+      renderScenesGrid();
+      closeSceneModal();
+      showToast('Mode supprimé', 'info', 2200);
+    }
+  });
+  $('scene-form')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const list = loadScenes();
+    const existingId = $('scene-id-input').value;
+    const item = {
+      id: existingId || `scene_${Date.now().toString(36)}`,
+      emoji: ($('scene-emoji-input').value || '✨').trim(),
+      name: ($('scene-name-input').value || 'Mode').trim(),
+      sub: ($('scene-sub-input').value || '').trim(),
+      shutters: $('scene-shutters-select').value,
+      windows: $('scene-windows-select').value,
+      heaters: $('scene-heaters-select').value,
+      waterHeaters: $('scene-wh-select').value,
+    };
+    const idx = list.findIndex((x) => x.id === item.id);
+    if (idx >= 0) list[idx] = item;
+    else list.push(item);
+    saveScenes(list);
+    editingScenesMode = false;
+    const editBtn = $('btn-toggle-edit-scenes');
+    if (editBtn) editBtn.textContent = '✎ Modifier';
+    renderScenesGrid();
+    closeSceneModal();
+    showToast(`Mode « ${item.name} » enregistré ✓`, 'success', 2400);
   });
 
   // Bouton 1 clic fermer les fenêtres sur le bandeau alerte (#10)
