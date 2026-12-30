@@ -1795,13 +1795,13 @@ function startPollingLoop() {
       return;
     }
 
-    // En mode réel, polling régulier Wi-Fi + synchro VELUX + secours synchro état 4G
+    // En mode réel, polling fluide (1.5s Wi-Fi : ESP32 + VELUX en parallèle ; 4s en 4G)
     try {
-      const st = await api.getStatus();
+      const [st] = await Promise.all([
+        api.getStatus(),
+        home.syncVeluxLivePositions().catch(() => false),
+      ]);
       handleStatusUpdate(st);
-      if (tick % 3 === 0) {
-        home.syncVeluxLivePositions().catch(() => {});
-      }
     } catch {
       const wasOnline = state.online;
       if (state.online) {
@@ -1810,12 +1810,12 @@ function startPollingLoop() {
         renderDeviceStats();
       }
       const now = Date.now();
-      if (wasOnline || (now - last4gSyncMs) >= 8000) {
+      if (wasOnline || (now - last4gSyncMs) >= 4000) {
         last4gSyncMs = now;
         home.syncFromCloud4GState().catch(() => {});
       }
     }
-  }, 2500);
+  }, 1500);
 }
 
 // ============================================================================

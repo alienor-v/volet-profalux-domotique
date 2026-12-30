@@ -1,22 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#F6A154"/>
-      <stop offset="55%" stop-color="#E27133"/>
-      <stop offset="100%" stop-color="#C45322"/>
-    </linearGradient>
-    <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#FFF7E6"/>
-      <stop offset="100%" stop-color="#FFE0A6"/>
-    </linearGradient>
-  </defs>
-  <rect width="512" height="512" fill="url(#bg)"/>
-  <g transform="translate(80,80)">
-    <rect x="34" y="34" width="284" height="284" rx="52" fill="rgba(255,255,255,0.16)" stroke="rgba(255,255,255,0.45)" stroke-width="7"/>
-    <circle cx="176" cy="242" r="54" fill="url(#sun)"/>
-    <rect x="58" y="58" width="236" height="34" rx="14" fill="#FFFFFF"/>
-    <rect x="58" y="106" width="236" height="34" rx="14" fill="#FFFFFF" opacity="0.94"/>
-    <rect x="58" y="154" width="236" height="34" rx="14" fill="#FFFFFF" opacity="0.86"/>
-    <rect x="144" y="200" width="64" height="10" rx="5" fill="#FFFFFF" opacity="0.85"/>
+  <!-- Logo V1 Maskable : Lucarne Solaire -->
+  <rect width="512" height="512" fill="#F4F1EA"/>
+  <g transform="translate(56,56) scale(0.78)">
+    <path d="M108 232 L256 104 L404 232 L404 396 C404 410 392 422 378 422 L134 422 C120 422 108 410 108 396 Z" fill="#D96B27"/>
+    <polygon points="222,164 316,164 358,236 222,236" fill="#F4F1EA"/>
+    <circle cx="272" cy="206" r="30" fill="#F09142"/>
+    <rect x="148" y="282" width="216" height="34" rx="14" fill="#F4F1EA"/>
+    <rect x="148" y="336" width="216" height="34" rx="14" fill="#F4F1EA"/>
   </g>
 </svg>

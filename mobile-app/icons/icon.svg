@@ -1,24 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#F6A154"/>
-      <stop offset="55%" stop-color="#E27133"/>
-      <stop offset="100%" stop-color="#C45322"/>
-    </linearGradient>
-    <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#FFF7E6"/>
-      <stop offset="100%" stop-color="#FFE0A6"/>
-    </linearGradient>
-  </defs>
-  <rect width="192" height="192" rx="44" fill="url(#bg)"/>
-  <!-- Architectural window frame -->
-  <rect x="34" y="34" width="124" height="124" rx="22" fill="rgba(255,255,255,0.16)" stroke="rgba(255,255,255,0.45)" stroke-width="3"/>
-  <!-- Rising sun behind slats -->
-  <circle cx="96" cy="126" r="24" fill="url(#sun)"/>
-  <!-- Clean shutter slats -->
-  <rect x="44" y="44" width="104" height="15" rx="6" fill="#FFFFFF"/>
-  <rect x="44" y="65" width="104" height="15" rx="6" fill="#FFFFFF" opacity="0.94"/>
-  <rect x="44" y="86" width="104" height="15" rx="6" fill="#FFFFFF" opacity="0.86"/>
-  <!-- Minimalist pull handle -->
-  <rect x="82" y="106" width="28" height="4.5" rx="2.25" fill="#FFFFFF" opacity="0.8"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Logo V1 : Lucarne Solaire (Atelier Home — Porcelaine, Terracotta & Ambre) -->
+  <rect width="512" height="512" rx="116" fill="#F4F1EA"/>
+  <rect x="8" y="8" width="496" height="496" rx="108" fill="none" stroke="#EAE4DA" stroke-width="6"/>
+  <!-- Silhouette architecturale du pignon / toit terracotta -->
+  <path d="M108 232 L256 104 L404 232 L404 396 C404 410 392 422 378 422 L134 422 C120 422 108 410 108 396 Z" fill="#D96B27"/>
+  <!-- Découpe lucarne VELUX oblique -->
+  <polygon points="222,164 316,164 358,236 222,236" fill="#F4F1EA"/>
+  <!-- Disque solaire ambre dans la lucarne -->
+  <circle cx="272" cy="206" r="30" fill="#F09142"/>
+  <!-- Deux lames horizontales de volet roulant découpées en porcelaine -->
+  <rect x="148" y="282" width="216" height="34" rx="14" fill="#F4F1EA"/>
+  <rect x="148" y="336" width="216" height="34" rx="14" fill="#F4F1EA"/>
 </svg>

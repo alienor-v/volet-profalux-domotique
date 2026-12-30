@@ -4,28 +4,25 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Cadre fenêtre arrondi -->
+    <!-- Logo V1 : Lucarne Solaire (centré dans la safe-zone adaptive icon 72x72) -->
+    <!-- Pignon architectural terracotta -->
     <path
-        android:pathData="M34,26 L74,26 Q82,26 82,34 L82,74 Q82,82 74,82 L34,82 Q26,82 26,74 L26,34 Q26,26 34,26 Z"
-        android:fillColor="#28FFFFFF"
-        android:strokeColor="#80FFFFFF"
-        android:strokeWidth="1.8" />
-    <!-- Soleil levant derrière les lames -->
+        android:fillColor="#D96B27"
+        android:pathData="M26,49 L54,25 L82,49 L82,79 C82,81.8 79.8,84 77,84 L31,84 C28.2,84 26,81.8 26,79 Z" />
+    <!-- Découpe lucarne VELUX oblique -->
     <path
-        android:pathData="M54,58 A11,11 0 1,0 54,80 A11,11 0 1,0 54,58 Z"
-        android:fillColor="#FFFFF0CC" />
-    <!-- 3 lames architecturales blanches -->
+        android:fillColor="#F4F1EA"
+        android:pathData="M48,37 L65,37 L73,50 L48,50 Z" />
+    <!-- Soleil ambre -->
     <path
-        android:pathData="M34,32 L74,32 Q77,32 77,35 L77,38 Q77,41 74,41 L34,41 Q31,41 31,38 L31,35 Q31,32 34,32 Z"
-        android:fillColor="#FFFFFFFF" />
+        android:fillColor="#F09142"
+        android:pathData="M57.5,39.5 A5.5,5.5 0 1,1 57.49,39.5 Z" />
+    <!-- Lame volet 1 -->
     <path
-        android:pathData="M34,44 L74,44 Q77,44 77,47 L77,50 Q77,53 74,53 L34,53 Q31,53 31,50 L31,47 Q31,44 34,44 Z"
-        android:fillColor="#F0FFFFFF" />
+        android:fillColor="#F4F1EA"
+        android:pathData="M36,59 L72,59 C73.7,59 75,60.3 75,62 C75,63.7 73.7,65 72,65 L36,65 C34.3,65 33,63.7 33,62 C33,60.3 34.3,59 36,59 Z" />
+    <!-- Lame volet 2 -->
     <path
-        android:pathData="M34,56 L74,56 Q77,56 77,59 L77,62 Q77,65 74,65 L34,65 Q31,65 31,62 L31,59 Q31,56 34,56 Z"
-        android:fillColor="#DCFFFFFF" />
-    <!-- Poignée -->
-    <path
-        android:pathData="M48,68 L60,68 Q61.5,68 61.5,69.5 Q61.5,71 60,71 L48,71 Q46.5,71 46.5,69.5 Q46.5,68 48,68 Z"
-        android:fillColor="#D0FFFFFF" />
+        android:fillColor="#F4F1EA"
+        android:pathData="M36,69 L72,69 C73.7,69 75,70.3 75,72 C75,73.7 73.7,75 72,75 L36,75 C34.3,75 33,73.7 33,72 C33,70.3 34.3,69 36,69 Z" />
 </vector>

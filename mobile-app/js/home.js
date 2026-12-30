@@ -738,11 +738,17 @@ export class HomeManager {
     const now = Date.now();
 
     const applyRemote = (dev, p, t, mv) => {
-      const recentlyCommanded = (now - (dev._lastLocalCmdMs || 0)) < 5000;
-      const activelyAnimatingLocal = dev.moving && (now - (dev._lastLocalCmdMs || 0)) < 35000;
-      // Ne jamais écraser une animation locale qu'on vient de lancer
-      if (recentlyCommanded) return;
-      if (activelyAnimatingLocal && t === dev.targetPosition) return;
+      const sinceCmd = now - (dev._lastLocalCmdMs || 0);
+      if (sinceCmd < 3500) return;
+      // Si l'appareil bouge déjà vers la même cible, ne corriger que si dérive > 8% (fluide, sans à-coups)
+      if (dev.moving && mv && t === dev.targetPosition) {
+        if (Math.abs(dev.position - p) > 8) {
+          dev.position = p;
+          dev._posFloat = p;
+          changed = true;
+        }
+        return;
+      }
       if (Math.abs(dev.position - p) >= 2 || dev.targetPosition !== t || dev.moving !== mv) {
         dev.position = p;
         dev._posFloat = p;
@@ -846,32 +852,50 @@ export class HomeManager {
     try {
       const res = await this._callVeluxBridge('/velux/status');
       if (!res || !res.ok || !Array.isArray(res.accessories)) return false;
+      const now = Date.now();
       let changed = false;
       for (const acc of res.accessories) {
         const pos = Number(acc.currentPosition ?? acc.position);
+        const tgt = Number(acc.targetPosition ?? pos);
+        const accMoving = Boolean(acc.moving) || (Number.isFinite(tgt) && Math.abs(tgt - pos) >= 2);
         if (!Number.isFinite(pos)) continue;
         const p = Math.max(0, Math.min(100, Math.round(pos)));
+        const t = Number.isFinite(tgt) ? Math.max(0, Math.min(100, Math.round(tgt))) : p;
+
         for (const dev of this.devices) {
           if (dev.protocol !== 'velux_active') continue;
+          const sinceCmd = now - (dev._lastLocalCmdMs || 0);
+
           if (dev.hapShutter && dev.hapShutter.aid === acc.aid) {
-            if (!dev.moving && Math.abs(dev.position - p) >= 2) {
+            if (sinceCmd < 3000) continue;
+            if (dev.moving && accMoving && t === dev.targetPosition) {
+              if (Math.abs(dev.position - p) > 8) {
+                dev.position = p;
+                dev._posFloat = p;
+                changed = true;
+              }
+            } else if (Math.abs(dev.position - p) >= 2 || dev.targetPosition !== t || dev.moving !== accMoving) {
               dev.position = p;
               dev._posFloat = p;
-              dev.targetPosition = p;
+              dev.targetPosition = t;
+              dev.moving = accMoving;
               changed = true;
             }
           }
           if (dev.hasWindow && dev.hapWindow && dev.hapWindow.aid === acc.aid) {
-            if (!dev.moving && Math.abs(dev.windowPosition - p) >= 2) {
+            if (sinceCmd < 3000) continue;
+            if (Math.abs(dev.windowPosition - p) >= 2 || dev.targetWindowPosition !== t) {
               dev.windowPosition = p;
               dev._winPosFloat = p;
-              dev.targetWindowPosition = p;
+              dev.targetWindowPosition = t;
+              if (accMoving) dev.moving = true;
               changed = true;
             }
           }
         }
       }
       if (changed) {
+        if (this.devices.some((d) => d.moving)) this._ensureAnimationLoop();
         this._saveDevices();
         this._emit();
       }
