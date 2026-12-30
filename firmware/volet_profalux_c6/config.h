@@ -75,31 +75,31 @@
 // 3. STRUCTURE DE CONFIGURATION PERSISTANTE (NVS)
 // ============================================================================
 struct VoletConfig {
-  String city = "Lausanne";
-  double latitude = 46.5197;
-  double longitude = 6.5660;
+  String city = "Cruseilles";
+  double latitude = 46.0342;
+  double longitude = 6.1072;
   String timezone = "CET-1CEST,M3.5.0,M10.5.0/3";
   String zigbeeMode = "window_covering"; // "window_covering" (0x0102) ou "dimmer" (0x0006/0x0008)
   bool invertDirection = false;
-  int travelTimeSec = 25;
+  int travelTimeSec = 28;
   String hostname = MDNS_HOSTNAME;
 };
 
 inline void initDefaultVoletConfig(VoletConfig& cfg) {
-  cfg.city = "Lausanne";
-  cfg.latitude = 46.5197;
-  cfg.longitude = 6.5660;
+  cfg.city = "Cruseilles";
+  cfg.latitude = 46.0342;
+  cfg.longitude = 6.1072;
   cfg.timezone = "CET-1CEST,M3.5.0,M10.5.0/3";
   cfg.zigbeeMode = "window_covering";
   cfg.invertDirection = false;
-  cfg.travelTimeSec = 25;
+  cfg.travelTimeSec = 28;
   cfg.hostname = MDNS_HOSTNAME;
 }
 
 inline void sanitizeVoletConfig(VoletConfig& cfg) {
-  if (cfg.city.length() == 0) cfg.city = "Lausanne";
-  if (cfg.latitude < -90.0 || cfg.latitude > 90.0) cfg.latitude = 46.5197;
-  if (cfg.longitude < -180.0 || cfg.longitude > 180.0) cfg.longitude = 6.5660;
+  if (cfg.city.length() == 0) cfg.city = "Cruseilles";
+  if (cfg.latitude < -90.0 || cfg.latitude > 90.0) cfg.latitude = 46.0342;
+  if (cfg.longitude < -180.0 || cfg.longitude > 180.0) cfg.longitude = 6.1072;
   if (cfg.timezone.length() == 0) cfg.timezone = "CET-1CEST,M3.5.0,M10.5.0/3";
   if (cfg.zigbeeMode != "window_covering" && cfg.zigbeeMode != "dimmer") {
     cfg.zigbeeMode = "window_covering";

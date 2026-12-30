@@ -13,6 +13,13 @@ const SOLAR_ZENITH = 90.833;
  */
 export const CITIES = [
   {
+    name: 'Cruseilles (Haute-Savoie)',
+    city: 'Cruseilles',
+    lat: 46.0342,
+    lon: 6.1072,
+    timezone: 'CET-1CEST,M3.5.0,M10.5.0/3',
+  },
+  {
     name: 'Lausanne / EPFL',
     city: 'Lausanne',
     lat: 46.5197,

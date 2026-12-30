@@ -1825,6 +1825,19 @@ function handleStatusUpdate(newStatus) {
   if (typeof newStatus.vacationMode === 'boolean') {
     state.vacationMode = newStatus.vacationMode;
   }
+  if (newStatus.solar && newStatus.solar.city) {
+    const locChanged =
+      state.config.city !== newStatus.solar.city ||
+      Math.abs(Number(state.config.latitude) - Number(newStatus.solar.latitude)) > 0.001 ||
+      Math.abs(Number(state.config.longitude) - Number(newStatus.solar.longitude)) > 0.001;
+    if (locChanged) {
+      state.config.city = newStatus.solar.city;
+      state.config.latitude = Number(newStatus.solar.latitude) || 46.0342;
+      state.config.longitude = Number(newStatus.solar.longitude) || 6.1072;
+      if (state.activeTab === 'reglages') renderSettingsTab();
+      if (state.activeTab === 'horaires') renderSchedulesTab();
+    }
+  }
   home.syncFromEspStatus(newStatus);
   renderRxRemoteStatus(newStatus?.lastRxRemote);
   renderConnectionIndicators();
