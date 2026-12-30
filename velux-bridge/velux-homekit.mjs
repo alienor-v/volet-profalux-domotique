@@ -272,15 +272,49 @@ function createClientFromRecord(rec) {
   });
 }
 
-export async function getBridgeStatus() {
-  return enqueueVeluxOp(async () => {
+let statusCache = null;
+let statusCacheAt = 0;
+let statusInFlight = null;
+const STATUS_CACHE_TTL_MS = 5000;
+
+function overlayLiveMotion(result) {
+  if (!result || !Array.isArray(result.accessories)) return result;
+  const now = Date.now();
+  return {
+    ...result,
+    accessories: result.accessories.map((a) => {
+      const m = motionState.get(a.aid);
+      if (!m) return a;
+      const elapsed = now - m.startedAt;
+      if (elapsed > 26000) {
+        motionState.delete(a.aid);
+        return a;
+      }
+      const est = estimateLivePos(a.aid);
+      const stillMoving = est !== m.toPos;
+      return {
+        ...a,
+        position: Number.isFinite(est) ? est : a.position,
+        targetPosition: m.toPos,
+        moving: stillMoving,
+      };
+    }),
+  };
+}
+
+export async function getBridgeStatus({ force = false } = {}) {
+  const now = Date.now();
+  if (!force && statusCache && (now - statusCacheAt) < STATUS_CACHE_TTL_MS) {
+    return overlayLiveMotion(statusCache);
+  }
+  if (statusInFlight) {
+    const res = await statusInFlight;
+    return overlayLiveMotion(res);
+  }
+
+  statusInFlight = enqueueVeluxOp(async () => {
     const rec = loadPairingRecord();
-    const disc = await discoverVeluxGateway(1500);
-    if (rec && disc.gateway && disc.gateway.ip && disc.gateway.ip !== rec.ip) {
-      rec.ip = disc.gateway.ip;
-      rec.port = disc.gateway.port || rec.port;
-      savePairingRecord(rec);
-    }
+    let gwInfo = rec ? { ip: rec.ip, port: rec.port, id: rec.deviceId, model: 'VELUX Gateway' } : null;
     let accessories = [];
     let online = false;
     let error = null;
@@ -296,18 +330,41 @@ export async function getBridgeStatus() {
         online = true;
       } catch (err) {
         error = err?.message || String(err);
+        // En cas d'échec (IP changée ?), relance une découverte mDNS rapide
+        try {
+          const disc = await discoverVeluxGateway(1500);
+          if (disc.gateway && disc.gateway.ip && disc.gateway.ip !== rec.ip) {
+            rec.ip = disc.gateway.ip;
+            rec.port = disc.gateway.port || rec.port;
+            savePairingRecord(rec);
+            gwInfo = disc.gateway;
+          }
+        } catch { /* ignore */ }
       }
+    } else {
+      const disc = await discoverVeluxGateway(1500);
+      gwInfo = disc.gateway || null;
     }
 
-    return {
+    const res = {
       ok: true,
       paired: Boolean(rec),
       online,
-      gateway: disc.gateway || (rec ? { ip: rec.ip, port: rec.port, id: rec.deviceId, model: 'VELUX Gateway' } : null),
+      gateway: gwInfo,
       accessories,
       error,
     };
+    if (online) {
+      statusCache = res;
+      statusCacheAt = Date.now();
+    }
+    return res;
+  }).finally(() => {
+    statusInFlight = null;
   });
+
+  const fresh = await statusInFlight;
+  return overlayLiveMotion(fresh);
 }
 
 export async function pairVeluxGateway(pinRaw, overrides = {}) {
