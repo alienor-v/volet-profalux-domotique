@@ -809,29 +809,33 @@ export class HomeManager {
     let lastErr = null;
     for (const u of targets) {
       try {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 6000);
         const res = await fetch(u, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain; charset=utf-8' },
           body,
+          signal: ctrl.signal,
         });
+        clearTimeout(timer);
         if (res.ok) return { ok: true, via: 'cloud_4g' };
-        lastErr = new Error(`Relais 4G HTTP ${res.status}`);
+        let detail = '';
+        try { detail = (await res.text()).slice(0, 80); } catch { /* ignore */ }
+        lastErr = new Error(`Relais 4G refusé (HTTP ${res.status}${detail ? ': ' + detail : ''})`);
       } catch (err) {
-        lastErr = err;
+        lastErr = err?.name === 'AbortError'
+          ? new Error('Relais 4G : délai dépassé (6s)')
+          : new Error(`Relais 4G inaccessible (${err?.message || 'réseau'})`);
       }
     }
-    // Dernier recours : envoi simple no-cors (si le navigateur bloque la lecture CORS)
-    try {
-      await fetch(CLOUD_RELAY_URL, { method: 'POST', mode: 'no-cors', body });
-      return { ok: true, via: 'cloud_4g_nocors' };
-    } catch (err) {
-      throw lastErr || err;
-    }
+    throw lastErr || new Error('Relais 4G indisponible');
   }
 
   async controlDevice(id, action, value = null, { channel = 'shutter' } = {}) {
     const dev = this.devices.find((d) => d.id === id);
     if (!dev) return null;
+    let via = 'wifi';
+    const skipLocalFor4g = (this._prefer4gUntil || 0) > Date.now();
 
     // 1. Si c'est un volet roulant Profalux sur l'ESP32-C6 (Wi-Fi local + secours automatique Relais 4G HTTPS)
     const conn = this.primaryApi?.getConnection?.() || { simulationMode: true };
@@ -850,23 +854,26 @@ export class HomeManager {
           ? `/proxy?target=${encodeURIComponent(`${base}/api/control`)}`
           : `${base}/api/control`;
         let localOk = false;
-        try {
-          const ctrl = new AbortController();
-          const timer = setTimeout(() => ctrl.abort(), 2400);
-          const r = await fetch(url, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload),
-            signal: ctrl.signal,
-          });
-          clearTimeout(timer);
-          localOk = r.ok;
-        } catch {
-          localOk = false;
+        if (!skipLocalFor4g) {
+          try {
+            const ctrl = new AbortController();
+            const timer = setTimeout(() => ctrl.abort(), 2000);
+            const r = await fetch(url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload),
+              signal: ctrl.signal,
+            });
+            clearTimeout(timer);
+            localOk = r.ok;
+          } catch {
+            localOk = false;
+          }
         }
         if (!localOk) {
-          // Bascule automatique en mode Relais 4G (hors Wi-Fi de la maison !)
+          this._prefer4gUntil = Date.now() + 45000;
           await this._sendCloudRelay4G({ target: 'esp32', action, value: cleanVal });
+          via = '4g';
         }
       } else if (espIndex <= 0 && this.primaryApi) {
         await this.primaryApi.control(action, value);
@@ -875,34 +882,38 @@ export class HomeManager {
 
     // 2. Si c'est un volet OpenProfalux 868 MHz (Wi-Fi local + secours automatique Relais 4G via l'ESP32-C6)
     if (dev.protocol === 'openprofalux' && channel === 'shutter' && !this.openProfaluxConfig.simulationMode) {
-      const base = (dev.host || this.openProfaluxConfig.host || 'http://openprofalux.local').replace(/\/+$/, '');
+      const base = (dev.host || this.openProfaluxConfig.host || 'http://192.168.1.50').replace(/\/+$/, '');
       const cmd = action === 'open' ? 'up' : action === 'close' ? 'down' : action === 'stop' ? 'stop' : (Number(value) >= 50 ? 'up' : 'down');
       const isLocalServer = typeof window !== 'undefined' && (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost');
       const url = isLocalServer
         ? `/proxy?target=${encodeURIComponent(`${base}/api/shutter`)}`
         : `${base}/api/shutter`;
       let localOk = false;
-      try {
-        const ctrl = new AbortController();
-        const timer = setTimeout(() => ctrl.abort(), 5000);
-        const r = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ id: dev.openProfaluxId || dev.name, cmd }),
-          signal: ctrl.signal,
-        });
-        clearTimeout(timer);
-        localOk = r.ok;
-      } catch {
-        localOk = false;
+      if (!skipLocalFor4g) {
+        try {
+          const ctrl = new AbortController();
+          const timer = setTimeout(() => ctrl.abort(), 2500);
+          const r = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id: dev.openProfaluxId || dev.name, cmd }),
+            signal: ctrl.signal,
+          });
+          clearTimeout(timer);
+          localOk = r.ok;
+        } catch {
+          localOk = false;
+        }
       }
       if (!localOk) {
+        this._prefer4gUntil = Date.now() + 45000;
         await this._sendCloudRelay4G({
           target: 'openprofalux',
           id: dev.openProfaluxId || dev.name,
           cmd,
           host: base,
         });
+        via = '4g';
       }
     }
 
@@ -967,7 +978,7 @@ export class HomeManager {
     this._ensureAnimationLoop();
     this._saveDevices();
     this._emit();
-    return { ok: true, device: dev };
+    return { ok: true, via, device: dev };
   }
 
   async controlGroup(scope, action, value = null, { channel = 'shutter' } = {}) {
@@ -1060,7 +1071,10 @@ export class HomeManager {
     let lastJson = null;
     for (const u of urls) {
       try {
-        const res = await fetch(u, { ...options, cache: 'no-store' });
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 2000);
+        const res = await fetch(u, { ...options, cache: 'no-store', signal: ctrl.signal });
+        clearTimeout(timer);
         const json = await res.json();
         if (res.ok || (res.status !== 502 && res.status !== 503 && res.status !== 504)) {
           return json;

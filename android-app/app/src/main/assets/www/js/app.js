@@ -524,11 +524,12 @@ function renderMaisonTab() {
       const runDevAction = async (act, val = null, ch = 'shutter') => {
         vibrate(12);
         try {
-          await home.controlDevice(dev.id, act, val, { channel: ch });
+          const res = await home.controlDevice(dev.id, act, val, { channel: ch });
           const label = act === 'open' ? 'Ouverture' : act === 'close' ? 'Fermeture' : act === 'stop' ? 'Arrêt' : `Position ${val}%`;
-          showToast(`${label} → ${dev.name}`, 'success', 2000);
+          const viaTag = res?.via === '4g' ? ' (4G ✓)' : '';
+          showToast(`${label} → ${dev.name}${viaTag}`, 'success', 2400);
         } catch (err) {
-          showToast(err?.message || `Erreur commande ${dev.name}`, 'error', 4000);
+          showToast(err?.message || `Erreur commande ${dev.name}`, 'error', 5000);
         }
       };
 
