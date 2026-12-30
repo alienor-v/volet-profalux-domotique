@@ -3,6 +3,7 @@ package ch.profalux.volet
 import android.annotation.SuppressLint
 import android.os.Bundle
 import android.webkit.GeolocationPermissions
+import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
@@ -12,6 +13,10 @@ import android.webkit.WebViewClient
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.webkit.WebViewAssetLoader
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import kotlin.concurrent.thread
 
 class MainActivity : AppCompatActivity() {
 
@@ -54,6 +59,42 @@ class MainActivity : AppCompatActivity() {
         }
 
         setContentView(webView)
+        webView.addJavascriptInterface(object {
+            @JavascriptInterface
+            fun post4g(reqId: Int, urlStr: String, body: String) {
+                thread(start = true) {
+                    var ok = false
+                    var code = -1
+                    var errMsg = ""
+                    try {
+                        val conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
+                            requestMethod = "POST"
+                            connectTimeout = 5000
+                            readTimeout = 5000
+                            doOutput = true
+                            setRequestProperty("Content-Type", "text/plain; charset=utf-8")
+                            setRequestProperty("User-Agent", "VoletProfalux-Android/1.0")
+                        }
+                        conn.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+                        code = conn.responseCode
+                        ok = code in 200..299
+                        if (!ok) {
+                            errMsg = "HTTP $code"
+                        }
+                        conn.disconnect()
+                    } catch (e: Exception) {
+                        errMsg = e.message ?: e.javaClass.simpleName
+                    }
+                    val jsErr = JSONObject.quote(errMsg)
+                    webView.post {
+                        webView.evaluateJavascript(
+                            "window.__onAndroidRelayResult && window.__onAndroidRelayResult($reqId, $ok, $code, $jsErr);",
+                            null
+                        )
+                    }
+                }
+            }
+        }, "AndroidRelay")
         webView.loadUrl("https://appassets.androidplatform.net/assets/www/index.html")
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {

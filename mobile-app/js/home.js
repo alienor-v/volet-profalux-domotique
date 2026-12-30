@@ -801,6 +801,35 @@ export class HomeManager {
 
   async _sendCloudRelay4G(payloadObj) {
     const body = JSON.stringify({ key: CLOUD_RELAY_SECRET, ...payloadObj });
+
+    // Pont natif Android (HttpURLConnection sans en-tête Origin bloqué par ntfy.sh)
+    if (typeof window !== 'undefined' && window.AndroidRelay && typeof window.AndroidRelay.post4g === 'function') {
+      return await new Promise((resolve, reject) => {
+        if (!window.__androidRelayPending) window.__androidRelayPending = new Map();
+        const reqId = Math.floor(Math.random() * 1000000000);
+        const timer = setTimeout(() => {
+          window.__androidRelayPending.delete(reqId);
+          reject(new Error('Relais 4G : délai dépassé (7s)'));
+        }, 7000);
+        window.__onAndroidRelayResult = (id, ok, code, errMsg) => {
+          const entry = window.__androidRelayPending.get(id);
+          if (!entry) return;
+          window.__androidRelayPending.delete(id);
+          clearTimeout(entry.timer);
+          if (ok) entry.resolve({ ok: true, via: 'cloud_4g' });
+          else entry.reject(new Error(`Relais 4G refusé (${errMsg || 'HTTP ' + code})`));
+        };
+        window.__androidRelayPending.set(reqId, { resolve, reject, timer });
+        try {
+          window.AndroidRelay.post4g(reqId, CLOUD_RELAY_URL, body);
+        } catch (err) {
+          window.__androidRelayPending.delete(reqId);
+          clearTimeout(timer);
+          reject(new Error(`Relais 4G natif : ${err?.message || 'erreur'}`));
+        }
+      });
+    }
+
     const isLocalServer = typeof window !== 'undefined' && (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost');
     const targets = isLocalServer
       ? [`/proxy?target=${encodeURIComponent(CLOUD_RELAY_URL)}`, CLOUD_RELAY_URL]
