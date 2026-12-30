@@ -243,8 +243,8 @@ inline void voletLogf(const char* level, const char* fmt, ...) {
 }
 
 inline String getVoletLogsJson() {
-  // Copie rapide sous section critique pour éviter tout blocage FreeRTOS
-  VoletLogEntry snapshot[VOLET_LOG_CAPACITY];
+  // Buffer statique pour ne pas saturer la pile FreeRTOS de loopTask
+  static VoletLogEntry snapshot[VOLET_LOG_CAPACITY];
   size_t count = 0;
 
   portENTER_CRITICAL(&VoletLogInternal::g_mux);

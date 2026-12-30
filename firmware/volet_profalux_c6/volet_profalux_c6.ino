@@ -20,8 +20,8 @@
 #include "zigbee_profalux.h"
 #include "cc1101_profalux.h"
 #include "solar_scheduler.h"
-#include "web_api.h"
 #include "cloud_relay.h"
+#include "web_api.h"
 
 // ============================================================================
 // INSTANCES PRINCIPALES
@@ -295,7 +295,7 @@ void setup() {
   solarScheduler.begin(&voletCfg);
 
   // 5. Démarre le serveur Web REST + interface embarquée sur le port 80
-  webApi.begin(&voletCfg, &zigbeeBridge, &solarScheduler, &cc1101Bridge);
+  webApi.begin(&voletCfg, &zigbeeBridge, &solarScheduler, &cc1101Bridge, &cloudRelay);
 
   // 6. Démarre le relais Cloud 4G (contrôle à distance Salon Zigbee + 868 MHz CC1101)
   cloudRelay.begin(&zigbeeBridge, &cc1101Bridge);
@@ -305,6 +305,7 @@ void setup() {
 
 void loop() {
   webApi.handleClient();
+  cloudRelay.loop();
   zigbeeBridge.loop();
   handleWifiAndNtp();
   handleBootButton();

@@ -26,7 +26,7 @@ public:
     xTaskCreate(
       relayTaskEntry,
       "cloud_4g",
-      4096,
+      8192,
       this,
       1,
       &_taskHandle
@@ -34,10 +34,19 @@ public:
     voletLog("info", "Relais Cloud 4G démarré (Salon + OpenProfalux à distance).");
   }
 
+  void loop() {
+    String payload;
+    while (dequeuePayload(payload)) {
+      processCommandPayload(payload);
+    }
+  }
+
   bool isOnline() const { return _lastPollOk; }
+  int getLastHttpCode() const { return _lastHttpCode; }
   uint32_t getHandledCount() const { return _handledCount; }
 
 private:
+  static constexpr size_t QUEUE_CAP = 8;
   ZigbeeProfaluxBridge* _zb = nullptr;
   CC1101Profalux868* _cc1101 = nullptr;
   TaskHandle_t _taskHandle = nullptr;
@@ -45,7 +54,37 @@ private:
   String _cachedMdnsHost;
   String _cachedMdnsIp;
   volatile bool _lastPollOk = false;
+  volatile int _lastHttpCode = 0;
   volatile uint32_t _handledCount = 0;
+  portMUX_TYPE _qMux = portMUX_INITIALIZER_UNLOCKED;
+  String _queue[QUEUE_CAP];
+  size_t _qHead = 0;
+  size_t _qTail = 0;
+  size_t _qCount = 0;
+
+  void enqueuePayload(const String& p) {
+    portENTER_CRITICAL(&_qMux);
+    if (_qCount < QUEUE_CAP) {
+      _queue[_qTail] = p;
+      _qTail = (_qTail + 1) % QUEUE_CAP;
+      _qCount++;
+    }
+    portEXIT_CRITICAL(&_qMux);
+  }
+
+  bool dequeuePayload(String& out) {
+    bool ok = false;
+    portENTER_CRITICAL(&_qMux);
+    if (_qCount > 0) {
+      out = _queue[_qHead];
+      _queue[_qHead] = "";
+      _qHead = (_qHead + 1) % QUEUE_CAP;
+      _qCount--;
+      ok = true;
+    }
+    portEXIT_CRITICAL(&_qMux);
+    return ok;
+  }
 
   static void relayTaskEntry(void* param) {
     auto* self = static_cast<CloudRelay4G*>(param);
@@ -249,16 +288,18 @@ private:
     String body;
     {
       WiFiClient client;
-      client.setTimeout(3);
-
       HTTPClient http;
-      http.setTimeout(3500);
+      http.setConnectTimeout(3000);
+      http.setTimeout(4000);
+      http.useHTTP10(true);
       if (!http.begin(client, url)) {
         _lastPollOk = false;
+        _lastHttpCode = -10;
         return;
       }
 
       int code = http.GET();
+      _lastHttpCode = code;
       if (code == 200) {
         _lastPollOk = true;
         body = http.getString();
@@ -288,7 +329,7 @@ private:
             int msgTime = 0;
             bool stale = hasNtp && extractJsonInt(line, "time", msgTime) && (nowSec - (time_t)msgTime > 60);
             if (!stale && extractJsonStr(line, "message", msgBody)) {
-              processCommandPayload(msgBody);
+              enqueuePayload(msgBody);
             }
           }
         }

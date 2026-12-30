@@ -12,6 +12,7 @@
 #include "zigbee_profalux.h"
 #include "cc1101_profalux.h"
 #include "solar_scheduler.h"
+#include "cloud_relay.h"
 
 // ============================================================================
 // MICRO-INTERFACE WEB EMBARQUÉE EN FLASH (PROGMEM) — FONCTIONNE HORS LIGNE
@@ -234,11 +235,12 @@ setInterval(refresh,2000);
 // ============================================================================
 class VoletWebApi {
 public:
-  void begin(VoletConfig* cfg, ZigbeeProfaluxBridge* zb, SolarScheduler* sched, CC1101Profalux868* cc1101 = nullptr) {
+  void begin(VoletConfig* cfg, ZigbeeProfaluxBridge* zb, SolarScheduler* sched, CC1101Profalux868* cc1101 = nullptr, CloudRelay4G* cloud = nullptr) {
     _cfg    = cfg;
     _zb     = zb;
     _sched  = sched;
     _cc1101 = cc1101;
+    _cloud  = cloud;
 
     startMdns();
 
@@ -320,6 +322,7 @@ private:
   ZigbeeProfaluxBridge* _zb = nullptr;
   SolarScheduler* _sched = nullptr;
   CC1101Profalux868* _cc1101 = nullptr;
+  CloudRelay4G* _cloud = nullptr;
 
   void startMdns() {
     if (!_cfg) return;
@@ -438,6 +441,9 @@ private:
     json += "\"vacationMode\":";      json += vacMode ? "true" : "false";           json += ",";
     json += "\"nextSchedule\":";      json += nextSchJson;                          json += ",";
     json += "\"cc1101Detected\":";    json += (_cc1101 && _cc1101->isDetected()) ? "true" : "false"; json += ",";
+    json += "\"cloudOnline\":";       json += (_cloud && _cloud->isOnline()) ? "true" : "false"; json += ",";
+    json += "\"cloudLastHttp\":";     json += String(_cloud ? _cloud->getLastHttpCode() : 0); json += ",";
+    json += "\"cloudHandled\":";      json += String(_cloud ? _cloud->getHandledCount() : 0); json += ",";
     json += "\"uptimeSec\":";         json += String(millis() / 1000UL);
     json += "}";
 
