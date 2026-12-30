@@ -286,17 +286,23 @@ function overlayLiveMotion(result) {
       const m = motionState.get(a.aid);
       if (!m) return a;
       const elapsed = now - m.startedAt;
-      if (elapsed > 26000) {
-        motionState.delete(a.aid);
+      const est = estimateLivePos(a.aid);
+      if (elapsed > 26000 || est === m.toPos) {
+        // Une fois la course finie, on cale la position finale jusqu'au prochain refresh passerelle
+        a.position = m.toPos;
+        a.targetPosition = m.toPos;
+        a.moving = false;
+        if (elapsed > 30000) {
+          motionState.delete(a.aid);
+          statusCacheAt = 0;
+        }
         return a;
       }
-      const est = estimateLivePos(a.aid);
-      const stillMoving = est !== m.toPos;
       return {
         ...a,
         position: Number.isFinite(est) ? est : a.position,
         targetPosition: m.toPos,
-        moving: stillMoving,
+        moving: true,
       };
     }),
   };
@@ -487,6 +493,7 @@ export async function controlVeluxAccessory({ aid, targetPosIid, holdIid, action
           : Math.max(0, Math.min(100, Math.round(Number(position ?? 0))));
 
     recordMotion(aId, pct);
+    statusCacheAt = 0;
     await client.setCharacteristics({ [`${aId}.${Number(targetPosIid)}`]: pct });
     return { ok: true, aid: aId, targetPosIid: Number(targetPosIid), position: pct };
   });
@@ -517,6 +524,7 @@ export async function controlVeluxBatch(items = []) {
       recordMotion(aId, pct);
     }
     if (Object.keys(chars).length > 0) {
+      statusCacheAt = 0;
       await client.setCharacteristics(chars);
     }
     return { ok: true, count: Object.keys(chars).length };
