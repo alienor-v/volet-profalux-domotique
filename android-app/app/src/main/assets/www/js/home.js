@@ -217,7 +217,7 @@ export const DEFAULT_VELUX_CONFIG = {
 };
 
 export const DEFAULT_OPENPROFALUX_CONFIG = {
-  simulationMode: true,
+  simulationMode: false,
   host: 'http://192.168.1.50',
 };
 
@@ -876,7 +876,7 @@ export class HomeManager {
       let localOk = false;
       try {
         const ctrl = new AbortController();
-        const timer = setTimeout(() => ctrl.abort(), 2400);
+        const timer = setTimeout(() => ctrl.abort(), 5000);
         const r = await fetch(url, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
