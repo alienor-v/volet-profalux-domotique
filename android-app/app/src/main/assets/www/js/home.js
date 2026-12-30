@@ -43,6 +43,8 @@ export const DEFAULT_HOME_DEVICES = [
     protocol: 'velux_active',
     brand: 'VELUX ACTIVE',
     hasWindow: true,
+    travelTimeSec: 22,
+    windowTravelTimeSec: 18,
     position: 0,
     targetPosition: 0,
     windowPosition: 0,
@@ -62,6 +64,7 @@ export const DEFAULT_HOME_DEVICES = [
     brand: 'OpenProfalux 868',
     openProfaluxId: 'Cuisine',
     hasWindow: false,
+    travelTimeSec: 26,
     position: 100,
     targetPosition: 100,
     windowPosition: 0,
@@ -77,6 +80,7 @@ export const DEFAULT_HOME_DEVICES = [
     protocol: 'esp32',
     brand: 'Profalux Zigbee Z300',
     hasWindow: false,
+    travelTimeSec: 28,
     position: 85,
     targetPosition: 85,
     windowPosition: 0,
@@ -160,6 +164,8 @@ export const DEFAULT_HOME_DEVICES = [
     protocol: 'velux_active',
     brand: 'VELUX ACTIVE',
     hasWindow: true,
+    travelTimeSec: 22,
+    windowTravelTimeSec: 18,
     position: 0,
     targetPosition: 0,
     windowPosition: 0,
@@ -178,6 +184,7 @@ export const DEFAULT_HOME_DEVICES = [
     brand: 'OpenProfalux 868',
     openProfaluxId: 'AncienBureau',
     hasWindow: false,
+    travelTimeSec: 24,
     position: 100,
     targetPosition: 100,
     windowPosition: 0,
@@ -194,6 +201,7 @@ export const DEFAULT_HOME_DEVICES = [
     brand: 'OpenProfalux 868',
     openProfaluxId: 'PieceDuFond',
     hasWindow: false,
+    travelTimeSec: 24,
     position: 100,
     targetPosition: 100,
     windowPosition: 0,
@@ -1154,26 +1162,60 @@ export class HomeManager {
     return { mappedShutters: usedShutters.size, mappedWindows: usedWins.size };
   }
 
+  _getTravelTimeSec(dev, isWindow = false) {
+    if (isWindow) return Number(dev.windowTravelTimeSec) > 0 ? Number(dev.windowTravelTimeSec) : 18;
+    if (Number(dev.travelTimeSec) > 0) return Number(dev.travelTimeSec);
+    if (dev.id === 'shutter_3' || dev.protocol === 'esp32') return 28;
+    if (dev.id === 'shutter_2' || dev.openProfaluxId === 'Cuisine') return 26;
+    if (dev.protocol === 'openprofalux') return 24;
+    return 22;
+  }
+
   _ensureAnimationLoop() {
     if (this._animTimer) return;
+    this._lastAnimMs = Date.now();
     this._animTimer = setInterval(() => {
+      const now = Date.now();
+      const dtSec = Math.max(0.05, Math.min(1.0, (now - (this._lastAnimMs || now)) / 1000));
+      this._lastAnimMs = now;
       let anyMoving = false;
       for (const dev of this.devices) {
-        // Ne pas écraser shutter_1 qui est animé par VoletApi
-        if (dev.id === 'shutter_1') continue;
-
         let devMoving = false;
         if (dev.position !== dev.targetPosition) {
-          const diff = dev.targetPosition - dev.position;
-          const step = Math.sign(diff) * Math.min(Math.abs(diff), 6);
-          dev.position += step;
-          if (dev.position !== dev.targetPosition) devMoving = true;
+          if (typeof dev._posFloat !== 'number' || Math.abs(dev._posFloat - dev.position) > 1.5) {
+            dev._posFloat = dev.position;
+          }
+          const speed = 100 / this._getTravelTimeSec(dev, false);
+          const diff = dev.targetPosition - dev._posFloat;
+          const step = Math.sign(diff) * Math.min(Math.abs(diff), speed * dtSec);
+          dev._posFloat += step;
+          dev.position = Math.round(dev._posFloat);
+          if (Math.abs(dev.targetPosition - dev._posFloat) < 0.2) {
+            dev._posFloat = dev.targetPosition;
+            dev.position = dev.targetPosition;
+          } else {
+            devMoving = true;
+          }
+        } else {
+          dev._posFloat = dev.position;
         }
         if (dev.hasWindow && dev.windowPosition !== dev.targetWindowPosition) {
-          const diff = dev.targetWindowPosition - dev.windowPosition;
-          const step = Math.sign(diff) * Math.min(Math.abs(diff), 6);
-          dev.windowPosition += step;
-          if (dev.windowPosition !== dev.targetWindowPosition) devMoving = true;
+          if (typeof dev._winPosFloat !== 'number' || Math.abs(dev._winPosFloat - dev.windowPosition) > 1.5) {
+            dev._winPosFloat = dev.windowPosition;
+          }
+          const speed = 100 / this._getTravelTimeSec(dev, true);
+          const diff = dev.targetWindowPosition - dev._winPosFloat;
+          const step = Math.sign(diff) * Math.min(Math.abs(diff), speed * dtSec);
+          dev._winPosFloat += step;
+          dev.windowPosition = Math.round(dev._winPosFloat);
+          if (Math.abs(dev.targetWindowPosition - dev._winPosFloat) < 0.2) {
+            dev._winPosFloat = dev.targetWindowPosition;
+            dev.windowPosition = dev.targetWindowPosition;
+          } else {
+            devMoving = true;
+          }
+        } else if (dev.hasWindow) {
+          dev._winPosFloat = dev.windowPosition;
         }
         dev.moving = devMoving;
         if (devMoving) anyMoving = true;
@@ -1185,7 +1227,7 @@ export class HomeManager {
         this._saveDevices();
       }
       this._emit();
-    }, 180);
+    }, 200);
   }
 
   // ==========================================================================
