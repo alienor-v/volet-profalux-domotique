@@ -208,41 +208,6 @@
             <div id="climate-heaters-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-bottom:14px;"></div>
             <div id="climate-water-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;"></div>
 
-            <!-- Planning Chauffage -->
-            <div class="heater-schedule-block" id="heater-schedule-block">
-              <div class="heater-schedule-head">
-                <div>
-                  <h3 class="card-title" style="font-size:0.98rem;">Planning Chauffage</h3>
-                  <p class="card-sub" style="margin:2px 0 0;">Créneaux horaires automatiques pour vos radiateurs Fil Pilote.</p>
-                </div>
-              </div>
-              <form class="heater-schedule-form" id="heater-schedule-form">
-                <select id="hs-days" class="input input-sm" aria-label="Jours">
-                  <option value="everyday">Tous les jours</option>
-                  <option value="weekdays">Semaine (Lu-Ve)</option>
-                  <option value="weekend">Week-end (Sa-Di)</option>
-                  <option value="1">Lundi</option>
-                  <option value="2">Mardi</option>
-                  <option value="3">Mercredi</option>
-                  <option value="4">Jeudi</option>
-                  <option value="5">Vendredi</option>
-                  <option value="6">Samedi</option>
-                  <option value="0">Dimanche</option>
-                </select>
-                <input type="time" id="hs-time" class="input input-sm" value="07:00" required aria-label="Heure">
-                <select id="hs-heater" class="input input-sm" aria-label="Radiateur"></select>
-                <select id="hs-mode" class="input input-sm" aria-label="Mode">
-                  <option value="comfort">Confort</option>
-                  <option value="comfort_1">C -1°</option>
-                  <option value="comfort_2">C -2°</option>
-                  <option value="eco">Éco</option>
-                  <option value="frost">Hors-gel</option>
-                  <option value="off">Arrêt</option>
-                </select>
-                <button type="submit" class="btn btn-primary btn-sm">＋ Ajouter</button>
-              </form>
-              <div class="heater-schedules-list" id="heater-schedules-list"></div>
-            </div>
           </div>
         </section>
 
@@ -524,6 +489,42 @@
             <button class="btn btn-primary" id="btn-add-schedule-empty" type="button">Créer une règle</button>
           </div>
 
+          <!-- Planning Chauffage & Sèche-serviette (NodOn Fil Pilote) -->
+          <div class="card glass" id="heater-schedule-block" style="margin-top:16px;">
+            <div class="heater-schedule-head">
+              <div>
+                <h3 class="card-title">Horaires Chauffage &amp; Sèche-serviette</h3>
+                <p class="card-sub">Programmation hebdomadaire pour vos 3 radiateurs et votre sèche-serviette.</p>
+              </div>
+            </div>
+            <form class="heater-schedule-form" id="heater-schedule-form" style="margin-top:12px;">
+              <select id="hs-days" class="input input-sm" aria-label="Jours">
+                <option value="everyday">Tous les jours</option>
+                <option value="weekdays">Semaine (Lu-Ve)</option>
+                <option value="weekend">Week-end (Sa-Di)</option>
+                <option value="1">Lundi</option>
+                <option value="2">Mardi</option>
+                <option value="3">Mercredi</option>
+                <option value="4">Jeudi</option>
+                <option value="5">Vendredi</option>
+                <option value="6">Samedi</option>
+                <option value="0">Dimanche</option>
+              </select>
+              <input type="time" id="hs-time" class="input input-sm" value="07:00" required aria-label="Heure">
+              <select id="hs-heater" class="input input-sm" aria-label="Radiateur ou sèche-serviette"></select>
+              <select id="hs-mode" class="input input-sm" aria-label="Mode">
+                <option value="comfort">Confort</option>
+                <option value="comfort_1">C -1°</option>
+                <option value="comfort_2">C -2°</option>
+                <option value="eco">Éco</option>
+                <option value="frost">Hors-gel</option>
+                <option value="off">Arrêt</option>
+              </select>
+              <button type="submit" class="btn btn-primary btn-sm">＋ Ajouter</button>
+            </form>
+            <div class="heater-schedules-list" id="heater-schedules-list"></div>
+          </div>
+
           <!-- Prévisions solaires 7 jours -->
           <div class="card glass forecast-card">
             <div class="card-header-row">
@@ -531,7 +532,7 @@
                 <h3 class="card-title">Éphémérides solaires — 7 jours</h3>
                 <p class="card-sub">Heures exactes calculées pour vos règles automatiques</p>
               </div>
-              <span class="mini-badge" id="forecast-city-badge">Lausanne</span>
+              <span class="mini-badge" id="forecast-city-badge">Cruseilles</span>
             </div>
             <div class="forecast-grid" id="solar-forecast-grid"></div>
           </div>

@@ -1343,6 +1343,7 @@ function renderSchedulesTab() {
   if (vacDateInput) {
     vacDateInput.value = home.getVacationConfig().returnDate || '';
   }
+  renderHeaterSchedules();
 
   // Bandeau prochaine exécution
   const nextEvt = getNextScheduledEvent(state.schedules, state.vacationMode, new Date(), lat, lon);
@@ -2317,7 +2318,17 @@ function bindEvents() {
     }
   });
 
-  // Toggle créneau Planning Chauffage & Ajout
+  // Toggle / Suppression créneau Planning Chauffage & Ajout (onglet Horaires)
+  $('heater-schedules-list')?.addEventListener('click', async (e) => {
+    const delBtn = e.target.closest('[data-hs-del]');
+    if (!delBtn) return;
+    const id = delBtn.dataset.hsDel;
+    const next = home.getHeaterSchedules().filter((item) => item.id !== id);
+    await home.saveHeaterSchedules(next);
+    renderHeaterSchedules();
+    showToast('Créneau chauffage supprimé', 'info', 2200);
+  });
+
   $('heater-schedules-list')?.addEventListener('change', async (e) => {
     const toggle = e.target.closest('[data-hs-toggle]');
     if (!toggle) return;
