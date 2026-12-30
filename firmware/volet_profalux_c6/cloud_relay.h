@@ -276,75 +276,124 @@ private:
     }
   }
 
-  void pollOnce() {
+  void handleStreamLine(const String& rawLine) {
+    String line = rawLine;
+    line.trim();
+    if (line.length() < 3 || line[0] != '{') return;
+
+    String ev;
+    if (!extractJsonStr(line, "event", ev)) return;
+    if (ev == "open" || ev == "keepalive") {
+      _lastPollOk = true;
+      return;
+    }
+    if (ev != "message") return;
+
+    String msgId, msgBody;
+    extractJsonStr(line, "id", msgId);
+    if (msgId.length() > 0 && msgId != _lastMsgId) {
+      _lastMsgId = msgId;
+      time_t nowSec = time(nullptr);
+      bool hasNtp = (nowSec > 1700000000L);
+      int msgTime = 0;
+      bool stale = hasNtp && extractJsonInt(line, "time", msgTime) && (nowSec - (time_t)msgTime > 90);
+      if (!stale && extractJsonStr(line, "message", msgBody)) {
+        enqueuePayload(msgBody);
+      }
+    }
+  }
+
+  void streamSession() {
     if (WiFi.status() != WL_CONNECTED) {
       _lastPollOk = false;
+      vTaskDelay(pdMS_TO_TICKS(3000));
       return;
     }
 
-    String url = String("http://ntfy.sh/") + CLOUD_RELAY_TOPIC + "/json?poll=1&since=" +
-                 (_lastMsgId.length() > 0 ? _lastMsgId : String("15s"));
-
-    String body;
-    {
-      WiFiClient client;
-      HTTPClient http;
-      http.setConnectTimeout(3000);
-      http.setTimeout(4000);
-      http.useHTTP10(true);
-      if (!http.begin(client, url)) {
-        _lastPollOk = false;
-        _lastHttpCode = -10;
-        return;
-      }
-
-      int code = http.GET();
-      _lastHttpCode = code;
-      if (code == 200) {
-        _lastPollOk = true;
-        body = http.getString();
-      } else {
-        _lastPollOk = false;
-      }
-      http.end();
+    WiFiClient client;
+    if (!client.connect("ntfy.sh", 80, 5000)) {
+      _lastPollOk = false;
+      _lastHttpCode = -1;
+      vTaskDelay(pdMS_TO_TICKS(5000));
+      return;
     }
 
-    if (body.length() == 0) return;
+    String path = String("/") + CLOUD_RELAY_TOPIC + "/json?since=" +
+                  (_lastMsgId.length() > 0 ? _lastMsgId : String("15s"));
+    client.print(String("GET ") + path + " HTTP/1.0\r\n"
+                 "Host: ntfy.sh\r\n"
+                 "User-Agent: VoletProfalux-ESP32C6/1.0\r\n"
+                 "Connection: close\r\n\r\n");
 
-    time_t nowSec = time(nullptr);
-    bool hasNtp = (nowSec > 1700000000L);
+    unsigned long hdrStart = millis();
+    while (client.connected() && !client.available() && (millis() - hdrStart) < 5000UL) {
+      vTaskDelay(pdMS_TO_TICKS(20));
+    }
+    if (!client.available()) {
+      client.stop();
+      _lastPollOk = false;
+      _lastHttpCode = -2;
+      vTaskDelay(pdMS_TO_TICKS(5000));
+      return;
+    }
 
-    int pos = 0;
-    while (pos < (int)body.length()) {
-      int nl = body.indexOf('\n', pos);
-      String line = (nl < 0) ? body.substring(pos) : body.substring(pos, nl);
-      line.trim();
-      if (line.length() > 2) {
-        String ev, msgId, msgBody;
-        extractJsonStr(line, "event", ev);
-        if (ev == "message") {
-          extractJsonStr(line, "id", msgId);
-          if (msgId.length() > 0 && msgId != _lastMsgId) {
-            _lastMsgId = msgId;
-            int msgTime = 0;
-            bool stale = hasNtp && extractJsonInt(line, "time", msgTime) && (nowSec - (time_t)msgTime > 60);
-            if (!stale && extractJsonStr(line, "message", msgBody)) {
-              enqueuePayload(msgBody);
-            }
+    String statusLine = client.readStringUntil('\n');
+    int sp1 = statusLine.indexOf(' ');
+    int httpCode = (sp1 > 0) ? statusLine.substring(sp1 + 1).toInt() : -3;
+    _lastHttpCode = httpCode;
+
+    while (client.connected() && (millis() - hdrStart) < 5000UL) {
+      if (!client.available()) {
+        vTaskDelay(pdMS_TO_TICKS(10));
+        continue;
+      }
+      String h = client.readStringUntil('\n');
+      h.trim();
+      if (h.length() == 0) break;
+    }
+
+    if (httpCode != 200) {
+      client.stop();
+      _lastPollOk = false;
+      vTaskDelay(pdMS_TO_TICKS(httpCode == 429 ? 35000 : 8000));
+      return;
+    }
+
+    _lastPollOk = true;
+    unsigned long lastRxMs = millis();
+    String lineBuf;
+    lineBuf.reserve(384);
+
+    // Flux persistant : 1 seule connexion TCP, latence < 0.2s et zéro HTTP 429
+    while (WiFi.status() == WL_CONNECTED && client.connected()) {
+      while (client.available()) {
+        char c = (char)client.read();
+        lastRxMs = millis();
+        if (c == '\n') {
+          if (lineBuf.length() > 0) {
+            handleStreamLine(lineBuf);
+            lineBuf = "";
           }
+        } else if (c != '\r' && lineBuf.length() < 1024) {
+          lineBuf += c;
         }
       }
-      if (nl < 0) break;
-      pos = nl + 1;
+      if ((millis() - lastRxMs) > 120000UL) {
+        break;
+      }
+      vTaskDelay(pdMS_TO_TICKS(30));
     }
+
+    client.stop();
+    _lastPollOk = false;
+    vTaskDelay(pdMS_TO_TICKS(4000));
   }
 
   void runLoop() {
     // Attendre que le Wi-Fi et Zigbee soient prêts au démarrage
     vTaskDelay(pdMS_TO_TICKS(5000));
     while (true) {
-      pollOnce();
-      vTaskDelay(pdMS_TO_TICKS(3000));
+      streamSession();
     }
   }
 };
