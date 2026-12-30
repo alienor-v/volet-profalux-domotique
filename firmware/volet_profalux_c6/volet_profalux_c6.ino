@@ -248,12 +248,19 @@ static void handleScheduledActions() {
               ruleName.c_str(), act.c_str(), pos);
     if (act == "open") {
       zigbeeBridge.open();
+      delay(350);
       cc1101Bridge.sendAllEnrolled("up");
+      delay(250);
+      zigbeeBridge.open(); // Sécurité anti-perte radio Zigbee/Wi-Fi coex
     } else if (act == "close") {
       zigbeeBridge.close();
+      delay(350);
       cc1101Bridge.sendAllEnrolled("down");
+      delay(250);
+      zigbeeBridge.close(); // Sécurité anti-perte radio Zigbee/Wi-Fi coex
     } else if (act == "position") {
       zigbeeBridge.setPosition(pos);
+      delay(350);
       if (pos >= 75) cc1101Bridge.sendAllEnrolled("up");
       else if (pos <= 25) cc1101Bridge.sendAllEnrolled("down");
     } else {

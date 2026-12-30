@@ -15,6 +15,7 @@ import {
   pairVeluxGateway,
   unpairVeluxGateway,
 } from './velux-homekit.mjs';
+import { startVeluxScheduler } from './velux-scheduler.mjs';
 
 const PORT = Number(process.env.PORT || 8765);
 const HOST = process.env.HOST || '0.0.0.0';
@@ -482,6 +483,10 @@ server.listen(PORT, HOST, () => {
   log('BOOT', `Serveur VELUX Pi actif sur http://${HOST}:${PORT}`);
   log('BOOT', `Watchdog ESP32-C6 : ${ESP32_STATUS_URL} (alerte après 15 min)`);
   connectNtfyStream(NTFY_STREAM_URL);
+  startVeluxScheduler({
+    esp32Base: ESP32_STATUS_URL.replace(/\/api\/status.*$/, ''),
+    log: (msg) => log('VELUX-SCHED', msg),
+  });
   setTimeout(runWatchdogTick, 10000);
   setInterval(runWatchdogTick, WATCHDOG_INTERVAL_MS);
 });
