@@ -194,6 +194,46 @@ private:
         }
         _handledCount++;
       }
+    } else if (target == "heater") {
+      if (!_zb) return;
+      String addrStr, modeStr;
+      int ep = 1;
+      extractJsonStr(payload, "addr", addrStr);
+      extractJsonStr(payload, "mode", modeStr);
+      extractJsonInt(payload, "endpoint", ep);
+      int mode = -1;
+      if (modeStr == "off") mode = 0;
+      else if (modeStr == "comfort") mode = 1;
+      else if (modeStr == "eco") mode = 2;
+      else if (modeStr == "frost") mode = 3;
+      else if (modeStr == "comfort_1") mode = 4;
+      else if (modeStr == "comfort_2") mode = 5;
+      if (addrStr.length() > 0 && mode >= 0) {
+        uint16_t addr = (uint16_t)strtoul(addrStr.c_str(), nullptr, 0);
+        voletLogf("info", "Commande 4G -> Chauffage NodOn (%s : %s)", addrStr.c_str(), modeStr.c_str());
+        _zb->setPilotWireMode(addr, (uint8_t)constrain(ep, 1, 240), (uint8_t)mode);
+        _handledCount++;
+      }
+    } else if (target == "shelly") {
+      String host, onStr;
+      extractJsonStr(payload, "host", host);
+      extractJsonStr(payload, "on", onStr);
+      if (host.length() > 0) {
+        while (host.endsWith("/")) host.remove(host.length() - 1);
+        if (!host.startsWith("http://") && !host.startsWith("https://")) host = String("http://") + host;
+        String resolved = resolveLocalBaseUrl(host);
+        String url = resolved + "/rpc/Switch.Set?id=0&on=" + ((onStr == "true" || onStr == "1" || action == "on") ? "true" : "false");
+        WiFiClient client;
+        HTTPClient http;
+        http.setTimeout(3000);
+        if (http.begin(client, url)) {
+          int code = http.GET();
+          http.end();
+          voletLogf(code >= 200 && code < 300 ? "info" : "warn",
+                    "Relais 4G -> Shelly (%s) HTTP %d", resolved.c_str(), code);
+        }
+        _handledCount++;
+      }
     }
   }
 

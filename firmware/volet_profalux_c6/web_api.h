@@ -3,6 +3,7 @@
 #include <Arduino.h>
 #include <WiFi.h>
 #include <WebServer.h>
+#include <HTTPClient.h>
 #include <ESPmDNS.h>
 #include <time.h>
 #include <stdlib.h>
@@ -289,6 +290,12 @@ public:
     _server.on("/api/cc1101/diag", HTTP_OPTIONS, [this]() { handleCorsPreflight(); });
     _server.on("/api/cc1101/freq", HTTP_POST, [this]() { handlePostCC1101Freq(); });
     _server.on("/api/cc1101/freq", HTTP_OPTIONS, [this]() { handleCorsPreflight(); });
+
+    // Endpoints Chauffage Fil Pilote Zigbee (NodOn SIN-4-FP-21) & Chauffe-eau Shelly
+    _server.on("/api/heater", HTTP_POST, [this]() { handlePostHeater(); });
+    _server.on("/api/heater", HTTP_OPTIONS, [this]() { handleCorsPreflight(); });
+    _server.on("/api/shelly", HTTP_POST, [this]() { handlePostShelly(); });
+    _server.on("/api/shelly", HTTP_OPTIONS, [this]() { handleCorsPreflight(); });
 
     // Route globale : gère tout OPTIONS CORS inconnu et renvoie 404 JSON sinon
     _server.onNotFound([this]() {
@@ -826,6 +833,70 @@ private:
       return;
     }
     sendJson(200, String("{\"ok\":true,\"freqKhz\":") + String(khz) + "}");
+  }
+
+  static int parsePilotWireMode(const String& m) {
+    String s = m;
+    s.toLowerCase();
+    if (s == "off" || s == "arret" || s == "0") return 0;
+    if (s == "comfort" || s == "confort" || s == "1") return 1;
+    if (s == "eco" || s == "2") return 2;
+    if (s == "frost" || s == "frost_protection" || s == "hors_gel" || s == "3") return 3;
+    if (s == "comfort_1" || s == "comfort_-1" || s == "4") return 4;
+    if (s == "comfort_2" || s == "comfort_-2" || s == "5") return 5;
+    return -1;
+  }
+
+  void handlePostHeater() {
+    if (!_zb) {
+      sendJson(503, "{\"ok\":false,\"error\":\"Pont Zigbee indisponible\"}");
+      return;
+    }
+    String body = _server.arg("plain");
+    String addrStr, modeStr;
+    int ep = 1;
+    VoletJson::getString(body, "addr", addrStr);
+    VoletJson::getString(body, "mode", modeStr);
+    VoletJson::getInt(body, "endpoint", ep);
+    int mode = parsePilotWireMode(modeStr);
+    if (addrStr.length() == 0 || mode < 0) {
+      sendJson(400, "{\"ok\":false,\"error\":\"Paramètres addr (ex: 0x1234) et mode requis\"}");
+      return;
+    }
+    uint16_t addr = (uint16_t)strtoul(addrStr.c_str(), nullptr, 0);
+    bool ok = _zb->setPilotWireMode(addr, (uint8_t)constrain(ep, 1, 240), (uint8_t)mode);
+    if (!ok) {
+      sendJson(503, "{\"ok\":false,\"error\":\"Échec envoi Zigbee NodOn\"}");
+      return;
+    }
+    sendJson(200, String("{\"ok\":true,\"addr\":\"") + jsonEscape(addrStr) + "\",\"mode\":\"" + jsonEscape(modeStr) + "\"}");
+  }
+
+  void handlePostShelly() {
+    String body = _server.arg("plain");
+    String host;
+    bool turnOn = false;
+    VoletJson::getString(body, "host", host);
+    VoletJson::getBool(body, "on", turnOn);
+    if (host.length() == 0) {
+      sendJson(400, "{\"ok\":false,\"error\":\"Paramètre host requis (ex: http://192.168.1.51)\"}");
+      return;
+    }
+    while (host.endsWith("/")) host.remove(host.length() - 1);
+    if (!host.startsWith("http://") && !host.startsWith("https://")) host = String("http://") + host;
+    String url = host + "/rpc/Switch.Set?id=0&on=" + (turnOn ? "true" : "false");
+
+    WiFiClient client;
+    HTTPClient http;
+    http.setTimeout(3000);
+    int code = -1;
+    if (http.begin(client, url)) {
+      code = http.GET();
+      http.end();
+    }
+    bool ok = (code >= 200 && code < 300);
+    voletLogf(ok ? "info" : "warn", "Relais Shelly (%s -> %s) HTTP %d", host.c_str(), turnOn ? "ON" : "OFF", code);
+    sendJson(ok ? 200 : 502, String("{\"ok\":") + (ok ? "true" : "false") + ",\"http\":" + String(code) + "}");
   }
 
   // --------------------------------------------------------------------------

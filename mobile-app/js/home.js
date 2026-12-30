@@ -9,8 +9,31 @@ const HOME_MIGRATED_KEY = 'volet_profalux_home_v1_migrated';
 const HOME_META_KEY = 'volet_profalux_home_meta_v2';
 const VELUX_CFG_KEY = 'volet_profalux_velux_cfg_v1';
 const OPENPROFALUX_CFG_KEY = 'volet_profalux_openprofalux_cfg_v1';
+const CLIMATE_STORAGE_KEY = 'volet_profalux_climate_v1';
 const CLOUD_RELAY_URL = 'https://ntfy.sh/YOUR_CLOUD_RELAY_TOPIC';
 const CLOUD_RELAY_SECRET = 'YOUR_CLOUD_RELAY_SECRET';
+
+export const PILOT_WIRE_MODES = [
+  { id: 'comfort',   label: 'Confort' },
+  { id: 'comfort_1', label: 'C -1°' },
+  { id: 'comfort_2', label: 'C -2°' },
+  { id: 'eco',       label: 'Éco' },
+  { id: 'frost',     label: 'Hors-gel' },
+  { id: 'off',       label: 'Arrêt' },
+];
+
+export const DEFAULT_CLIMATE_DEVICES = {
+  heaters: [
+    { id: 'heat_sauter',   name: 'Radiateur Sauter',   room: 'Pièce principale', addr: '', endpoint: 1, mode: 'eco' },
+    { id: 'heat_bestherm', name: 'Radiateur Bestherm', room: 'Étage / Bureau',   addr: '', endpoint: 1, mode: 'eco' },
+    { id: 'heat_delonghi', name: 'Radiateur DeLonghi', room: 'Chambre',          addr: '', endpoint: 1, mode: 'eco' },
+    { id: 'heat_towel',    name: 'Sèche-serviette',    room: 'Salle de bain',    addr: '', endpoint: 1, mode: 'off' },
+  ],
+  waterHeaters: [
+    { id: 'wh_haut', name: 'Chauffe-eau Haut', room: 'Étage', host: 'http://192.168.1.51', on: true },
+    { id: 'wh_bas',  name: 'Chauffe-eau Bas',  room: 'RDC',   host: 'http://192.168.1.52', on: true },
+  ],
+};
 
 export const DEFAULT_HOME_DEVICES = [
   {
@@ -1163,5 +1186,119 @@ export class HomeManager {
       }
       this._emit();
     }, 180);
+  }
+
+  // ==========================================================================
+  // CHAUFFAGES FIL PILOTE (NodOn SIN-4-FP-21 Zigbee) & CHAUFFE-EAU (Shelly)
+  // ==========================================================================
+  getClimateState() {
+    if (!this._climate) {
+      try {
+        const raw = localStorage.getItem(CLIMATE_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed?.heaters) && Array.isArray(parsed?.waterHeaters)) {
+            this._climate = parsed;
+          }
+        }
+      } catch { /* ignore */ }
+      if (!this._climate) {
+        this._climate = JSON.parse(JSON.stringify(DEFAULT_CLIMATE_DEVICES));
+      }
+    }
+    return this._climate;
+  }
+
+  _saveClimate() {
+    if (!this._climate) return;
+    try {
+      localStorage.setItem(CLIMATE_STORAGE_KEY, JSON.stringify(this._climate));
+    } catch { /* ignore */ }
+    this._emit();
+  }
+
+  updateHeaterConfig(id, patch) {
+    const st = this.getClimateState();
+    const h = st.heaters.find((x) => x.id === id);
+    if (!h) return null;
+    if (typeof patch.name === 'string' && patch.name.trim()) h.name = patch.name.trim();
+    if (typeof patch.room === 'string' && patch.room.trim()) h.room = patch.room.trim();
+    if (typeof patch.addr === 'string') h.addr = patch.addr.trim();
+    if (patch.endpoint != null) h.endpoint = Math.max(1, Math.min(240, Number(patch.endpoint) || 1));
+    this._saveClimate();
+    return h;
+  }
+
+  updateWaterHeaterConfig(id, patch) {
+    const st = this.getClimateState();
+    const w = st.waterHeaters.find((x) => x.id === id);
+    if (!w) return null;
+    if (typeof patch.name === 'string' && patch.name.trim()) w.name = patch.name.trim();
+    if (typeof patch.host === 'string') w.host = patch.host.trim();
+    this._saveClimate();
+    return w;
+  }
+
+  async setHeaterMode(id, mode) {
+    const st = this.getClimateState();
+    const h = st.heaters.find((x) => x.id === id);
+    if (!h) return { ok: false, error: 'Radiateur introuvable' };
+    h.mode = mode;
+    this._saveClimate();
+
+    if (!h.addr) {
+      return { ok: true, simulated: true, mode };
+    }
+    const base = (this.api?.getHost?.() || 'http://192.168.1.50').replace(/\/+$/, '');
+    const isLocalServer = typeof window !== 'undefined' && (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost');
+    const url = isLocalServer
+      ? `/proxy?target=${encodeURIComponent(`${base}/api/heater`)}`
+      : `${base}/api/heater`;
+    try {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 2500);
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ addr: h.addr, endpoint: h.endpoint || 1, mode }),
+        signal: ctrl.signal,
+      });
+      clearTimeout(t);
+      if (res.ok) return { ok: true, via: 'local' };
+    } catch { /* fallback 4G */ }
+
+    const ok4g = await this._sendCloudRelay4G({ target: 'heater', addr: h.addr, endpoint: h.endpoint || 1, mode });
+    return ok4g ? { ok: true, via: '4g' } : { ok: false, error: 'ESP32-C6 et relais 4G injoignables' };
+  }
+
+  async setAllHeatersMode(mode) {
+    const st = this.getClimateState();
+    await Promise.allSettled(st.heaters.map((h) => this.setHeaterMode(h.id, mode)));
+    return st.heaters.length;
+  }
+
+  async setWaterHeaterState(id, turnOn) {
+    const st = this.getClimateState();
+    const w = st.waterHeaters.find((x) => x.id === id);
+    if (!w) return { ok: false, error: 'Chauffe-eau introuvable' };
+    w.on = Boolean(turnOn);
+    this._saveClimate();
+
+    const rawHost = (w.host || '').trim().replace(/\/+$/, '');
+    if (!rawHost) return { ok: true, simulated: true };
+    const host = /^https?:\/\//i.test(rawHost) ? rawHost : `http://${rawHost}`;
+    const targetUrl = `${host}/rpc/Switch.Set?id=0&on=${w.on ? 'true' : 'false'}`;
+    const isLocalServer = typeof window !== 'undefined' && (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost');
+    const url = isLocalServer ? `/proxy?target=${encodeURIComponent(targetUrl)}` : targetUrl;
+    try {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 2400);
+      const res = await fetch(url, { method: 'GET', signal: ctrl.signal });
+      clearTimeout(t);
+      if (res.ok) return { ok: true, via: 'local' };
+    } catch { /* fallback 4G */ }
+
+    const ok4g = await this._sendCloudRelay4G({ target: 'shelly', host, on: w.on ? 'true' : 'false' });
+    return ok4g ? { ok: true, via: '4g' } : { ok: false, error: `Shelly injoignable sur ${host}` };
   }
 }

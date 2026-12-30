@@ -151,6 +151,24 @@
 
           <!-- Liste des pièces -->
           <div class="rooms-list" id="rooms-list"></div>
+
+          <!-- Section Chauffage (4 NodOn Fil Pilote Zigbee) & Chauffe-eau (2 Shelly Wi-Fi) -->
+          <div class="card glass" id="climate-section" style="margin-top:18px;">
+            <div class="home-hero-top" style="margin-bottom:12px;">
+              <div>
+                <h2 class="home-hero-title" style="font-size:1.12rem;">Chauffage &amp; Chauffe-eau</h2>
+                <p class="home-hero-sub">4 radiateurs Fil Pilote (NodOn Zigbee) · 2 chauffe-eau (Shelly Wi-Fi) · pilotables en 4G</p>
+              </div>
+              <div class="home-hero-actions-right" style="gap:6px;flex-wrap:wrap;">
+                <button class="chip-btn chip-sm" type="button" data-all-heaters="comfort">Tout Confort</button>
+                <button class="chip-btn chip-sm" type="button" data-all-heaters="eco">Tout Éco</button>
+                <button class="chip-btn chip-sm" type="button" data-all-heaters="frost">Hors-gel</button>
+                <button class="chip-btn chip-sm" type="button" data-all-heaters="off">Tout Arrêt</button>
+              </div>
+            </div>
+            <div id="climate-heaters-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-bottom:14px;"></div>
+            <div id="climate-water-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;"></div>
+          </div>
         </section>
 
         <!-- =============================================================== -->

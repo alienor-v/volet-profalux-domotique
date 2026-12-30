@@ -47,7 +47,13 @@ struct PairedShutter {
   uint8_t  endpoint  = ZB_DEFAULT_SHUTTER_EP;
   uint64_t ieee      = 0;
   int      position  = 100;
+  bool     isHeater  = false;
 };
+
+// Constantes Zigbee NodOn SIN-4-FP-21 (Fil Pilote 6 ordres)
+static constexpr uint16_t ZCL_CLUSTER_NODON_PILOT_WIRE = 0xFC00;
+static constexpr uint16_t ZCL_MANUF_CODE_NODON         = 0x128B;
+static constexpr uint16_t ZCL_ATTR_NODON_PILOT_MODE    = 0x0000;
 
 // Commandes ZCL standard du cluster Window Covering (0x0102)
 static constexpr uint8_t ZCL_WC_CMD_UP_OPEN               = 0x00;
@@ -322,6 +328,44 @@ public:
   }
 
   // --------------------------------------------------------------------------
+  // COMMANDE CHAUFFAGE FIL PILOTE ZIGBEE (NodOn SIN-4-FP-21)
+  // mode: 0=off, 1=comfort, 2=eco, 3=frost, 4=comfort_-1, 5=comfort_-2
+  // --------------------------------------------------------------------------
+  bool setPilotWireMode(uint16_t addr, uint8_t ep, uint8_t mode) {
+    if (!_stackReady || addr == ZB_INVALID_SHORT_ADDR || mode > 5) return false;
+    if (ep == 0) ep = 1;
+
+    uint8_t modeVal = mode;
+    esp_zb_zcl_attribute_t attr = {};
+    attr.id = ZCL_ATTR_NODON_PILOT_MODE;
+    attr.data.type = ESP_ZB_ZCL_ATTR_TYPE_8BIT_ENUM;
+    attr.data.size = sizeof(uint8_t);
+    attr.data.value = &modeVal;
+
+    esp_zb_zcl_write_attr_cmd_t req = {};
+    req.zcl_basic_cmd.dst_addr_u.addr_short = addr;
+    req.zcl_basic_cmd.dst_endpoint          = ep;
+    req.zcl_basic_cmd.src_endpoint          = ZB_COORD_ENDPOINT;
+    req.address_mode                        = ESP_ZB_APS_ADDR_MODE_16_ENDP_PRESENT;
+    req.clusterID                           = ZCL_CLUSTER_NODON_PILOT_WIRE;
+    req.direction                           = ESP_ZB_ZCL_CMD_DIRECTION_TO_SRV;
+    req.manuf_specific                      = 1;
+    req.manuf_code                          = ZCL_MANUF_CODE_NODON;
+    req.attr_number                         = 1;
+    req.attr_field                          = &attr;
+
+    esp_zb_lock_acquire(portMAX_DELAY);
+    esp_zb_zcl_write_attr_cmd_req(&req);
+    esp_zb_lock_release();
+
+    // Synchronise aussi le cluster On/Off standard (0x0006)
+    sendDimmerOnOffTo(addr, ep, mode != 0);
+
+    voletLogf("info", "NodOn Fil Pilote addr=0x%04X ep=%u -> mode=%u", addr, ep, mode);
+    return true;
+  }
+
+  // --------------------------------------------------------------------------
   // GETTERS D'ÉTAT (CONFORMES À API_SPEC.md)
   // --------------------------------------------------------------------------
   bool isPaired() const { return _paired; }
@@ -374,7 +418,9 @@ public:
       json += String(_shutters[i].endpoint);
       json += ",\"position\":";
       json += String(_shutters[i].position);
-      json += "}";
+      json += ",\"kind\":\"";
+      json += _shutters[i].isHeater ? "heater" : "shutter";
+      json += "\"}";
     }
     json += "]";
     return json;
@@ -570,7 +616,7 @@ private:
       return;
     }
     for (uint8_t i = 0; i < _shutterCount; ++i) {
-      if (_shutters[i].active && _shutters[i].shortAddr != ZB_INVALID_SHORT_ADDR) {
+      if (_shutters[i].active && !_shutters[i].isHeater && _shutters[i].shortAddr != ZB_INVALID_SHORT_ADDR) {
         fn(i, _shutters[i]);
       }
     }
@@ -596,11 +642,12 @@ private:
 
     if (count > 0) {
       for (uint8_t i = 0; i < count; ++i) {
-        char kAddr[12], kEp[12], kIeee[12], kPos[12];
+        char kAddr[12], kEp[12], kIeee[12], kPos[12], kHeat[12];
         snprintf(kAddr, sizeof(kAddr), "s%u_a", i);
         snprintf(kEp,   sizeof(kEp),   "s%u_e", i);
         snprintf(kIeee, sizeof(kIeee), "s%u_i", i);
         snprintf(kPos,  sizeof(kPos),  "s%u_p", i);
+        snprintf(kHeat, sizeof(kHeat), "s%u_h", i);
         uint16_t a = prefs.getUShort(kAddr, ZB_INVALID_SHORT_ADDR);
         if (a != ZB_INVALID_SHORT_ADDR) {
           PairedShutter& s = _shutters[_shutterCount++];
@@ -610,6 +657,7 @@ private:
           if (s.endpoint == 0) s.endpoint = ZB_DEFAULT_SHUTTER_EP;
           s.ieee      = prefs.getULong64(kIeee, 0);
           s.position  = constrain(prefs.getInt(kPos, 100), 0, 100);
+          s.isHeater  = prefs.getBool(kHeat, false);
         }
       }
     } else {
@@ -652,15 +700,17 @@ private:
     prefs.putInt("last_pos", _position);
     prefs.putUChar("count", _shutterCount);
     for (uint8_t i = 0; i < _shutterCount; ++i) {
-      char kAddr[12], kEp[12], kIeee[12], kPos[12];
+      char kAddr[12], kEp[12], kIeee[12], kPos[12], kHeat[12];
       snprintf(kAddr, sizeof(kAddr), "s%u_a", i);
       snprintf(kEp,   sizeof(kEp),   "s%u_e", i);
       snprintf(kIeee, sizeof(kIeee), "s%u_i", i);
       snprintf(kPos,  sizeof(kPos),  "s%u_p", i);
+      snprintf(kHeat, sizeof(kHeat), "s%u_h", i);
       prefs.putUShort(kAddr, _shutters[i].shortAddr);
       prefs.putUChar(kEp, _shutters[i].endpoint);
       prefs.putULong64(kIeee, _shutters[i].ieee);
       prefs.putInt(kPos, _shutters[i].position);
+      prefs.putBool(kHeat, _shutters[i].isHeater);
     }
     prefs.end();
   }
@@ -898,14 +948,25 @@ private:
 
     bool hasWindowCovering = false;
     bool hasLevelControl = false;
+    bool hasPilotWire = false;
     uint16_t* clusterList = simpleDesc->app_cluster_list;
     for (uint8_t i = 0; i < simpleDesc->app_input_cluster_count; ++i) {
       uint16_t cid = clusterList[i];
       if (cid == ESP_ZB_ZCL_CLUSTER_ID_WINDOW_COVERING) hasWindowCovering = true;
       if (cid == ESP_ZB_ZCL_CLUSTER_ID_LEVEL_CONTROL)   hasLevelControl = true;
+      if (cid == ZCL_CLUSTER_NODON_PILOT_WIRE)          hasPilotWire = true;
     }
 
-    if (hasWindowCovering) {
+    if (hasPilotWire) {
+      uint16_t targetAddr = (self->_lastAnnouncedAddr != ZB_INVALID_SHORT_ADDR) ? self->_lastAnnouncedAddr : self->_shortAddr;
+      int slot = self->findShutterByShortAddr(targetAddr);
+      if (slot >= 0) {
+        self->_shutters[slot].isHeater = true;
+        self->savePairingToNvs();
+      }
+      voletLogf("info", "NodOn SIN-4-FP-21 (Fil Pilote 0xFC00) détecté ! addr=0x%04X ep=%u",
+                targetAddr, simpleDesc->endpoint);
+    } else if (hasWindowCovering) {
       voletLog("info", "Profalux : cluster Window Covering (0x0102) confirmé.");
     } else if (hasLevelControl) {
       voletLog("info", "Profalux : cluster Level Control (0x0008) détecté (mode 'dimmer' recommandé).");

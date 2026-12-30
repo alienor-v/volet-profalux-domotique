@@ -1,7 +1,7 @@
 import { CITIES, computeSunTimes, formatMinutes, getSevenDayForecast } from './solar.js';
 import { VoletApi } from './api.js';
 import { DAYS_FR, PRESETS, evaluateRuleTime, getNextScheduledEvent, createEmptyRule } from './scheduler.js';
-import { HomeManager, SCHEDULE_TARGETS } from './home.js';
+import { HomeManager, SCHEDULE_TARGETS, PILOT_WIRE_MODES } from './home.js';
 
 const THEME_KEY = 'volet_profalux_theme_v2';
 const RING_CIRCUMFERENCE = 2 * Math.PI * 52; // r=52 dans le SVG de compte à rebours
@@ -547,6 +547,71 @@ function renderMaisonTab() {
 
     sec.appendChild(grid);
     roomsWrap.appendChild(sec);
+  }
+
+  renderClimateSection();
+}
+
+function renderClimateSection() {
+  const heatGrid = $('climate-heaters-grid');
+  const waterGrid = $('climate-water-grid');
+  if (!heatGrid || !waterGrid) return;
+  const climate = home.getClimateState();
+
+  heatGrid.innerHTML = '';
+  for (const h of climate.heaters) {
+    const card = document.createElement('div');
+    card.className = 'device-card';
+    const addrTag = h.addr ? `NodOn ${h.addr}` : 'Adresse Zigbee à régler';
+    card.innerHTML = `
+      <div class="device-card-top">
+        <div class="device-title-wrap">
+          <div class="device-name-btn" style="cursor:default;">${h.name}</div>
+          <div class="device-badges">
+            <span class="proto-badge is-esp32">${addrTag}</span>
+            <span class="proto-badge">${h.room}</span>
+          </div>
+        </div>
+        <button type="button" class="icon-btn" title="Configurer adresse Zigbee NodOn" data-edit-heater="${h.id}">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;">
+        ${PILOT_WIRE_MODES.map((m) => `
+          <button class="chip-btn chip-sm ${h.mode === m.id ? 'active' : ''}" type="button"
+            data-heater-id="${h.id}" data-heater-mode="${m.id}">${m.label}</button>
+        `).join('')}
+      </div>
+    `;
+    heatGrid.appendChild(card);
+  }
+
+  waterGrid.innerHTML = '';
+  for (const w of climate.waterHeaters) {
+    const card = document.createElement('div');
+    card.className = 'device-card';
+    card.innerHTML = `
+      <div class="device-card-top">
+        <div class="device-title-wrap">
+          <div class="device-name-btn" style="cursor:default;">${w.name}</div>
+          <div class="device-badges">
+            <span class="proto-badge is-velux">Shelly Wi-Fi</span>
+            <span class="proto-badge">${w.host || 'IP à régler'}</span>
+          </div>
+        </div>
+        <div class="device-pct-col">
+          <span class="device-pct" style="font-size:0.9rem;color:${w.on ? '#16a34a' : '#64748b'};">${w.on ? 'ACTIF' : 'COUPÉ'}</span>
+          <button type="button" class="icon-btn" title="Configurer IP Shelly" data-edit-wh="${w.id}">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="device-controls-row" style="margin-top:8px;">
+        <button type="button" class="dev-act-btn ${w.on ? 'active' : ''}" data-wh-id="${w.id}" data-wh-on="true">Allumer (ON)</button>
+        <button type="button" class="dev-act-btn ${!w.on ? 'active' : ''}" data-wh-id="${w.id}" data-wh-on="false">Couper (OFF)</button>
+      </div>
+    `;
+    waterGrid.appendChild(card);
   }
 }
 
@@ -1596,6 +1661,66 @@ function bindEvents() {
     home.saveVeluxConfig({ pcBridgeUrl: url });
     await home.syncToRemote({ triggerDownload: false });
     showToast(`Pont VELUX PC enregistré : ${url}`, 'success');
+  });
+
+  // Commandes Chauffage (NodOn Fil Pilote Zigbee) & Chauffe-eau (Shelly Wi-Fi)
+  $('climate-section')?.addEventListener('click', async (e) => {
+    const allBtn = e.target.closest('[data-all-heaters]');
+    if (allBtn) {
+      const mode = allBtn.dataset.allHeaters;
+      await home.setAllHeatersMode(mode);
+      renderClimateSection();
+      showToast(`Tous les radiateurs → ${mode}`, 'success', 2200);
+      return;
+    }
+    const hBtn = e.target.closest('[data-heater-id]');
+    if (hBtn) {
+      const res = await home.setHeaterMode(hBtn.dataset.heaterId, hBtn.dataset.heaterMode);
+      renderClimateSection();
+      if (res.ok) {
+        const suffix = res.simulated ? ' (adresse Zigbee non réglée)' : res.via === '4g' ? ' (via 4G)' : '';
+        showToast(`Chauffage mis à jour${suffix}`, 'success', 2200);
+      } else {
+        showToast(res.error || 'Erreur chauffage', 'error', 3500);
+      }
+      return;
+    }
+    const editH = e.target.closest('[data-edit-heater]');
+    if (editH) {
+      const h = home.getClimateState().heaters.find((x) => x.id === editH.dataset.editHeater);
+      if (!h) return;
+      const addr = window.prompt(`Adresse Zigbee du module NodOn pour "${h.name}" (ex: 0x1234) :`, h.addr || '');
+      if (addr !== null) {
+        home.updateHeaterConfig(h.id, { addr });
+        renderClimateSection();
+        showToast(`Adresse enregistrée pour ${h.name}`, 'success');
+      }
+      return;
+    }
+    const whBtn = e.target.closest('[data-wh-id]');
+    if (whBtn) {
+      const turnOn = whBtn.dataset.whOn === 'true';
+      const res = await home.setWaterHeaterState(whBtn.dataset.whId, turnOn);
+      renderClimateSection();
+      if (res.ok) {
+        const suffix = res.via === '4g' ? ' (via 4G)' : '';
+        showToast(`Chauffe-eau ${turnOn ? 'allumé' : 'coupé'}${suffix}`, 'success', 2200);
+      } else {
+        showToast(res.error || 'Chauffe-eau Shelly injoignable', 'error', 3500);
+      }
+      return;
+    }
+    const editWh = e.target.closest('[data-edit-wh]');
+    if (editWh) {
+      const w = home.getClimateState().waterHeaters.find((x) => x.id === editWh.dataset.editWh);
+      if (!w) return;
+      const host = window.prompt(`Adresse IP locale du Shelly pour "${w.name}" (ex: http://192.168.1.51) :`, w.host || '');
+      if (host !== null) {
+        home.updateWaterHeaterConfig(w.id, { host });
+        renderClimateSection();
+        showToast(`IP Shelly enregistrée pour ${w.name}`, 'success');
+      }
+    }
   });
 
   // Enrôlement 868 MHz (CC1101 intégré sur ESP32-C6)
