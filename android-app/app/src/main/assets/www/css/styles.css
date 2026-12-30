@@ -2521,6 +2521,32 @@ code {
   50% { box-shadow: 0 0 0 6px rgba(204, 61, 61, 0); }
 }
 
+.apk-update-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  border-radius: 16px;
+  background: rgba(217, 107, 39, 0.12);
+  border: 1px solid rgba(217, 107, 39, 0.35);
+}
+.apk-update-banner.hidden {
+  display: none !important;
+}
+.apk-update-text {
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--text);
+}
+.apk-update-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
 .scenes-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2532,7 +2558,33 @@ code {
 }
 
 @media (min-width: 640px) {
-  .scenes-grid {
+  .apk-update-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  border-radius: 16px;
+  background: rgba(217, 107, 39, 0.12);
+  border: 1px solid rgba(217, 107, 39, 0.35);
+}
+.apk-update-banner.hidden {
+  display: none !important;
+}
+.apk-update-text {
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--text);
+}
+.apk-update-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.scenes-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }

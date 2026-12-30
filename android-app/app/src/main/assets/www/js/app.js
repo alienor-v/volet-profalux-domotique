@@ -2613,14 +2613,13 @@ function bindEvents() {
   window.__onApkUpdateError = (msg) => {
     showToast(`Mise à jour Wi-Fi impossible : ${msg}`, 'error', 5000);
   };
-  $('btn-apk-wifi-update')?.addEventListener('click', () => {
-    const pcBase = (home.getVeluxConfig()?.pcBridgeUrl || 'http://192.168.1.100:8765').replace(/\/+$/, '');
-    const apkUrl = `${pcBase}/download/apk`;
-    if (window.AndroidRelay && typeof window.AndroidRelay.installApkUpdate === 'function') {
-      showToast('Téléchargement de la mise à jour en Wi-Fi…', 'info', 3000);
-      window.AndroidRelay.installApkUpdate(apkUrl);
-    } else {
-      window.open(apkUrl, '_blank', 'noopener');
+  $('btn-apk-wifi-update')?.addEventListener('click', triggerApkWifiUpdate);
+  $('btn-banner-apk-update')?.addEventListener('click', triggerApkWifiUpdate);
+  $('btn-banner-apk-dismiss')?.addEventListener('click', () => {
+    const banner = $('apk-update-banner');
+    if (banner) {
+      dismissedApkVersion = Number(banner.dataset.version || 0);
+      banner.classList.add('hidden');
     }
   });
 
@@ -2637,6 +2636,44 @@ function bindEvents() {
 // ============================================================================
 // Initialisation de l'application
 // ============================================================================
+const APP_BUILD_TS = 1798644322309;
+let dismissedApkVersion = 0;
+
+function triggerApkWifiUpdate() {
+  const pcBase = (home.getVeluxConfig()?.pcBridgeUrl || 'http://192.168.1.100:8765').replace(/\/+$/, '');
+  const apkUrl = `${pcBase}/download/apk`;
+  if (window.AndroidRelay && typeof window.AndroidRelay.installApkUpdate === 'function') {
+    showToast('Téléchargement de la mise à jour en Wi-Fi…', 'info', 3000);
+    window.AndroidRelay.installApkUpdate(apkUrl);
+  } else {
+    window.open(apkUrl, '_blank', 'noopener');
+  }
+}
+
+async function checkAppUpdateAvailable() {
+  if (!window.AndroidRelay || typeof window.AndroidRelay.installApkUpdate !== 'function') return;
+  const banner = $('apk-update-banner');
+  if (!banner) return;
+  try {
+    const pcBase = (home.getVeluxConfig()?.pcBridgeUrl || 'http://192.168.1.100:8765').replace(/\/+$/, '');
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 2500);
+    const res = await fetch(`${pcBase}/download/version`, { cache: 'no-store', signal: ctrl.signal });
+    clearTimeout(timer);
+    if (!res.ok) return;
+    const data = await res.json();
+    const srvVer = Number(data?.version || 0);
+    if (data?.ok && srvVer > APP_BUILD_TS + 90000 && srvVer !== dismissedApkVersion) {
+      banner.dataset.version = String(srvVer);
+      banner.classList.remove('hidden');
+    } else {
+      banner.classList.add('hidden');
+    }
+  } catch {
+    // Hors Wi-Fi maison
+  }
+}
+
 async function bootstrap() {
   // Mode matériel réel actif en permanence (plus de mode Simulation)
   api.setConnection({ simulationMode: false });
@@ -2682,6 +2719,8 @@ async function bootstrap() {
   }
   startPollingLoop();
   startWeatherLoop();
+  checkAppUpdateAvailable();
+  setInterval(checkAppUpdateAvailable, 180000);
 }
 
 bootstrap();
