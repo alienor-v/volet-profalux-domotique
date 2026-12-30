@@ -557,8 +557,12 @@ function renderMaisonTab() {
 
       if (dev.hasWindow) {
         card.querySelector('.btn-win-close').addEventListener('click', () => runDevAction('close', 0, 'window'));
-        card.querySelector('.btn-win-vent').addEventListener('click', () => runDevAction('position', 25, 'window'));
-        card.querySelector('.btn-win-open').addEventListener('click', () => runDevAction('open', 100, 'window'));
+        card.querySelector('.btn-win-vent').addEventListener('click', () => {
+          confirmOpenRoofWindow(`« ${dev.name} » (aération 25%)`, () => runDevAction('position', 25, 'window'));
+        });
+        card.querySelector('.btn-win-open').addEventListener('click', () => {
+          confirmOpenRoofWindow(`« ${dev.name} » (ouverture complète)`, () => runDevAction('open', 100, 'window'));
+        });
       }
 
       grid.appendChild(card);
@@ -717,6 +721,14 @@ function closeSceneModal() {
   $('scene-modal')?.classList.add('hidden');
 }
 
+function confirmOpenRoofWindow(label, onConfirm) {
+  openConfirmModal(
+    '🪟 Ouvrir la fenêtre de toit ?',
+    `Confirmer l'ouverture de ${label} ? (Protection anti-fausse manip pour éviter le froid ou la pluie.)`,
+    onConfirm
+  );
+}
+
 async function openRoofWindowsSafely(targetPct) {
   // Vérifie d'abord les volets extérieurs des 2 VELUX ouvrants : s'ils sont fermés, on les ouvre avant la fenêtre !
   const winDevs = home.getDevices().filter((d) => d.hasWindow);
@@ -729,12 +741,19 @@ async function openRoofWindowsSafely(targetPct) {
   await home.controlGroup('velux_windows', targetPct >= 100 ? 'open' : 'position', targetPct, { channel: 'window' });
 }
 
-async function runScene(sceneId) {
+async function runScene(sceneId, { confirmed = false } = {}) {
   const scenes = loadScenes();
   const sc = scenes.find((x) => x.id === sceneId);
   if (!sc) return;
   if (editingScenesMode) {
     openSceneModal(sc);
+    return;
+  }
+  if (!confirmed && (sc.windows === 'open' || sc.windows === 'aerate_15')) {
+    const desc = sc.windows === 'aerate_15'
+      ? `les 2 fenêtres de toit VELUX (mode « ${sc.name} », 15 min)`
+      : `les 2 fenêtres de toit VELUX (mode « ${sc.name} »)`;
+    confirmOpenRoofWindow(desc, () => runScene(sceneId, { confirmed: true }));
     return;
   }
   vibrate(18);
@@ -2058,14 +2077,28 @@ function bindEvents() {
   });
 
   $('btn-home-open-all').addEventListener('click', async () => {
-    vibrate(16);
-    const n = await home.controlGroup(state.homeScope, 'open');
-    showToast(`Ouverture lancée sur ${n} équipement(s)`, 'success', 2400);
+    const exec = async () => {
+      vibrate(16);
+      const n = await home.controlGroup(state.homeScope, 'open');
+      showToast(`Ouverture lancée sur ${n} équipement(s)`, 'success', 2400);
+    };
+    if (state.homeScope === 'velux_windows') {
+      confirmOpenRoofWindow('les 2 fenêtres de toit VELUX', exec);
+    } else {
+      exec();
+    }
   });
   $('btn-home-half-all').addEventListener('click', async () => {
-    vibrate(16);
-    const n = await home.controlGroup(state.homeScope, 'position', 50);
-    showToast(`Mi-hauteur 50% sur ${n} équipement(s)`, 'info', 2400);
+    const exec = async () => {
+      vibrate(16);
+      const n = await home.controlGroup(state.homeScope, 'position', 50);
+      showToast(`Mi-hauteur 50% sur ${n} équipement(s)`, 'info', 2400);
+    };
+    if (state.homeScope === 'velux_windows') {
+      confirmOpenRoofWindow('les 2 fenêtres de toit VELUX (50%)', exec);
+    } else {
+      exec();
+    }
   });
   $('btn-home-stop-all').addEventListener('click', async () => {
     vibrate(16);
@@ -2171,11 +2204,19 @@ function bindEvents() {
   });
   $('btn-velux-win-vent').addEventListener('click', () => {
     const sel = home.getSelectedDevice();
-    if (sel?.hasWindow) home.controlDevice(sel.id, 'position', 25, { channel: 'window' });
+    if (sel?.hasWindow) {
+      confirmOpenRoofWindow(`« ${sel.name} » (aération 25%)`, () => {
+        home.controlDevice(sel.id, 'position', 25, { channel: 'window' });
+      });
+    }
   });
   $('btn-velux-win-open').addEventListener('click', () => {
     const sel = home.getSelectedDevice();
-    if (sel?.hasWindow) home.controlDevice(sel.id, 'open', 100, { channel: 'window' });
+    if (sel?.hasWindow) {
+      confirmOpenRoofWindow(`« ${sel.name} » (ouverture complète)`, () => {
+        home.controlDevice(sel.id, 'open', 100, { channel: 'window' });
+      });
+    }
   });
 
   // Réglages Passerelle VELUX ACTIVE (HomeKit 8 chiffres)
@@ -2806,7 +2847,7 @@ function bindEvents() {
 // ============================================================================
 // Initialisation de l'application
 // ============================================================================
-const APP_BUILD_TS = 1798644850377;
+const APP_BUILD_TS = 1798645324315;
 let dismissedApkVersion = 0;
 
 function triggerApkWifiUpdate() {
