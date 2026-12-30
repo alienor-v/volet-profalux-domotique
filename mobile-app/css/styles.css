@@ -2460,3 +2460,314 @@ code {
   background: rgba(129, 140, 248, 0.18);
   color: #A5B4FC;
 }
+
+/* ==========================================================================
+   MÉTÉO CRUSEILLES, ALERTE PLUIE / FENÊTRES & SCÈNES FAMILIALES (#1, #8, #10)
+   ========================================================================== */
+.maison-top-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.weather-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: 0 2px 10px rgba(28, 25, 23, 0.04);
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.weather-pill-icon {
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.heat-protect-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--amber-soft);
+  color: var(--amber);
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.alert-danger {
+  background: var(--red-soft);
+  border: 1.5px solid rgba(204, 61, 61, 0.45);
+  color: var(--text);
+  animation: pulseAlert 2s ease-in-out infinite;
+}
+
+.alert-danger .alert-icon {
+  background: var(--red);
+  color: #FFFFFF;
+}
+
+@keyframes pulseAlert {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(204, 61, 61, 0.18); }
+  50% { box-shadow: 0 0 0 6px rgba(204, 61, 61, 0); }
+}
+
+.scenes-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+@media (min-width: 640px) {
+  .scenes-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.scene-btn {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 13px 14px;
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+}
+
+.scene-btn:hover {
+  border-color: var(--border-strong);
+  transform: translateY(-1px);
+  background: var(--surface-elevated);
+}
+
+.scene-btn:active {
+  transform: scale(0.97);
+}
+
+.scene-btn.is-active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.scene-emoji {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: var(--surface-soft);
+  display: grid;
+  place-items: center;
+  font-size: 1.25rem;
+  flex-shrink: 0;
+}
+
+.scene-night .scene-emoji { background: rgba(99, 102, 241, 0.12); }
+.scene-cinema .scene-emoji { background: rgba(217, 107, 39, 0.12); }
+.scene-leave .scene-emoji { background: rgba(30, 142, 90, 0.12); }
+.scene-aeration .scene-emoji { background: rgba(14, 116, 144, 0.12); }
+
+.scene-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.scene-text strong {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.2;
+}
+
+.scene-text small {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ==========================================================================
+   MODE SIMPLIFIÉ PARENTS (#2)
+   ========================================================================== */
+.parent-exit-btn {
+  font-size: 0.74rem;
+  min-height: 32px;
+  padding: 4px 10px;
+  opacity: 0.72;
+}
+.parent-exit-btn:hover { opacity: 1; }
+
+html.parent-mode .parent-exit-btn {
+  display: inline-flex !important;
+}
+
+html.parent-mode .bottom-nav,
+html.parent-mode .sidebar-nav [data-tab]:not([data-tab="maison"]),
+html.parent-mode .sidebar-footer,
+html.parent-mode #conn-badge,
+html.parent-mode .home-hero-actions-right,
+html.parent-mode .home-mode-bar,
+html.parent-mode .btn-edit-dev,
+html.parent-mode [data-edit-heater],
+html.parent-mode [data-edit-wh] {
+  display: none !important;
+}
+
+html.parent-mode .main-wrapper {
+  padding-bottom: calc(28px + var(--safe-bottom));
+}
+
+/* ==========================================================================
+   BOOSTS & PLANNING CHAUFFAGE (#6, #7) + VACANCES + OTA (#5)
+   ========================================================================== */
+.boost-btn {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: rgba(217, 107, 39, 0.28);
+  font-weight: 700;
+}
+
+.boost-btn:hover {
+  background: var(--accent);
+  color: #FFFFFF;
+}
+
+.boost-btn.is-running {
+  background: var(--accent);
+  color: #FFFFFF;
+  border-color: transparent;
+}
+
+.heater-schedule-block {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.heater-schedule-head {
+  margin-bottom: 10px;
+}
+
+.heater-schedule-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.heater-schedules-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.heater-schedule-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+
+.heater-schedule-item.is-disabled {
+  opacity: 0.55;
+}
+
+.heater-schedule-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 0.84rem;
+}
+
+.heater-schedule-time {
+  font-weight: 800;
+  font-size: 0.94rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+}
+
+.heater-schedule-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.vacation-card-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.vacation-card-wrap.is-active {
+  border-color: rgba(201, 122, 22, 0.45);
+  background: color-mix(in srgb, var(--surface) 92%, var(--amber) 8%);
+}
+
+.vacation-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.vacation-return-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.vacation-return-row label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.ota-box {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.ota-box label {
+  display: block;
+  font-size: 0.86rem;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.ota-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.ota-row input[type="file"] {
+  flex: 1 1 180px;
+  min-width: 0;
+}

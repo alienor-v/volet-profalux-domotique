@@ -20,6 +20,7 @@
 #include "zigbee_profalux.h"
 #include "cc1101_profalux.h"
 #include "solar_scheduler.h"
+#include "heater_scheduler.h"
 #include "cloud_relay.h"
 #include "web_api.h"
 
@@ -30,6 +31,7 @@ VoletConfig          voletCfg;
 ZigbeeProfaluxBridge zigbeeBridge;
 CC1101Profalux868    cc1101Bridge;
 SolarScheduler       solarScheduler;
+HeaterScheduler      heaterScheduler;
 VoletWebApi          webApi;
 CloudRelay4G         cloudRelay;
 
@@ -294,8 +296,11 @@ void setup() {
   // 4. Démarre le planificateur solaire NOAA et charge les règles NVS
   solarScheduler.begin(&voletCfg);
 
+  // 4b. Démarre le planificateur chauffage NodOn + Boosts + Retour vacances Shelly
+  heaterScheduler.begin(&zigbeeBridge, &solarScheduler);
+
   // 5. Démarre le serveur Web REST + interface embarquée sur le port 80
-  webApi.begin(&voletCfg, &zigbeeBridge, &solarScheduler, &cc1101Bridge, &cloudRelay);
+  webApi.begin(&voletCfg, &zigbeeBridge, &solarScheduler, &cc1101Bridge, &cloudRelay, &heaterScheduler);
 
   // 6. Démarre le relais Cloud 4G (contrôle à distance Salon Zigbee + 868 MHz CC1101)
   cloudRelay.begin(&zigbeeBridge, &cc1101Bridge);
@@ -311,6 +316,7 @@ void loop() {
   handleWifiAndNtp();
   handleBootButton();
   handleScheduledActions();
+  heaterScheduler.loop();
   updateStatusLed();
   delay(2);
 }

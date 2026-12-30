@@ -369,6 +369,28 @@ public:
     return true;
   }
 
+  // Applique un mode Fil Pilote à tous les radiateurs NodOn appairés (isHeater == true)
+  int setAllHeatersPilotWireMode(uint8_t mode) {
+    if (!_stackReady || mode > 5) return 0;
+    int count = 0;
+    for (uint8_t i = 0; i < _shutterCount; ++i) {
+      if (_shutters[i].active && _shutters[i].isHeater && _shutters[i].shortAddr != ZB_INVALID_SHORT_ADDR) {
+        if (setPilotWireMode(_shutters[i].shortAddr, _shutters[i].endpoint, mode)) {
+          count++;
+        }
+      }
+    }
+    return count;
+  }
+
+  uint8_t getEndpointForAddr(uint16_t addr) const {
+    int slot = findShutterByShortAddr(addr);
+    if (slot >= 0 && _shutters[slot].endpoint > 0) {
+      return _shutters[slot].endpoint;
+    }
+    return ZB_DEFAULT_SHUTTER_EP;
+  }
+
   // --------------------------------------------------------------------------
   // GETTERS D'ÉTAT (CONFORMES À API_SPEC.md)
   // --------------------------------------------------------------------------

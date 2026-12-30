@@ -4,6 +4,10 @@ import { DAYS_FR, PRESETS, evaluateRuleTime, getNextScheduledEvent, createEmptyR
 import { HomeManager, SCHEDULE_TARGETS, PILOT_WIRE_MODES } from './home.js';
 
 const THEME_KEY = 'volet_profalux_theme_v2';
+const PARENT_MODE_KEY = 'volet_profalux_parent_mode_v1';
+const HEAT_PROTECT_KEY = 'volet_profalux_heat_protect_v1';
+const HEAT_PROTECT_LAST_DAY_KEY = 'volet_profalux_heat_protect_last_day_v1';
+const CRUSEILLES_WEATHER_URL = 'https://api.open-meteo.com/v1/forecast?latitude=46.0342&longitude=6.1072&current=temperature_2m,rain,precipitation,weather_code&forecast_days=1';
 const RING_CIRCUMFERENCE = 2 * Math.PI * 52; // r=52 dans le SVG de compte à rebours
 const DISPLAY_DAY_ORDER = [1, 2, 3, 4, 5, 6, 0]; // Lu -> Di
 
@@ -54,6 +58,13 @@ const state = {
   deferredInstallPrompt: null,
   chronoTimer: null,
   pollTimer: null,
+  parentMode: false,
+  heatProtectEnabled: true,
+  weather: null,
+  weatherTimer: null,
+  aerationEndMs: 0,
+  aerationTimer: null,
+  lastRainAlertMs: 0,
 };
 
 const $ = (id) => document.getElementById(id);
@@ -197,6 +208,9 @@ function registerServiceWorker() {
 // ============================================================================
 function switchTab(tabId) {
   if (!PAGE_TITLES[tabId]) return;
+  if (state.parentMode && tabId !== 'maison') {
+    tabId = 'maison';
+  }
   state.activeTab = tabId;
 
   document.querySelectorAll('.tab-panel').forEach((panel) => {
@@ -555,6 +569,268 @@ function renderMaisonTab() {
   }
 
   renderClimateSection();
+  renderWeatherAndWindowAlert();
+  updateAerationCountdownUI();
+}
+
+// ============================================================================
+// Mode simplifié Parents (#2)
+// ============================================================================
+function applyParentMode(enabled, { silent = false } = {}) {
+  state.parentMode = Boolean(enabled);
+  document.documentElement.classList.toggle('parent-mode', state.parentMode);
+  const toggle = $('toggle-parent-mode');
+  if (toggle) toggle.checked = state.parentMode;
+  try {
+    localStorage.setItem(PARENT_MODE_KEY, state.parentMode ? '1' : '0');
+  } catch { /* ignore */ }
+
+  if (state.parentMode && state.activeTab !== 'maison') {
+    switchTab('maison');
+  }
+  if (!silent) {
+    showToast(
+      state.parentMode ? 'Mode simplifié Parents activé' : 'Mode complet restauré',
+      'info',
+      2400
+    );
+  }
+}
+
+function initParentMode() {
+  let saved = false;
+  try {
+    saved = localStorage.getItem(PARENT_MODE_KEY) === '1';
+  } catch { saved = false; }
+  applyParentMode(saved, { silent: true });
+}
+
+function initHeatProtectSetting() {
+  let enabled = true;
+  try {
+    const raw = localStorage.getItem(HEAT_PROTECT_KEY);
+    if (raw === '0') enabled = false;
+  } catch { enabled = true; }
+  state.heatProtectEnabled = enabled;
+  const toggle = $('toggle-heat-protect');
+  if (toggle) toggle.checked = enabled;
+}
+
+// ============================================================================
+// Scènes familiales en 1 clic (#1)
+// ============================================================================
+function clearAerationTimer() {
+  if (state.aerationTimer) {
+    clearInterval(state.aerationTimer);
+    state.aerationTimer = null;
+  }
+  state.aerationEndMs = 0;
+  updateAerationCountdownUI();
+}
+
+function updateAerationCountdownUI() {
+  const btn = $('btn-scene-aeration');
+  const label = $('scene-aeration-countdown');
+  if (!btn || !label) return;
+  const remMs = state.aerationEndMs - Date.now();
+  if (remMs > 0) {
+    const totalSec = Math.ceil(remMs / 1000);
+    const mm = String(Math.floor(totalSec / 60)).padStart(2, '0');
+    const ss = String(totalSec % 60).padStart(2, '0');
+    btn.classList.add('is-active');
+    label.textContent = `Fermeture dans ${mm}:${ss}`;
+  } else {
+    btn.classList.remove('is-active');
+    label.textContent = 'Fenêtres à 50%';
+  }
+}
+
+async function runScene(sceneId) {
+  vibrate(18);
+  if (sceneId === 'goodnight') {
+    clearAerationTimer();
+    await Promise.allSettled([
+      home.controlGroup('all', 'close'),
+      home.controlGroup('velux_windows', 'close', 0, { channel: 'window' }),
+      home.setAllHeatersMode('eco'),
+    ]);
+    renderClimateSection();
+    showToast('🌙 Bonne nuit : volets & fenêtres fermés, radiateurs en Éco', 'success', 3800);
+  } else if (sceneId === 'cinema') {
+    const devices = home.getDevices();
+    const salon = devices.find((d) => d.id === 'shutter_3' || /salon/i.test(d.name));
+    const cuisine = devices.find((d) => d.id === 'shutter_2' || /cuisine/i.test(d.name));
+    const targets = [salon, cuisine].filter(Boolean);
+    await Promise.allSettled(targets.map((d) => home.controlDevice(d.id, 'close')));
+    showToast('🎬 Cinéma : Volet Salon & Volet Cuisine fermés', 'success', 3200);
+  } else if (sceneId === 'leave') {
+    clearAerationTimer();
+    await Promise.allSettled([
+      home.controlGroup('velux_windows', 'close', 0, { channel: 'window' }),
+      home.setAllHeatersMode('eco'),
+    ]);
+    renderClimateSection();
+    showToast('🚪 On part : fenêtres de toit fermées, radiateurs en Éco', 'success', 3400);
+  } else if (sceneId === 'aeration') {
+    await home.controlGroup('velux_windows', 'position', 50, { channel: 'window' });
+    if (state.aerationTimer) clearInterval(state.aerationTimer);
+    state.aerationEndMs = Date.now() + 15 * 60 * 1000;
+    updateAerationCountdownUI();
+    state.aerationTimer = setInterval(async () => {
+      if (Date.now() >= state.aerationEndMs) {
+        clearAerationTimer();
+        await home.controlGroup('velux_windows', 'close', 0, { channel: 'window' });
+        showToast('💨 Aération 15 min terminée — fenêtres de toit refermées', 'success', 4200);
+      } else {
+        updateAerationCountdownUI();
+      }
+    }, 1000);
+    showToast('💨 Aération lancée : fenêtres VELUX à 50% (fermeture auto dans 15 min)', 'info', 4200);
+  }
+}
+
+// ============================================================================
+// Météo Cruseilles + Protection chaleur ≥ 29°C (#8) + Alerte Pluie (#10)
+// ============================================================================
+function weatherCodeToEmoji(code) {
+  const c = Number(code);
+  if (!Number.isFinite(c)) return '☀️';
+  if (c === 0) return '☀️';
+  if (c <= 3) return '⛅';
+  if (c === 45 || c === 48) return '🌫️';
+  if ((c >= 51 && c <= 67) || (c >= 80 && c <= 82)) return '🌧️';
+  if ((c >= 71 && c <= 77) || (c >= 85 && c <= 86)) return '❄️';
+  if (c >= 95) return '⛈️';
+  return '🌤️';
+}
+
+function sendSystemNotification(title, body) {
+  try {
+    if (typeof window !== 'undefined' && window.AndroidRelay && typeof window.AndroidRelay.notify === 'function') {
+      window.AndroidRelay.notify(String(title), String(body));
+      return;
+    }
+    if (typeof Notification !== 'undefined') {
+      if (Notification.permission === 'granted') {
+        new Notification(title, { body });
+      } else if (Notification.permission === 'default') {
+        Notification.requestPermission().then((perm) => {
+          if (perm === 'granted') new Notification(title, { body });
+        }).catch(() => {});
+      }
+    }
+  } catch { /* ignore */ }
+}
+
+function renderWeatherAndWindowAlert() {
+  const iconEl = $('weather-pill-icon');
+  const textEl = $('weather-pill-text');
+  if (iconEl && textEl) {
+    if (state.weather && Number.isFinite(state.weather.temp)) {
+      iconEl.textContent = weatherCodeToEmoji(state.weather.weatherCode);
+      const t = Math.round(state.weather.temp);
+      textEl.textContent = `Cruseilles · ${t}°C${state.weather.isRaining ? ' · Pluie' : ''}`;
+    } else {
+      iconEl.textContent = '☀️';
+      textEl.textContent = 'Cruseilles · --°C';
+    }
+  }
+
+  // Badge protection chaleur du jour
+  const heatBadge = $('heat-protect-badge');
+  if (heatBadge) {
+    const todayStr = new Date().toISOString().slice(0, 10);
+    let triggeredToday = false;
+    try { triggeredToday = localStorage.getItem(HEAT_PROTECT_LAST_DAY_KEY) === todayStr; } catch { /* ignore */ }
+    heatBadge.classList.toggle('hidden', !triggeredToday);
+  }
+
+  // Bandeau Alerte Fenêtre ouverte & Pluie (#10)
+  const banner = $('window-rain-alert');
+  const alertIcon = $('window-rain-alert-icon');
+  const alertBody = $('window-rain-alert-body');
+  if (!banner || !alertIcon || !alertBody) return;
+
+  const openWindows = home.getDevices().filter((d) => d.hasWindow && (Number(d.windowPosition) || 0) > 0);
+  if (openWindows.length === 0) {
+    banner.classList.add('hidden');
+    return;
+  }
+
+  const names = openWindows.map((d) => d.name).join(', ');
+  const isRaining = Boolean(state.weather?.isRaining);
+  banner.classList.remove('hidden');
+  banner.classList.toggle('alert-danger', isRaining);
+  banner.classList.toggle('alert-warning', !isRaining);
+
+  if (isRaining) {
+    alertIcon.textContent = '🌧️';
+    alertBody.innerHTML = `<strong>Alerte Pluie à Cruseilles !</strong> Fenêtre(s) ouverte(s) : ${names}.`;
+    const now = Date.now();
+    if (now - state.lastRainAlertMs > 15 * 60 * 1000) {
+      state.lastRainAlertMs = now;
+      sendSystemNotification(
+        '🌧️ Pluie à Cruseilles !',
+        `Fenêtre(s) VELUX ouverte(s) : ${names}. Fermez-les rapidement !`
+      );
+    }
+  } else {
+    alertIcon.textContent = '🪟';
+    alertBody.innerHTML = `<strong>${openWindows.length} fenêtre(s) de toit ouverte(s)</strong> — ${names}.`;
+  }
+}
+
+async function checkSummerHeatProtection() {
+  if (!state.heatProtectEnabled || !state.weather) return;
+  const temp = Number(state.weather.temp);
+  const hour = new Date().getHours();
+  if (!Number.isFinite(temp) || temp < 29 || hour < 11 || hour >= 18) return;
+
+  const todayStr = new Date().toISOString().slice(0, 10);
+  try {
+    if (localStorage.getItem(HEAT_PROTECT_LAST_DAY_KEY) === todayStr) return;
+    localStorage.setItem(HEAT_PROTECT_LAST_DAY_KEY, todayStr);
+  } catch { /* ignore */ }
+
+  await home.controlGroup('velux', 'position', 25);
+  renderWeatherAndWindowAlert();
+  showToast(
+    `☀️ Protection chaleur (${Math.round(temp)}°C à Cruseilles) : VELUX baissés aux 3/4 (75% fermé)`,
+    'warn',
+    5500
+  );
+}
+
+async function refreshCruseillesWeather() {
+  try {
+    const raw = await home._getCloudText4G(CRUSEILLES_WEATHER_URL);
+    if (!raw) return;
+    const data = JSON.parse(raw);
+    const cur = data?.current;
+    if (!cur) return;
+    const temp = Number(cur.temperature_2m);
+    const rain = Number(cur.rain) || 0;
+    const precipitation = Number(cur.precipitation) || 0;
+    const weatherCode = Number(cur.weather_code) || 0;
+    state.weather = {
+      temp,
+      rain,
+      precipitation,
+      weatherCode,
+      isRaining: rain > 0 || precipitation > 0 || weatherCode >= 51,
+      updatedAt: Date.now(),
+    };
+    renderWeatherAndWindowAlert();
+    await checkSummerHeatProtection();
+  } catch {
+    // Météo indisponible (hors-ligne) : on garde l'état précédent
+  }
+}
+
+function startWeatherLoop() {
+  if (state.weatherTimer) clearInterval(state.weatherTimer);
+  refreshCruseillesWeather();
+  state.weatherTimer = setInterval(refreshCruseillesWeather, 10 * 60 * 1000);
 }
 
 function renderClimateSection() {
@@ -568,6 +844,10 @@ function renderClimateSection() {
     const card = document.createElement('div');
     card.className = 'device-card';
     const addrTag = h.addr ? `NodOn ${h.addr}` : 'Adresse Zigbee à régler';
+    const isTowel = h.id === 'heat_towel' || /serviette/i.test(h.name || '');
+    const boostRemMin = h.boostUntil && h.boostUntil > Date.now()
+      ? Math.ceil((h.boostUntil - Date.now()) / 60000)
+      : 0;
     card.innerHTML = `
       <div class="device-card-top">
         <div class="device-title-wrap">
@@ -586,6 +866,10 @@ function renderClimateSection() {
           <button class="chip-btn chip-sm ${h.mode === m.id ? 'active' : ''}" type="button"
             data-heater-id="${h.id}" data-heater-mode="${m.id}">${m.label}</button>
         `).join('')}
+        ${isTowel ? `
+          <button class="chip-btn chip-sm boost-btn ${boostRemMin > 0 ? 'is-running' : ''}" type="button"
+            data-heater-boost="${h.id}">🔥 30 min${boostRemMin > 0 ? ` (${boostRemMin}m)` : ''}</button>
+        ` : ''}
       </div>
     `;
     heatGrid.appendChild(card);
@@ -595,6 +879,9 @@ function renderClimateSection() {
   for (const w of climate.waterHeaters) {
     const card = document.createElement('div');
     card.className = 'device-card';
+    const boostRemMin = w.boostUntil && w.boostUntil > Date.now()
+      ? Math.ceil((w.boostUntil - Date.now()) / 60000)
+      : 0;
     card.innerHTML = `
       <div class="device-card-top">
         <div class="device-title-wrap">
@@ -614,9 +901,77 @@ function renderClimateSection() {
       <div class="device-controls-row" style="margin-top:8px;">
         <button type="button" class="dev-act-btn ${w.on ? 'active' : ''}" data-wh-id="${w.id}" data-wh-on="true">Allumer (ON)</button>
         <button type="button" class="dev-act-btn ${!w.on ? 'active' : ''}" data-wh-id="${w.id}" data-wh-on="false">Couper (OFF)</button>
+        <button type="button" class="dev-act-btn boost-btn ${boostRemMin > 0 ? 'is-running' : ''}" data-wh-boost="${w.id}">⏱ Boost 1h${boostRemMin > 0 ? ` (${boostRemMin}m)` : ''}</button>
       </div>
     `;
     waterGrid.appendChild(card);
+  }
+
+  renderHeaterSchedules();
+}
+
+const HEATER_DAYS_LABELS = {
+  everyday: 'Tous les jours',
+  weekdays: 'Semaine (Lu-Ve)',
+  weekend: 'Week-end (Sa-Di)',
+  '1': 'Lundi',
+  '2': 'Mardi',
+  '3': 'Mercredi',
+  '4': 'Jeudi',
+  '5': 'Vendredi',
+  '6': 'Samedi',
+  '0': 'Dimanche',
+};
+
+function renderHeaterSchedules() {
+  const selHeater = $('hs-heater');
+  const listEl = $('heater-schedules-list');
+  if (!selHeater || !listEl) return;
+
+  const heaters = home.getClimateState().heaters;
+  const prevVal = selHeater.value;
+  selHeater.innerHTML = '<option value="all">Tous les radiateurs</option>';
+  for (const h of heaters) {
+    const opt = document.createElement('option');
+    opt.value = h.id;
+    opt.textContent = h.name;
+    selHeater.appendChild(opt);
+  }
+  if (prevVal) selHeater.value = prevVal;
+
+  const schedules = home.getHeaterSchedules();
+  listEl.innerHTML = '';
+  if (!schedules.length) {
+    listEl.innerHTML = '<p class="toggle-desc" style="margin:4px 0;">Aucun créneau chauffage programmé pour le moment.</p>';
+    return;
+  }
+
+  for (const item of schedules) {
+    const row = document.createElement('div');
+    row.className = `heater-schedule-item${item.enabled === false ? ' is-disabled' : ''}`;
+    const hName = item.heaterId === 'all'
+      ? 'Tous les radiateurs'
+      : (heaters.find((h) => h.id === item.heaterId)?.name || item.heaterId);
+    const mLabel = PILOT_WIRE_MODES.find((m) => m.id === item.mode)?.label || item.mode;
+    const dLabel = HEATER_DAYS_LABELS[String(item.days)] || String(item.days || 'Tous les jours');
+
+    row.innerHTML = `
+      <div class="heater-schedule-info">
+        <span class="heater-schedule-time">${item.time || '07:00'}</span>
+        <span class="proto-badge">${dLabel}</span>
+        <strong></strong>
+        <span class="proto-badge is-esp32">${mLabel}</span>
+      </div>
+      <div class="heater-schedule-actions">
+        <label class="switch" aria-label="Activer le créneau chauffage">
+          <input type="checkbox" data-hs-toggle="${item.id}" ${item.enabled !== false ? 'checked' : ''}>
+          <span class="switch-slider"></span>
+        </label>
+        <button type="button" class="icon-btn" title="Supprimer ce créneau" data-hs-del="${item.id}">✕</button>
+      </div>
+    `;
+    row.querySelector('strong').textContent = hName;
+    listEl.appendChild(row);
   }
 }
 
@@ -883,6 +1238,10 @@ function renderSchedulesTab() {
   const vacToggle = $('toggle-vacation');
   if (vacToggle) vacToggle.checked = Boolean(state.vacationMode);
   $('vacation-card')?.classList.toggle('is-active', Boolean(state.vacationMode));
+  const vacDateInput = $('input-vacation-return-date');
+  if (vacDateInput) {
+    vacDateInput.value = home.getVacationConfig().returnDate || '';
+  }
 
   // Bandeau prochaine exécution
   const nextEvt = getNextScheduledEvent(state.schedules, state.vacationMode, new Date(), lat, lon);
@@ -1497,6 +1856,39 @@ function bindEvents() {
   $('btn-theme-dark').addEventListener('click', () => applyTheme('dark'));
   $('btn-theme-light').addEventListener('click', () => applyTheme('light'));
 
+  // Mode simplifié Parents (#2) & Protection chaleur été (#8)
+  $('toggle-parent-mode')?.addEventListener('change', (e) => {
+    applyParentMode(e.target.checked);
+  });
+  $('btn-exit-parent-mode')?.addEventListener('click', () => {
+    applyParentMode(false);
+  });
+  $('toggle-heat-protect')?.addEventListener('change', (e) => {
+    state.heatProtectEnabled = Boolean(e.target.checked);
+    try {
+      localStorage.setItem(HEAT_PROTECT_KEY, state.heatProtectEnabled ? '1' : '0');
+    } catch { /* ignore */ }
+    showToast(
+      state.heatProtectEnabled ? 'Protection chaleur été ≥ 29 °C activée' : 'Protection chaleur été désactivée',
+      'info'
+    );
+  });
+
+  // Scènes familiales en 1 clic (#1)
+  $('scenes-grid')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-scene]');
+    if (!btn) return;
+    runScene(btn.dataset.scene);
+  });
+
+  // Bouton 1 clic fermer les fenêtres sur le bandeau alerte (#10)
+  $('btn-alert-close-windows')?.addEventListener('click', async () => {
+    vibrate(16);
+    clearAerationTimer();
+    await home.controlGroup('velux_windows', 'close', 0, { channel: 'window' });
+    showToast('Fenêtres de toit VELUX en cours de fermeture', 'success', 2800);
+  });
+
   // Commandes globales Ma Maison
   document.querySelectorAll('#home-scope-chips [data-home-scope]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -1721,6 +2113,38 @@ function bindEvents() {
       }
       return;
     }
+    const hBoost = e.target.closest('[data-heater-boost]');
+    if (hBoost) {
+      vibrate(16);
+      const res = await home.boostHeater(hBoost.dataset.heaterBoost, 30);
+      renderClimateSection();
+      if (res.ok) {
+        showToast('🔥 Sèche-serviette lancé pour 30 min (arrêt auto)', 'success', 3200);
+      } else {
+        showToast(res.error || 'Erreur boost sèche-serviette', 'error', 3500);
+      }
+      return;
+    }
+    const whBoost = e.target.closest('[data-wh-boost]');
+    if (whBoost) {
+      vibrate(16);
+      const res = await home.boostWaterHeater(whBoost.dataset.whBoost, 60);
+      renderClimateSection();
+      if (res.ok) {
+        showToast('⏱ Boost chauffe-eau activé pour 1h (coupure auto)', 'success', 3200);
+      } else {
+        showToast(res.error || 'Chauffe-eau Shelly injoignable', 'error', 3500);
+      }
+      return;
+    }
+    const hsDel = e.target.closest('[data-hs-del]');
+    if (hsDel) {
+      const next = home.getHeaterSchedules().filter((x) => x.id !== hsDel.dataset.hsDel);
+      await home.saveHeaterSchedules(next);
+      renderHeaterSchedules();
+      showToast('Créneau chauffage supprimé', 'info', 2200);
+      return;
+    }
     const editWh = e.target.closest('[data-edit-wh]');
     if (editWh) {
       const w = home.getClimateState().waterHeaters.find((x) => x.id === editWh.dataset.editWh);
@@ -1732,6 +2156,38 @@ function bindEvents() {
         showToast(`IP Shelly enregistrée pour ${w.name}`, 'success');
       }
     }
+  });
+
+  // Toggle créneau Planning Chauffage & Ajout
+  $('heater-schedules-list')?.addEventListener('change', async (e) => {
+    const toggle = e.target.closest('[data-hs-toggle]');
+    if (!toggle) return;
+    const id = toggle.dataset.hsToggle;
+    const next = home.getHeaterSchedules().map((item) =>
+      item.id === id ? { ...item, enabled: toggle.checked } : item
+    );
+    await home.saveHeaterSchedules(next);
+    renderHeaterSchedules();
+  });
+
+  $('heater-schedule-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const days = $('hs-days')?.value || 'everyday';
+    const time = $('hs-time')?.value || '07:00';
+    const heaterId = $('hs-heater')?.value || 'all';
+    const mode = $('hs-mode')?.value || 'comfort';
+    const item = {
+      id: `hs_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`,
+      days,
+      time,
+      heaterId,
+      mode,
+      enabled: true,
+    };
+    const next = [...home.getHeaterSchedules(), item];
+    await home.saveHeaterSchedules(next);
+    renderHeaterSchedules();
+    showToast(`Créneau chauffage ajouté (${time})`, 'success', 2400);
   });
 
   // Enrôlement 868 MHz (CC1101 intégré sur ESP32-C6)
@@ -1803,12 +2259,34 @@ function bindEvents() {
 
   $('toggle-vacation').addEventListener('change', async (e) => {
     const vac = e.target.checked;
+    const returnDate = $('input-vacation-return-date')?.value || '';
+    await home.saveVacationConfig({ active: vac, returnDate });
+    if (vac) {
+      await home.setAllWaterHeatersState(false);
+      renderClimateSection();
+    }
     await persistSchedules(
       vac,
       state.schedules,
-      vac ? 'Mode Vacances activé — programmations en pause' : 'Mode Vacances désactivé — horaires actifs'
+      vac
+        ? 'Mode Vacances activé — programmations en pause & 2 chauffe-eau coupés'
+        : 'Mode Vacances désactivé — horaires actifs'
     );
   });
+
+  const saveVacDate = async () => {
+    const returnDate = $('input-vacation-return-date')?.value || '';
+    await home.saveVacationConfig({ active: state.vacationMode, returnDate });
+    showToast(
+      returnDate
+        ? `Date de retour enregistrée (${returnDate} — rallumage chauffe-eau la veille à 20h)`
+        : 'Date de retour effacée',
+      'success',
+      3600
+    );
+  };
+  $('btn-save-vacation-date')?.addEventListener('click', saveVacDate);
+  $('input-vacation-return-date')?.addEventListener('change', saveVacDate);
 
   // Modal Horaire
   $('btn-close-schedule-modal').addEventListener('click', closeScheduleModal);
@@ -1977,6 +2455,34 @@ function bindEvents() {
     }
   });
 
+  // Mise à jour OTA sans fil (#5)
+  $('btn-ota-upload')?.addEventListener('click', async () => {
+    const fileInput = $('input-ota-file');
+    const statusEl = $('ota-status-text');
+    const btn = $('btn-ota-upload');
+    const file = fileInput?.files?.[0];
+    if (!file) {
+      showToast('Sélectionnez d’abord un fichier firmware (.bin)', 'warn');
+      return;
+    }
+    btn.disabled = true;
+    const origLabel = btn.textContent;
+    btn.textContent = 'Envoi OTA…';
+    if (statusEl) statusEl.textContent = `Transfert de ${file.name} (${Math.round(file.size / 1024)} Ko)…`;
+    try {
+      await home.uploadOtaFirmware(file);
+      if (statusEl) statusEl.textContent = '✅ Firmware installé ! L’ESP32-C6 redémarre…';
+      showToast('Mise à jour OTA réussie ! Redémarrage de l’ESP32-C6…', 'success', 5000);
+      fileInput.value = '';
+    } catch (err) {
+      if (statusEl) statusEl.textContent = `❌ ${err?.message || 'Échec OTA'}`;
+      showToast(err?.message || 'Échec de la mise à jour OTA', 'error', 5000);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = origLabel;
+    }
+  });
+
   // Onglet Réglages — Villes & GPS
   $('select-city').addEventListener('change', (e) => {
     const val = e.target.value;
@@ -2123,6 +2629,8 @@ async function bootstrap() {
   home.saveOpenProfaluxConfig({ simulationMode: false });
 
   initTheme();
+  initParentMode();
+  initHeatProtectSetting();
   initShutterSlats();
   initDirectWindowDrag();
   populateCitySelect();
@@ -2131,7 +2639,7 @@ async function bootstrap() {
   registerServiceWorker();
 
   const initialHash = window.location.hash.replace('#', '');
-  if (PAGE_TITLES[initialHash]) {
+  if (!state.parentMode && PAGE_TITLES[initialHash]) {
     switchTab(initialHash);
   } else {
     renderMaisonTab();
@@ -2139,6 +2647,10 @@ async function bootstrap() {
 
   setRangeFill($('position-slider'));
   await loadAllData({ silent: true });
+  home.loadHeaterSchedulesFromRemote().catch(() => {});
+  home.loadVacationConfigFromRemote().then(() => {
+    if (state.activeTab === 'horaires') renderSchedulesTab();
+  }).catch(() => {});
   if (!state.online) {
     await home.syncFromCloud4GState();
   } else {
@@ -2154,6 +2666,7 @@ async function bootstrap() {
     showToast('Configuration Ma Maison importée automatiquement', 'info', 2400);
   }
   startPollingLoop();
+  startWeatherLoop();
 }
 
 bootstrap();

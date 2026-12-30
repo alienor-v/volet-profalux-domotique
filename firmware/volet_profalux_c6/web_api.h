@@ -5,6 +5,7 @@
 #include <WebServer.h>
 #include <HTTPClient.h>
 #include <ESPmDNS.h>
+#include <Update.h>
 #include <time.h>
 #include <stdlib.h>
 
@@ -12,6 +13,7 @@
 #include "zigbee_profalux.h"
 #include "cc1101_profalux.h"
 #include "solar_scheduler.h"
+#include "heater_scheduler.h"
 #include "cloud_relay.h"
 
 // ============================================================================
@@ -235,12 +237,13 @@ setInterval(refresh,2000);
 // ============================================================================
 class VoletWebApi {
 public:
-  void begin(VoletConfig* cfg, ZigbeeProfaluxBridge* zb, SolarScheduler* sched, CC1101Profalux868* cc1101 = nullptr, CloudRelay4G* cloud = nullptr) {
-    _cfg    = cfg;
-    _zb     = zb;
-    _sched  = sched;
-    _cc1101 = cc1101;
-    _cloud  = cloud;
+  void begin(VoletConfig* cfg, ZigbeeProfaluxBridge* zb, SolarScheduler* sched, CC1101Profalux868* cc1101 = nullptr, CloudRelay4G* cloud = nullptr, HeaterScheduler* heaterSched = nullptr) {
+    _cfg         = cfg;
+    _zb          = zb;
+    _sched       = sched;
+    _cc1101      = cc1101;
+    _cloud       = cloud;
+    _heaterSched = heaterSched;
 
     startMdns();
 
@@ -303,6 +306,25 @@ public:
     _server.on("/api/shelly", HTTP_POST, [this]() { handlePostShelly(); });
     _server.on("/api/shelly", HTTP_OPTIONS, [this]() { handleCorsPreflight(); });
 
+    // Endpoints Planning chauffage, Boosts & Retour Vacances
+    _server.on("/api/heater-schedules", HTTP_GET, [this]() { handleGetHeaterSchedules(); });
+    _server.on("/api/heater-schedules", HTTP_POST, [this]() { handlePostHeaterSchedules(); });
+    _server.on("/api/heater-schedules", HTTP_OPTIONS, [this]() { handleCorsPreflight(); });
+    _server.on("/api/heater/boost", HTTP_POST, [this]() { handlePostHeaterBoost(); });
+    _server.on("/api/heater/boost", HTTP_OPTIONS, [this]() { handleCorsPreflight(); });
+    _server.on("/api/shelly/boost", HTTP_POST, [this]() { handlePostShellyBoost(); });
+    _server.on("/api/shelly/boost", HTTP_OPTIONS, [this]() { handleCorsPreflight(); });
+    _server.on("/api/vacation-config", HTTP_GET, [this]() { handleGetVacationConfig(); });
+    _server.on("/api/vacation-config", HTTP_POST, [this]() { handlePostVacationConfig(); });
+    _server.on("/api/vacation-config", HTTP_OPTIONS, [this]() { handleCorsPreflight(); });
+
+    // Endpoint OTA sans fil (upload binaire .bin)
+    _server.on("/api/ota", HTTP_OPTIONS, [this]() { handleCorsPreflight(); });
+    _server.on("/api/ota", HTTP_POST,
+      [this]() { handlePostOtaFinish(); },
+      [this]() { handlePostOtaUpload(); }
+    );
+
     // Route globale : gère tout OPTIONS CORS inconnu et renvoie 404 JSON sinon
     _server.onNotFound([this]() {
       if (_server.method() == HTTP_OPTIONS) {
@@ -318,6 +340,12 @@ public:
 
   void handleClient() {
     _server.handleClient();
+    if (_otaRebootPending && static_cast<long>(millis() - _otaRebootAtMs) >= 0) {
+      _otaRebootPending = false;
+      voletLog("info", "Redémarrage ESP32-C6 après mise à jour OTA...");
+      delay(50);
+      ESP.restart();
+    }
   }
 
 private:
@@ -327,6 +355,11 @@ private:
   SolarScheduler* _sched = nullptr;
   CC1101Profalux868* _cc1101 = nullptr;
   CloudRelay4G* _cloud = nullptr;
+  HeaterScheduler* _heaterSched = nullptr;
+  bool _otaOk = false;
+  String _otaError;
+  bool _otaRebootPending = false;
+  unsigned long _otaRebootAtMs = 0;
 
   void startMdns() {
     if (!_cfg) return;
@@ -450,6 +483,7 @@ private:
     json += "\"cloudOnline\":";       json += (_cloud && _cloud->isOnline()) ? "true" : "false"; json += ",";
     json += "\"cloudLastHttp\":";     json += String(_cloud ? _cloud->getLastHttpCode() : 0); json += ",";
     json += "\"cloudHandled\":";      json += String(_cloud ? _cloud->getHandledCount() : 0); json += ",";
+    json += "\"otaReady\":true,";
     json += "\"uptimeSec\":";         json += String(millis() / 1000UL);
     json += "}";
 
@@ -943,6 +977,169 @@ private:
     bool ok = (code >= 200 && code < 300);
     voletLogf(ok ? "info" : "warn", "Relais Shelly (%s -> %s) HTTP %d", host.c_str(), turnOn ? "ON" : "OFF", code);
     sendJson(ok ? 200 : 502, String("{\"ok\":") + (ok ? "true" : "false") + ",\"http\":" + String(code) + "}");
+  }
+
+  // --------------------------------------------------------------------------
+  // OTA SANS FIL : POST /api/ota (upload binaire .bin)
+  // --------------------------------------------------------------------------
+  void handlePostOtaUpload() {
+    HTTPUpload& upload = _server.upload();
+    if (upload.status == UPLOAD_FILE_START) {
+      _otaOk = false;
+      _otaError = "";
+      voletLogf("info", "OTA : début réception firmware (%s)", upload.filename.c_str());
+      if (!Update.begin(UPDATE_SIZE_UNKNOWN)) {
+        _otaError = Update.errorString();
+        voletLogf("error", "OTA Update.begin échoué : %s", _otaError.c_str());
+      }
+    } else if (upload.status == UPLOAD_FILE_WRITE) {
+      if (_otaError.length() == 0) {
+        if (Update.write(upload.buf, upload.currentSize) != upload.currentSize) {
+          _otaError = Update.errorString();
+          voletLogf("error", "OTA Update.write échoué : %s", _otaError.c_str());
+        }
+      }
+    } else if (upload.status == UPLOAD_FILE_END) {
+      if (_otaError.length() == 0) {
+        if (Update.end(true)) {
+          _otaOk = true;
+          voletLogf("info", "OTA réussi (%u octets). Redémarrage dans 500 ms...", (unsigned)upload.totalSize);
+        } else {
+          _otaError = Update.errorString();
+          voletLogf("error", "OTA Update.end échoué : %s", _otaError.c_str());
+        }
+      }
+    } else if (upload.status == UPLOAD_FILE_ABORTED) {
+      Update.abort();
+      _otaOk = false;
+      _otaError = "Upload OTA interrompu";
+      voletLog("warn", "OTA interrompu par le client.");
+    }
+  }
+
+  void handlePostOtaFinish() {
+    if (_otaOk && !Update.hasError()) {
+      sendJson(200, "{\"ok\":true,\"rebooting\":true}");
+      _otaRebootPending = true;
+      _otaRebootAtMs = millis() + 500UL;
+    } else {
+      String err = _otaError.length() > 0 ? _otaError : String(Update.errorString());
+      if (err.length() == 0) err = "Échec de la mise à jour OTA";
+      sendJson(500, String("{\"ok\":false,\"error\":\"") + jsonEscape(err) + "\"}");
+    }
+  }
+
+  // --------------------------------------------------------------------------
+  // PLANNING CHAUFFAGE & BOOSTS : /api/heater-schedules, /api/heater/boost
+  // --------------------------------------------------------------------------
+  void handleGetHeaterSchedules() {
+    if (!_heaterSched) {
+      sendJson(503, "{\"ok\":false,\"error\":\"Planificateur chauffage indisponible\"}");
+      return;
+    }
+    sendJson(200, _heaterSched->getSchedulesJson());
+  }
+
+  void handlePostHeaterSchedules() {
+    if (!_heaterSched) {
+      sendJson(503, "{\"ok\":false,\"error\":\"Planificateur chauffage indisponible\"}");
+      return;
+    }
+    String body = _server.arg("plain");
+    if (!_heaterSched->updateSchedulesFromJson(body)) {
+      sendJson(400, "{\"ok\":false,\"error\":\"Format JSON du planning chauffage invalide\"}");
+      return;
+    }
+    sendJson(200, _heaterSched->getSchedulesJson());
+  }
+
+  void handlePostHeaterBoost() {
+    if (!_heaterSched || !_zb) {
+      sendJson(503, "{\"ok\":false,\"error\":\"Planificateur chauffage ou Zigbee indisponible\"}");
+      return;
+    }
+    String body = _server.arg("plain");
+    String addrStr;
+    int ep = 1;
+    int minutes = 30;
+    VoletJson::getString(body, "addr", addrStr);
+    VoletJson::getInt(body, "endpoint", ep);
+    VoletJson::getInt(body, "minutes", minutes);
+    addrStr.trim();
+    if (addrStr.length() == 0) {
+      sendJson(400, "{\"ok\":false,\"error\":\"Paramètre addr requis (ex: 0x1234)\"}");
+      return;
+    }
+    minutes = constrain(minutes, 1, 240);
+    ep = constrain(ep, 1, 240);
+    uint16_t addr = static_cast<uint16_t>(strtoul(addrStr.c_str(), nullptr, 0));
+    bool ok = _heaterSched->startHeaterBoost(addr, static_cast<uint8_t>(ep), minutes);
+    if (!ok) {
+      sendJson(503, "{\"ok\":false,\"error\":\"Échec envoi Boost Zigbee NodOn\"}");
+      return;
+    }
+    String resp = "{\"ok\":true,\"addr\":\"";
+    resp += jsonEscape(addrStr);
+    resp += "\",\"endpoint\":";
+    resp += String(ep);
+    resp += ",\"mode\":\"comfort\",\"minutes\":";
+    resp += String(minutes);
+    resp += "}";
+    sendJson(200, resp);
+  }
+
+  // --------------------------------------------------------------------------
+  // CHAUFFE-EAU BOOST & RETOUR VACANCES : /api/shelly/boost, /api/vacation-config
+  // --------------------------------------------------------------------------
+  void handlePostShellyBoost() {
+    if (!_heaterSched) {
+      sendJson(503, "{\"ok\":false,\"error\":\"Gestionnaire Boost indisponible\"}");
+      return;
+    }
+    String body = _server.arg("plain");
+    String host;
+    int minutes = 60;
+    VoletJson::getString(body, "host", host);
+    VoletJson::getInt(body, "minutes", minutes);
+    host.trim();
+    if (host.length() == 0) {
+      sendJson(400, "{\"ok\":false,\"error\":\"Paramètre host requis (ex: http://192.168.1.51)\"}");
+      return;
+    }
+    minutes = constrain(minutes, 1, 480);
+    int httpCode = -1;
+    bool ok = _heaterSched->startShellyBoost(host, minutes, httpCode);
+    String resp = "{\"ok\":";
+    resp += ok ? "true" : "false";
+    resp += ",\"host\":\"";
+    resp += jsonEscape(host);
+    resp += "\",\"minutes\":";
+    resp += String(minutes);
+    resp += ",\"http\":";
+    resp += String(httpCode);
+    resp += "}";
+    sendJson(ok ? 200 : 502, resp);
+  }
+
+  void handleGetVacationConfig() {
+    if (!_heaterSched) {
+      sendJson(503, "{\"ok\":false,\"error\":\"Configuration vacances indisponible\"}");
+      return;
+    }
+    sendJson(200, _heaterSched->getVacationConfigJson());
+  }
+
+  void handlePostVacationConfig() {
+    if (!_heaterSched) {
+      sendJson(503, "{\"ok\":false,\"error\":\"Configuration vacances indisponible\"}");
+      return;
+    }
+    String body = _server.arg("plain");
+    if (!_heaterSched->updateVacationConfigFromJson(body)) {
+      sendJson(400, "{\"ok\":false,\"error\":\"Format JSON de configuration vacances invalide (returnDate: YYYY-MM-DD)\"}");
+      return;
+    }
+    sendJson(200, _heaterSched->getVacationConfigJson());
   }
 
   // --------------------------------------------------------------------------

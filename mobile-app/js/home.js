@@ -10,6 +10,8 @@ const HOME_META_KEY = 'volet_profalux_home_meta_v2';
 const VELUX_CFG_KEY = 'volet_profalux_velux_cfg_v1';
 const OPENPROFALUX_CFG_KEY = 'volet_profalux_openprofalux_cfg_v1';
 const CLIMATE_STORAGE_KEY = 'volet_profalux_climate_v1';
+const HEATER_SCHEDULES_KEY = 'volet_profalux_heater_schedules_v1';
+const VACATION_CFG_KEY = 'volet_profalux_vacation_cfg_v1';
 const CLOUD_RELAY_URL = 'https://ntfy.sh/YOUR_CLOUD_RELAY_TOPIC';
 const CLOUD_STATE_URL = 'https://ntfy.sh/YOUR_CLOUD_STATE_TOPIC/json?poll=1&since=12h';
 const CLOUD_RELAY_SECRET = 'YOUR_CLOUD_RELAY_SECRET';
@@ -1503,11 +1505,8 @@ export class HomeManager {
     if (!h.addr) {
       return { ok: true, simulated: true, mode };
     }
-    const base = (this.api?.getHost?.() || 'http://192.168.1.50').replace(/\/+$/, '');
-    const isLocalServer = typeof window !== 'undefined' && (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost');
-    const url = isLocalServer
-      ? `/proxy?target=${encodeURIComponent(`${base}/api/heater`)}`
-      : `${base}/api/heater`;
+    const base = this._getEsp32BaseUrl();
+    const url = this._buildEsp32Url('/api/heater', base);
     try {
       const ctrl = new AbortController();
       const t = setTimeout(() => ctrl.abort(), 2500);
@@ -1523,6 +1522,236 @@ export class HomeManager {
 
     const ok4g = await this._sendCloudRelay4G({ target: 'heater', addr: h.addr, endpoint: h.endpoint || 1, mode });
     return ok4g ? { ok: true, via: '4g' } : { ok: false, error: 'ESP32-C6 et relais 4G injoignables' };
+  }
+
+  _getEsp32BaseUrl() {
+    const conn = this.primaryApi?.getConnection?.();
+    const host = conn?.host || this.openProfaluxConfig?.host || 'http://192.168.1.50';
+    return String(host).trim().replace(/\/+$/, '');
+  }
+
+  _buildEsp32Url(route, baseOverride = null) {
+    const base = (baseOverride || this._getEsp32BaseUrl()).replace(/\/+$/, '');
+    const isLocalServer = typeof window !== 'undefined' && (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost');
+    const target = `${base}${route}`;
+    return isLocalServer ? `/proxy?target=${encodeURIComponent(target)}` : target;
+  }
+
+  async boostHeater(id, durationMin = 30) {
+    const st = this.getClimateState();
+    const h = st.heaters.find((x) => x.id === id);
+    if (!h) return { ok: false, error: 'Radiateur introuvable' };
+
+    const mins = Math.max(1, Math.min(240, Math.round(Number(durationMin) || 30)));
+    h.mode = 'comfort';
+    h.boostUntil = Date.now() + mins * 60 * 1000;
+    this._saveClimate();
+
+    if (!this._boostTimers) this._boostTimers = new Map();
+    const prevTimer = this._boostTimers.get(`heater:${id}`);
+    if (prevTimer) clearTimeout(prevTimer);
+    this._boostTimers.set(`heater:${id}`, setTimeout(() => {
+      this._boostTimers.delete(`heater:${id}`);
+      const cur = this.getClimateState().heaters.find((x) => x.id === id);
+      if (cur) {
+        cur.boostUntil = 0;
+        this.setHeaterMode(id, 'off').catch(() => {});
+      }
+    }, mins * 60 * 1000));
+
+    // Tenter l'endpoint dédié ESP32 /api/heater/boost
+    try {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 2500);
+      const res = await fetch(this._buildEsp32Url('/api/heater/boost'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: h.id, addr: h.addr || '', endpoint: h.endpoint || 1, durationMin: mins }),
+        signal: ctrl.signal,
+      });
+      clearTimeout(t);
+      if (res.ok) return { ok: true, via: 'esp32_boost', durationMin: mins };
+    } catch { /* fallback vers setHeaterMode */ }
+
+    const fallback = await this.setHeaterMode(id, 'comfort');
+    return { ...fallback, durationMin: mins, fallbackTimer: true };
+  }
+
+  async boostWaterHeater(id, durationMin = 60) {
+    const st = this.getClimateState();
+    const w = st.waterHeaters.find((x) => x.id === id);
+    if (!w) return { ok: false, error: 'Chauffe-eau introuvable' };
+
+    const mins = Math.max(1, Math.min(360, Math.round(Number(durationMin) || 60)));
+    w.on = true;
+    w.boostUntil = Date.now() + mins * 60 * 1000;
+    this._saveClimate();
+
+    if (!this._boostTimers) this._boostTimers = new Map();
+    const prevTimer = this._boostTimers.get(`wh:${id}`);
+    if (prevTimer) clearTimeout(prevTimer);
+    this._boostTimers.set(`wh:${id}`, setTimeout(() => {
+      this._boostTimers.delete(`wh:${id}`);
+      const cur = this.getClimateState().waterHeaters.find((x) => x.id === id);
+      if (cur) {
+        cur.boostUntil = 0;
+        this.setWaterHeaterState(id, false).catch(() => {});
+      }
+    }, mins * 60 * 1000));
+
+    // Tenter l'endpoint dédié ESP32 /api/shelly/boost
+    try {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 2500);
+      const res = await fetch(this._buildEsp32Url('/api/shelly/boost'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: w.id, host: w.host || '', durationMin: mins }),
+        signal: ctrl.signal,
+      });
+      clearTimeout(t);
+      if (res.ok) return { ok: true, via: 'esp32_boost', durationMin: mins };
+    } catch { /* fallback vers setWaterHeaterState */ }
+
+    const fallback = await this.setWaterHeaterState(id, true);
+    return { ...fallback, durationMin: mins, fallbackTimer: true };
+  }
+
+  async setAllWaterHeatersState(turnOn) {
+    const st = this.getClimateState();
+    await Promise.allSettled(st.waterHeaters.map((w) => this.setWaterHeaterState(w.id, turnOn)));
+    return st.waterHeaters.length;
+  }
+
+  // ==========================================================================
+  // PLANNING CHAUFFAGE (/api/heater-schedules + localStorage)
+  // ==========================================================================
+  getHeaterSchedules() {
+    if (!this._heaterSchedules) {
+      try {
+        const raw = localStorage.getItem(HEATER_SCHEDULES_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) this._heaterSchedules = parsed;
+        }
+      } catch { /* ignore */ }
+      if (!this._heaterSchedules) this._heaterSchedules = [];
+    }
+    return this._heaterSchedules;
+  }
+
+  async saveHeaterSchedules(schedules) {
+    this._heaterSchedules = Array.isArray(schedules) ? schedules : [];
+    try {
+      localStorage.setItem(HEATER_SCHEDULES_KEY, JSON.stringify(this._heaterSchedules));
+    } catch { /* ignore */ }
+    this._emit();
+
+    try {
+      await this._fetchJsonQuiet(this._buildEsp32Url('/api/heater-schedules'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ schedules: this._heaterSchedules }),
+      });
+    } catch { /* ignore si ESP32 hors ligne */ }
+    return this._heaterSchedules;
+  }
+
+  async loadHeaterSchedulesFromRemote() {
+    const data = await this._fetchJsonQuiet(this._buildEsp32Url('/api/heater-schedules'));
+    const list = Array.isArray(data) ? data : Array.isArray(data?.schedules) ? data.schedules : null;
+    if (list && list.length > 0) {
+      this._heaterSchedules = list;
+      try {
+        localStorage.setItem(HEATER_SCHEDULES_KEY, JSON.stringify(this._heaterSchedules));
+      } catch { /* ignore */ }
+      this._emit();
+      return true;
+    }
+    return false;
+  }
+
+  // ==========================================================================
+  // CONFIGURATION VACANCES (/api/vacation-config + localStorage)
+  // ==========================================================================
+  getVacationConfig() {
+    if (!this._vacationConfig) {
+      try {
+        const raw = localStorage.getItem(VACATION_CFG_KEY);
+        if (raw) this._vacationConfig = JSON.parse(raw);
+      } catch { /* ignore */ }
+      if (!this._vacationConfig || typeof this._vacationConfig !== 'object') {
+        this._vacationConfig = { active: false, returnDate: '' };
+      }
+    }
+    return { ...this._vacationConfig };
+  }
+
+  async saveVacationConfig(patch = {}) {
+    this._vacationConfig = { ...this.getVacationConfig(), ...patch };
+    try {
+      localStorage.setItem(VACATION_CFG_KEY, JSON.stringify(this._vacationConfig));
+    } catch { /* ignore */ }
+
+    try {
+      await this._fetchJsonQuiet(this._buildEsp32Url('/api/vacation-config'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(this._vacationConfig),
+      });
+    } catch { /* ignore si ESP32 hors ligne */ }
+    return { ...this._vacationConfig };
+  }
+
+  async loadVacationConfigFromRemote() {
+    const data = await this._fetchJsonQuiet(this._buildEsp32Url('/api/vacation-config'));
+    if (data && typeof data === 'object' && ('returnDate' in data || 'active' in data)) {
+      this._vacationConfig = {
+        active: Boolean(data.active),
+        returnDate: typeof data.returnDate === 'string' ? data.returnDate : '',
+      };
+      try {
+        localStorage.setItem(VACATION_CFG_KEY, JSON.stringify(this._vacationConfig));
+      } catch { /* ignore */ }
+      return this.getVacationConfig();
+    }
+    return this.getVacationConfig();
+  }
+
+  // ==========================================================================
+  // MISE À JOUR OTA SANS FIL (POST /api/ota)
+  // ==========================================================================
+  async uploadOtaFirmware(file) {
+    if (!file) throw new Error('Aucun fichier .bin sélectionné');
+    const url = this._buildEsp32Url('/api/ota');
+    const buf = await file.arrayBuffer();
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 90000);
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/octet-stream',
+          'X-File-Name': file.name || 'firmware.bin',
+        },
+        body: buf,
+        signal: ctrl.signal,
+      });
+      clearTimeout(timer);
+      const text = await res.text().catch(() => '');
+      let data = {};
+      try { data = text ? JSON.parse(text) : {}; } catch { data = { raw: text }; }
+      if (!res.ok || data.ok === false) {
+        throw new Error(data.error || `Erreur OTA HTTP ${res.status}`);
+      }
+      return { ok: true, ...data };
+    } catch (err) {
+      clearTimeout(timer);
+      if (err?.name === 'AbortError') {
+        throw new Error('Délai OTA dépassé (90 s)');
+      }
+      throw err;
+    }
   }
 
   async setAllHeatersMode(mode) {

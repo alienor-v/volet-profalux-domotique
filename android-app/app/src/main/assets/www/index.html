@@ -76,6 +76,9 @@
           </div>
         </div>
         <div class="topbar-right">
+          <button class="btn btn-ghost btn-sm parent-exit-btn hidden" id="btn-exit-parent-mode" type="button" title="Quitter le mode simplifié">
+            Mode complet
+          </button>
           <button class="status-pill" id="conn-badge" type="button" title="Paramètres de connexion">
             <span class="pill-dot"></span>
             <span id="conn-badge-text">ESP32-C6</span>
@@ -93,6 +96,55 @@
         <!-- ONGLET 0 : MA MAISON (TOUTES LES PIÈCES + GLOBAL / INDIVIDUEL)  -->
         <!-- =============================================================== -->
         <section class="tab-panel active" id="tab-maison" role="tabpanel">
+          <!-- Barre Météo Cruseilles & Alerte Fenêtres / Pluie -->
+          <div class="maison-top-status">
+            <div class="weather-pill" id="weather-pill" title="Météo en direct à Cruseilles (Open-Meteo)">
+              <span class="weather-pill-icon" id="weather-pill-icon">☀️</span>
+              <span class="weather-pill-text" id="weather-pill-text">Cruseilles · --°C</span>
+            </div>
+            <span class="heat-protect-badge hidden" id="heat-protect-badge">☀️ Protection chaleur active</span>
+          </div>
+
+          <div class="alert-banner alert-warning hidden" id="window-rain-alert" role="alert">
+            <span class="alert-icon" id="window-rain-alert-icon" aria-hidden="true">🪟</span>
+            <div class="alert-body" id="window-rain-alert-body">
+              <strong>Fenêtre de toit ouverte</strong> — Pensez à refermer avant de partir.
+            </div>
+            <button class="btn btn-sm btn-primary" type="button" id="btn-alert-close-windows">Fermer les fenêtres</button>
+          </div>
+
+          <!-- Scènes familiales en 1 clic -->
+          <div class="scenes-grid" id="scenes-grid" aria-label="Scènes familiales rapides">
+            <button class="scene-btn scene-night" type="button" data-scene="goodnight">
+              <span class="scene-emoji" aria-hidden="true">🌙</span>
+              <span class="scene-text">
+                <strong>Bonne nuit</strong>
+                <small>Tout fermer + Éco</small>
+              </span>
+            </button>
+            <button class="scene-btn scene-cinema" type="button" data-scene="cinema">
+              <span class="scene-emoji" aria-hidden="true">🎬</span>
+              <span class="scene-text">
+                <strong>Cinéma</strong>
+                <small>Salon &amp; Cuisine</small>
+              </span>
+            </button>
+            <button class="scene-btn scene-leave" type="button" data-scene="leave">
+              <span class="scene-emoji" aria-hidden="true">🚪</span>
+              <span class="scene-text">
+                <strong>On part</strong>
+                <small>Fenêtres + Éco</small>
+              </span>
+            </button>
+            <button class="scene-btn scene-aeration" type="button" data-scene="aeration" id="btn-scene-aeration">
+              <span class="scene-emoji" aria-hidden="true">💨</span>
+              <span class="scene-text">
+                <strong>Aération 15m</strong>
+                <small id="scene-aeration-countdown">Fenêtres à 50%</small>
+              </span>
+            </button>
+          </div>
+
           <!-- Bandeau de commande globale -->
           <div class="card glass home-hero-card">
             <div class="home-hero-top">
@@ -168,6 +220,42 @@
             </div>
             <div id="climate-heaters-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-bottom:14px;"></div>
             <div id="climate-water-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;"></div>
+
+            <!-- Planning Chauffage -->
+            <div class="heater-schedule-block" id="heater-schedule-block">
+              <div class="heater-schedule-head">
+                <div>
+                  <h3 class="card-title" style="font-size:0.98rem;">Planning Chauffage</h3>
+                  <p class="card-sub" style="margin:2px 0 0;">Créneaux horaires automatiques pour vos radiateurs Fil Pilote.</p>
+                </div>
+              </div>
+              <form class="heater-schedule-form" id="heater-schedule-form">
+                <select id="hs-days" class="input input-sm" aria-label="Jours">
+                  <option value="everyday">Tous les jours</option>
+                  <option value="weekdays">Semaine (Lu-Ve)</option>
+                  <option value="weekend">Week-end (Sa-Di)</option>
+                  <option value="1">Lundi</option>
+                  <option value="2">Mardi</option>
+                  <option value="3">Mercredi</option>
+                  <option value="4">Jeudi</option>
+                  <option value="5">Vendredi</option>
+                  <option value="6">Samedi</option>
+                  <option value="0">Dimanche</option>
+                </select>
+                <input type="time" id="hs-time" class="input input-sm" value="07:00" required aria-label="Heure">
+                <select id="hs-heater" class="input input-sm" aria-label="Radiateur"></select>
+                <select id="hs-mode" class="input input-sm" aria-label="Mode">
+                  <option value="comfort">Confort</option>
+                  <option value="comfort_1">C -1°</option>
+                  <option value="comfort_2">C -2°</option>
+                  <option value="eco">Éco</option>
+                  <option value="frost">Hors-gel</option>
+                  <option value="off">Arrêt</option>
+                </select>
+                <button type="submit" class="btn btn-primary btn-sm">＋ Ajouter</button>
+              </form>
+              <div class="heater-schedules-list" id="heater-schedules-list"></div>
+            </div>
           </div>
         </section>
 
@@ -406,20 +494,29 @@
           </div>
 
           <!-- Mode vacances -->
-          <div class="card glass vacation-card" id="vacation-card">
-            <div class="vacation-info">
-              <div class="soft-icon-badge warm" aria-hidden="true">
-                <svg viewBox="0 0 24 24"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z" fill="currentColor"/></svg>
+          <div class="card glass vacation-card-wrap" id="vacation-card">
+            <div class="vacation-card-top">
+              <div class="vacation-info">
+                <div class="soft-icon-badge warm" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z" fill="currentColor"/></svg>
+                </div>
+                <div>
+                  <h3>Mode Vacances</h3>
+                  <p>Met toutes les programmations en pause et coupe les 2 chauffe-eau Shelly.</p>
+                </div>
               </div>
-              <div>
-                <h3>Mode Vacances</h3>
-                <p>Met toutes les programmations en pause sans les effacer.</p>
+              <label class="switch" aria-label="Activer le mode vacances">
+                <input type="checkbox" id="toggle-vacation">
+                <span class="switch-slider"></span>
+              </label>
+            </div>
+            <div class="vacation-return-row">
+              <label for="input-vacation-return-date">Date de retour (rallumage chauffe-eau la veille à 20h)</label>
+              <div class="input-action-row">
+                <input type="date" id="input-vacation-return-date" class="input input-sm">
+                <button type="button" class="btn btn-secondary btn-sm" id="btn-save-vacation-date">Enregistrer</button>
               </div>
             </div>
-            <label class="switch" aria-label="Activer le mode vacances">
-              <input type="checkbox" id="toggle-vacation">
-              <span class="switch-slider"></span>
-            </label>
           </div>
 
           <!-- Bandeau prochaine action -->
@@ -647,6 +744,17 @@
                 <div class="stat-item"><span>NTP</span><strong id="stat-ntp">—</strong></div>
                 <div class="stat-item"><span>Uptime</span><strong id="stat-uptime">—</strong></div>
               </div>
+
+              <!-- Mise à jour OTA sans fil -->
+              <div class="ota-box">
+                <label for="input-ota-file">Mise à jour firmware sans fil (OTA)</label>
+                <p class="toggle-desc" style="margin-bottom:8px;">Sélectionnez un fichier <code>.bin</code> compilé pour l'ESP32-C6.</p>
+                <div class="ota-row">
+                  <input type="file" id="input-ota-file" accept=".bin" class="input input-sm">
+                  <button class="btn btn-secondary btn-sm" id="btn-ota-upload" type="button">Mettre à jour en Wi-Fi (OTA)</button>
+                </div>
+                <div class="toggle-desc" id="ota-status-text"></div>
+              </div>
             </div>
 
             <!-- 2. Localisation & Soleil -->
@@ -731,6 +839,28 @@
               <div class="segmented-control" role="group" aria-label="Thème visuel">
                 <button class="seg-btn active" id="btn-theme-light" type="button">Clair</button>
                 <button class="seg-btn" id="btn-theme-dark" type="button">Sombre</button>
+              </div>
+
+              <div class="toggle-row" style="margin-top:14px;">
+                <div>
+                  <strong>Mode simplifié (Parents)</strong>
+                  <span class="toggle-desc">Affiche uniquement Ma Maison (Scènes, Pièces, Chauffage) et masque les réglages techniques.</span>
+                </div>
+                <label class="switch" aria-label="Mode simplifié Parents">
+                  <input type="checkbox" id="toggle-parent-mode">
+                  <span class="switch-slider"></span>
+                </label>
+              </div>
+
+              <div class="toggle-row">
+                <div>
+                  <strong>Protection chaleur été ≥ 29 °C</strong>
+                  <span class="toggle-desc">Baisse automatiquement les VELUX aux 3/4 entre 11h et 18h (1×/jour) selon la météo de Cruseilles.</span>
+                </div>
+                <label class="switch" aria-label="Protection chaleur été">
+                  <input type="checkbox" id="toggle-heat-protect" checked>
+                  <span class="switch-slider"></span>
+                </label>
               </div>
 
               <button class="btn btn-primary btn-full hidden" id="btn-pwa-install" type="button">
