@@ -35,10 +35,84 @@
 
 struct Pfx868Shutter {
   char     id[24];
-  uint32_t serial;    // 28-bit ((slot+1) << 12) | 0x067
-  uint16_t counter;   // compteur roulant KeeLoq persisté en NVS
-  bool     enrolled;  // true après au moins un enrôlement ou commande confirmée
+  uint32_t serial;       // 28-bit ((slot+1) << 12) | 0x067
+  uint16_t counter;      // compteur roulant KeeLoq persisté en NVS
+  bool     enrolled;     // true après au moins un enrôlement ou commande confirmée
+  float    pos;          // position estimée 0..100
+  int      targetPos;    // position cible 0..100
+  uint8_t  travelSec;    // durée de course complète (s)
+  bool     moving;
+  uint32_t remoteSerial; // n° de série 28-bit de la télécommande murale physique (écoute RX)
 };
+
+namespace Pfx868RxIsr {
+  static volatile uint32_t g_lastEdgeUs = 0;
+  static volatile uint32_t g_highUs     = 0;
+  static volatile int      g_bitIdx     = -1;
+  static volatile uint64_t g_bitsLo     = 0;
+  static volatile uint8_t  g_bitsHi     = 0;
+  static volatile bool     g_hasFrame   = false;
+  static volatile uint32_t g_rxSerial   = 0;
+  static volatile uint8_t  g_rxBtn      = 0;
+
+  static inline uint8_t rev4Isr(uint8_t b) {
+    return (uint8_t)(((b & 1) << 3) | ((b & 2) << 1) | ((b & 4) >> 1) | ((b & 8) >> 3));
+  }
+
+  static void IRAM_ATTR onGdo0Change() {
+    uint32_t now = micros();
+    uint32_t dur = now - g_lastEdgeUs;
+    g_lastEdgeUs = now;
+    int level = digitalRead(CC1101_PIN_GDO0);
+
+    // Front montant (fin d'un état BAS)
+    if (level == HIGH) {
+      // Détection du header LOW de ~10*te (2000..8500 us)
+      if (dur >= 2000 && dur <= 8500) {
+        g_bitIdx = 0;
+        g_bitsLo = 0;
+        g_bitsHi = 0;
+        g_highUs = 0;
+        return;
+      }
+      if (g_bitIdx >= 0 && g_bitIdx < 66) {
+        uint32_t hi = g_highUs;
+        uint32_t lo = dur;
+        uint32_t sum = hi + lo;
+        if (hi >= 150 && hi <= 1600 && lo >= 150 && lo <= 1600 && sum >= 650 && sum <= 2400) {
+          uint8_t bit = (hi < lo) ? 1 : 0; // PWM Profalux : '1' = short HIGH + long LOW
+          if (g_bitIdx < 64) {
+            if (bit) g_bitsLo |= (1ULL << (63 - g_bitIdx));
+          } else {
+            if (bit) g_bitsHi |= (uint8_t)(1u << (65 - g_bitIdx));
+          }
+          g_bitIdx++;
+          if (g_bitIdx == 66) {
+            // Bits 32..59 = serial 28-bit inversé ; bits 60..63 = rev4(button)
+            uint32_t low32 = (uint32_t)(g_bitsLo & 0xFFFFFFFFULL);
+            uint32_t sr = (low32 >> 4) & 0x0FFFFFFFu;
+            uint32_t serial = 0;
+            for (int k = 0; k < 28; ++k) {
+              if ((sr >> (27 - k)) & 1u) serial |= (1u << k);
+            }
+            uint8_t btn = rev4Isr((uint8_t)(low32 & 0x0Fu));
+            if (serial != 0 && (btn == PFX868_BTN_UP || btn == PFX868_BTN_DOWN || btn == PFX868_BTN_STOP)) {
+              g_rxSerial = serial;
+              g_rxBtn = btn;
+              g_hasFrame = true;
+            }
+            g_bitIdx = -1;
+          }
+        } else {
+          g_bitIdx = -1;
+        }
+      }
+    } else {
+      // Front descendant (fin d'un état HAUT)
+      g_highUs = dur;
+    }
+  }
+}
 
 class CC1101Profalux868 {
 public:
@@ -63,7 +137,8 @@ public:
     if (_partnum == 0x00 && (_version == 0x04 || _version == 0x14 || _version == 0x07)) {
       applyProfaluxOokConfig();
       _detected = true;
-      voletLogf("info", "CC1101 868.425 MHz détecté ! PARTNUM=0x%02X VERSION=0x%02X (3 volets prêts)",
+      startRxListener();
+      voletLogf("info", "CC1101 868.425 MHz détecté ! PARTNUM=0x%02X VERSION=0x%02X (3 volets prêts + écoute RX)",
                 _partnum, _version);
     } else {
       _detected = false;
@@ -78,6 +153,133 @@ public:
   uint8_t  getVersion() const { return _version; }
   uint32_t getFreqKhz() const { return _freqKhz; }
   int      getShutterCount() const { return _shutterCount; }
+  uint32_t getStateVersion() const { return _stateVersion; }
+
+  void startRxListener() {
+    if (!_detected || _rxActive) return;
+    Pfx868RxIsr::g_bitIdx = -1;
+    Pfx868RxIsr::g_hasFrame = false;
+    pinMode(CC1101_PIN_GDO0, INPUT);
+    strobe(0x36); // SIDLE
+    strobe(0x34); // SRX
+    attachInterrupt(digitalPinToInterrupt(CC1101_PIN_GDO0), Pfx868RxIsr::onGdo0Change, CHANGE);
+    _rxActive = true;
+  }
+
+  void stopRxListener() {
+    if (!_rxActive) return;
+    detachInterrupt(digitalPinToInterrupt(CC1101_PIN_GDO0));
+    strobe(0x36); // SIDLE
+    pinMode(CC1101_PIN_GDO0, OUTPUT);
+    digitalWrite(CC1101_PIN_GDO0, LOW);
+    _rxActive = false;
+  }
+
+  bool bindPhysicalRemote(const String& id, uint32_t remoteSerial) {
+    int idx = findShutterIndex(id);
+    if (idx < 0) return false;
+    uint32_t ser = (remoteSerial != 0) ? remoteSerial : _lastRxSerial;
+    if (ser == 0) return false;
+    _shutters[idx].remoteSerial = ser;
+    saveShutterNvs(idx);
+    _stateVersion++;
+    voletLogf("info", "Télécommande physique 0x%07X associée au volet %s", (unsigned)ser, _shutters[idx].id);
+    return true;
+  }
+
+  bool setShutterPosition(const String& id, int pos) {
+    int idx = findShutterIndex(id);
+    if (idx < 0) return false;
+    int p = constrain(pos, 0, 100);
+    _shutters[idx].pos = (float)p;
+    _shutters[idx].targetPos = p;
+    _shutters[idx].moving = false;
+    saveShutterNvs(idx);
+    _stateVersion++;
+    return true;
+  }
+
+  void loop() {
+    unsigned long now = millis();
+
+    // 1. Animation temps réel des volets 868 MHz selon leur vraie durée de course
+    if (_lastLoopMs == 0) _lastLoopMs = now;
+    float dt = (float)(now - _lastLoopMs) / 1000.0f;
+    if (dt >= 0.15f) {
+      _lastLoopMs = now;
+      if (dt > 1.5f) dt = 1.5f;
+      for (int i = 0; i < _shutterCount; ++i) {
+        Pfx868Shutter& sh = _shutters[i];
+        if (!sh.moving) continue;
+        float speed = 100.0f / (float)(sh.travelSec > 0 ? sh.travelSec : 25);
+        float diff = (float)sh.targetPos - sh.pos;
+        float step = speed * dt;
+        if (fabsf(diff) <= step) {
+          sh.pos = (float)sh.targetPos;
+          sh.moving = false;
+          saveShutterNvs(i);
+          _stateVersion++;
+        } else {
+          sh.pos += (diff > 0 ? step : -step);
+        }
+      }
+    }
+
+    // 2. Décodage des trames de télécommandes physiques Profalux 868 MHz
+    if (_detected && Pfx868RxIsr::g_hasFrame) {
+      uint32_t ser = Pfx868RxIsr::g_rxSerial;
+      uint8_t  btn = Pfx868RxIsr::g_rxBtn;
+      Pfx868RxIsr::g_hasFrame = false;
+
+      // Ignorer nos propres numéros de série virtuels et les répétitions < 700ms
+      bool isOwn = false;
+      for (int i = 0; i < _shutterCount; ++i) {
+        if (_shutters[i].serial == ser) { isOwn = true; break; }
+      }
+      if (!isOwn && (ser != _lastRxSerial || btn != _lastRxBtn || (now - _lastRxMs) > 700UL)) {
+        _lastRxSerial = ser;
+        _lastRxBtn = btn;
+        _lastRxMs = now;
+        const char* btnName = (btn == PFX868_BTN_UP) ? "up" : (btn == PFX868_BTN_DOWN) ? "down" : "stop";
+        voletLogf("info", "CC1101 RX 868 MHz : télécommande 0x%07X (%s)", (unsigned)ser, btnName);
+
+        for (int i = 0; i < _shutterCount; ++i) {
+          if (_shutters[i].remoteSerial == ser) {
+            applyTargetFromBtn(_shutters[i], btn);
+            saveShutterNvs(i);
+            _stateVersion++;
+            voletLogf("info", "Sync télécommande physique -> %s (%s)", _shutters[i].id, btnName);
+          }
+        }
+      }
+    }
+  }
+
+  String getShuttersStateJson() const {
+    String json = "[";
+    for (int i = 0; i < _shutterCount; ++i) {
+      if (i > 0) json += ",";
+      char rHex[16];
+      snprintf(rHex, sizeof(rHex), "0x%07X", (unsigned)_shutters[i].remoteSerial);
+      json += "{\"id\":\""; json += jsonEscape(String(_shutters[i].id));
+      json += "\",\"pos\":"; json += String((int)roundf(_shutters[i].pos));
+      json += ",\"target\":"; json += String(_shutters[i].targetPos);
+      json += ",\"moving\":"; json += _shutters[i].moving ? "true" : "false";
+      json += ",\"remoteSerial\":\""; json += rHex;
+      json += "\"}";
+    }
+    json += "]";
+    return json;
+  }
+
+  String getLastRxJson() const {
+    if (_lastRxSerial == 0) return "null";
+    char sHex[16];
+    snprintf(sHex, sizeof(sHex), "0x%07X", (unsigned)_lastRxSerial);
+    const char* btnName = (_lastRxBtn == PFX868_BTN_UP) ? "up" : (_lastRxBtn == PFX868_BTN_DOWN) ? "down" : "stop";
+    unsigned long ageSec = (millis() - _lastRxMs) / 1000UL;
+    return String("{\"serial\":\"") + sHex + "\",\"cmd\":\"" + btnName + "\",\"ageSec\":" + String(ageSec) + "}";
+  }
 
   bool setFreqKhz(uint32_t khz) {
     if (!_detected || khz < 300000 || khz > 928000) return false;
@@ -97,6 +299,7 @@ public:
   // Diagnostic TX (MARCSTATE) + scan RSSI (dBm) sur 868.32..868.45 MHz pendant ~2.5s
   String runRfDiagnosticJson() {
     if (!_detected) return "{\"ok\":false,\"error\":\"CC1101 non détecté\"}";
+    stopRxListener();
 
     // 1. Test passage en TX (MARCSTATE attendu = 0x13)
     strobe(0x36); // SIDLE
@@ -155,6 +358,7 @@ public:
     json += "]}";
 
     setFreqKhz(savedFreq);
+    startRxListener();
     return json;
   }
 
@@ -193,7 +397,9 @@ public:
     Pfx868Shutter& sh = _shutters[idx];
     uint16_t cnt = sh.counter;
     sh.counter = (uint16_t)(cnt + 1);
+    applyTargetFromBtn(sh, btn);
     saveShutterNvs(idx);
+    _stateVersion++;
 
     char bits[68];
     if (!buildProfaluxFrame(sh.serial, btn, cnt, bits)) return false;
@@ -253,6 +459,25 @@ private:
   uint32_t      _txTeUs  = 400; // Nominal HCS300 (plage 260-660 us)
   int           _shutterCount = 3;
   Pfx868Shutter _shutters[PFX868_MAX_SHUTTERS];
+  bool          _rxActive = false;
+  unsigned long _lastLoopMs = 0;
+  uint32_t      _lastRxSerial = 0;
+  uint8_t       _lastRxBtn = 0;
+  unsigned long _lastRxMs = 0;
+  volatile uint32_t _stateVersion = 0;
+
+  static void applyTargetFromBtn(Pfx868Shutter& sh, uint8_t btn) {
+    if (btn == PFX868_BTN_UP) {
+      sh.targetPos = 100;
+      sh.moving = ((int)roundf(sh.pos) != 100);
+    } else if (btn == PFX868_BTN_DOWN) {
+      sh.targetPos = 0;
+      sh.moving = ((int)roundf(sh.pos) != 0);
+    } else if (btn == PFX868_BTN_STOP) {
+      sh.targetPos = (int)roundf(sh.pos);
+      sh.moving = false;
+    }
+  }
 
   void initDefaultShutters() {
     memset(_shutters, 0, sizeof(_shutters));
@@ -261,14 +486,23 @@ private:
     strncpy(_shutters[0].id, "Cuisine", sizeof(_shutters[0].id) - 1);
     _shutters[0].serial = (1u << 12) | 0x067u;
     _shutters[0].counter = 3;
+    _shutters[0].pos = 100.0f;
+    _shutters[0].targetPos = 100;
+    _shutters[0].travelSec = 26;
 
     strncpy(_shutters[1].id, "AncienBureau", sizeof(_shutters[1].id) - 1);
     _shutters[1].serial = (2u << 12) | 0x067u;
     _shutters[1].counter = 3;
+    _shutters[1].pos = 100.0f;
+    _shutters[1].targetPos = 100;
+    _shutters[1].travelSec = 24;
 
     strncpy(_shutters[2].id, "PieceDuFond", sizeof(_shutters[2].id) - 1);
     _shutters[2].serial = (3u << 12) | 0x067u;
     _shutters[2].counter = 3;
+    _shutters[2].pos = 100.0f;
+    _shutters[2].targetPos = 100;
+    _shutters[2].travelSec = 24;
   }
 
   void loadStateFromNvs() {
@@ -277,8 +511,14 @@ private:
     for (int i = 0; i < _shutterCount; ++i) {
       String kCnt = String("cnt_") + i;
       String kEnr = String("enr_") + i;
-      _shutters[i].counter  = prefs.getUShort(kCnt.c_str(), 3);
-      _shutters[i].enrolled = prefs.getBool(kEnr.c_str(), false);
+      String kPos = String("pos_") + i;
+      String kRem = String("rser_") + i;
+      _shutters[i].counter      = prefs.getUShort(kCnt.c_str(), 3);
+      _shutters[i].enrolled     = prefs.getBool(kEnr.c_str(), false);
+      int savedPos              = constrain(prefs.getInt(kPos.c_str(), 100), 0, 100);
+      _shutters[i].pos          = (float)savedPos;
+      _shutters[i].targetPos    = savedPos;
+      _shutters[i].remoteSerial = prefs.getUInt(kRem.c_str(), 0);
     }
     prefs.end();
   }
@@ -289,8 +529,12 @@ private:
     if (!prefs.begin("pfx868", false)) return;
     String kCnt = String("cnt_") + idx;
     String kEnr = String("enr_") + idx;
+    String kPos = String("pos_") + idx;
+    String kRem = String("rser_") + idx;
     prefs.putUShort(kCnt.c_str(), _shutters[idx].counter);
     prefs.putBool(kEnr.c_str(), _shutters[idx].enrolled);
+    prefs.putInt(kPos.c_str(), (int)roundf(_shutters[idx].pos));
+    prefs.putUInt(kRem.c_str(), _shutters[idx].remoteSerial);
     prefs.end();
   }
 
@@ -451,6 +695,7 @@ private:
 
   // ---- Émission OOK PWM sur GDO0 via périphérique matériel RMT (1 us exact, immunisé Wi-Fi/Zigbee) ----
   void txBurst(const char* bits, int repeats, bool firstIsNewPress = true) {
+    stopRxListener();
     const uint16_t te  = (uint16_t)_txTeUs;
     const uint16_t te2 = (uint16_t)(te * 2);
     const uint16_t hdr = (uint16_t)(te * 10);
@@ -515,5 +760,6 @@ private:
     rmt_del_channel(txChan);
     pinMode(CC1101_PIN_GDO0, OUTPUT);
     digitalWrite(CC1101_PIN_GDO0, LOW);
+    startRxListener();
   }
 };

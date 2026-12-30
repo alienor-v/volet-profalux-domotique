@@ -11,6 +11,7 @@ const VELUX_CFG_KEY = 'volet_profalux_velux_cfg_v1';
 const OPENPROFALUX_CFG_KEY = 'volet_profalux_openprofalux_cfg_v1';
 const CLIMATE_STORAGE_KEY = 'volet_profalux_climate_v1';
 const CLOUD_RELAY_URL = 'https://ntfy.sh/YOUR_CLOUD_RELAY_TOPIC';
+const CLOUD_STATE_URL = 'https://ntfy.sh/YOUR_CLOUD_STATE_TOPIC/json?poll=1&since=12h';
 const CLOUD_RELAY_SECRET = 'YOUR_CLOUD_RELAY_SECRET';
 
 export const PILOT_WIRE_MODES = [
@@ -716,15 +717,177 @@ export class HomeManager {
   }
 
   syncPrimaryShutterPosition(pos, moving = false) {
-    const primary = this.devices.find((d) => d.id === 'shutter_1');
-    if (!primary) return;
-    if (primary.position !== pos || primary.moving !== moving) {
-      primary.position = Math.round(pos);
-      primary.moving = moving;
-      if (!moving) primary.targetPosition = primary.position;
+    const primary = this.devices.find((d) => d.protocol === 'esp32') || this.devices.find((d) => d.id === 'shutter_3');
+    if (!primary || !Number.isFinite(Number(pos))) return;
+    const p = Math.max(0, Math.min(100, Math.round(Number(pos))));
+    if (primary.position !== p || primary.moving !== Boolean(moving)) {
+      primary.position = p;
+      primary._posFloat = p;
+      primary.moving = Boolean(moving);
+      if (!moving) primary.targetPosition = p;
       this._saveDevices();
       this._emit();
     }
+  }
+
+  syncFromEspStatus(status) {
+    if (!status) return false;
+    let changed = false;
+
+    // 1. Volet Salon (Zigbee 3.0)
+    const salon = this.devices.find((d) => d.protocol === 'esp32') || this.devices.find((d) => d.id === 'shutter_3');
+    if (salon && Number.isFinite(Number(status.position))) {
+      const p = Math.max(0, Math.min(100, Math.round(Number(status.position))));
+      const t = Number.isFinite(Number(status.targetPosition)) ? Math.max(0, Math.min(100, Math.round(Number(status.targetPosition)))) : p;
+      const mv = Boolean(status.moving);
+      if (Math.abs(salon.position - p) >= 1 || salon.targetPosition !== t || salon.moving !== mv) {
+        salon.position = p;
+        salon._posFloat = p;
+        salon.targetPosition = t;
+        salon.moving = mv;
+        changed = true;
+      }
+    }
+
+    // 2. Volets 868 MHz (Cuisine, AncienBureau, PieceDuFond)
+    if (Array.isArray(status.shutters868)) {
+      for (const s868 of status.shutters868) {
+        const dev = this.devices.find((d) => d.protocol === 'openprofalux' && String(d.openProfaluxId || '').toLowerCase() === String(s868.id || '').toLowerCase());
+        if (!dev) continue;
+        const p = Math.max(0, Math.min(100, Math.round(Number(s868.pos))));
+        const t = Number.isFinite(Number(s868.target)) ? Math.max(0, Math.min(100, Math.round(Number(s868.target)))) : p;
+        const mv = Boolean(s868.moving);
+        if (Math.abs(dev.position - p) >= 1 || dev.targetPosition !== t || dev.moving !== mv || dev.remoteSerial !== s868.remoteSerial) {
+          dev.position = p;
+          dev._posFloat = p;
+          dev.targetPosition = t;
+          dev.moving = mv;
+          dev.remoteSerial = s868.remoteSerial || '0x0000000';
+          changed = true;
+        }
+      }
+    }
+
+    this.lastRxRemote = status.lastRxRemote || null;
+    if (changed) {
+      if (this.devices.some((d) => d.moving)) this._ensureAnimationLoop();
+      this._saveDevices();
+      this._emit();
+    }
+    return changed;
+  }
+
+  async _getCloudText4G(url) {
+    if (typeof window !== 'undefined' && window.AndroidRelay && typeof window.AndroidRelay.get4g === 'function') {
+      return await new Promise((resolve, reject) => {
+        if (!window.__androidGetPending) window.__androidGetPending = new Map();
+        const reqId = Math.floor(Math.random() * 1000000000);
+        const timer = setTimeout(() => {
+          window.__androidGetPending.delete(reqId);
+          reject(new Error('timeout'));
+        }, 6000);
+        window.__onAndroidGetResult = (id, ok, _code, body) => {
+          const entry = window.__androidGetPending.get(id);
+          if (!entry) return;
+          window.__androidGetPending.delete(id);
+          clearTimeout(entry.timer);
+          if (ok) entry.resolve(body || '');
+          else entry.reject(new Error('http'));
+        };
+        window.__androidGetPending.set(reqId, { resolve, reject, timer });
+        window.AndroidRelay.get4g(reqId, url);
+      });
+    }
+    const isLocalServer = typeof window !== 'undefined' && (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost');
+    const target = isLocalServer ? `/proxy?target=${encodeURIComponent(url)}` : url;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 5000);
+    const res = await fetch(target, { signal: ctrl.signal });
+    clearTimeout(timer);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return await res.text();
+  }
+
+  async syncFromCloud4GState() {
+    try {
+      const txt = await this._getCloudText4G(CLOUD_STATE_URL);
+      if (!txt) return false;
+      const lines = txt.trim().split('\n').filter(Boolean);
+      let latest = null;
+      for (let i = lines.length - 1; i >= 0; --i) {
+        try {
+          const obj = JSON.parse(lines[i]);
+          if (obj.event === 'message' && obj.message) {
+            latest = JSON.parse(obj.message);
+            break;
+          }
+        } catch { /* ignore */ }
+      }
+      if (!latest) return false;
+      return this.syncFromEspStatus({
+        position: latest.salon,
+        targetPosition: latest.salonTarget,
+        moving: latest.salon !== latest.salonTarget,
+        shutters868: Array.isArray(latest.s868) ? latest.s868 : [],
+      });
+    } catch {
+      return false;
+    }
+  }
+
+  async syncVeluxLivePositions() {
+    try {
+      const res = await this._callVeluxBridge('/velux/status');
+      if (!res || !res.ok || !Array.isArray(res.accessories)) return false;
+      let changed = false;
+      for (const acc of res.accessories) {
+        const pos = Number(acc.currentPosition ?? acc.position);
+        if (!Number.isFinite(pos)) continue;
+        const p = Math.max(0, Math.min(100, Math.round(pos)));
+        for (const dev of this.devices) {
+          if (dev.protocol !== 'velux_active') continue;
+          if (dev.hapShutter && dev.hapShutter.aid === acc.aid) {
+            if (!dev.moving && Math.abs(dev.position - p) >= 2) {
+              dev.position = p;
+              dev._posFloat = p;
+              dev.targetPosition = p;
+              changed = true;
+            }
+          }
+          if (dev.hasWindow && dev.hapWindow && dev.hapWindow.aid === acc.aid) {
+            if (!dev.moving && Math.abs(dev.windowPosition - p) >= 2) {
+              dev.windowPosition = p;
+              dev._winPosFloat = p;
+              dev.targetWindowPosition = p;
+              changed = true;
+            }
+          }
+        }
+      }
+      if (changed) {
+        this._saveDevices();
+        this._emit();
+      }
+      return changed;
+    } catch {
+      return false;
+    }
+  }
+
+  async bindPhysicalRemote(openProfaluxId, serial = '') {
+    const base = (this.openProfaluxConfig?.host || 'http://192.168.1.50').replace(/\/+$/, '');
+    const isLocalServer = typeof window !== 'undefined' && (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost');
+    const url = isLocalServer
+      ? `/proxy?target=${encodeURIComponent(`${base}/api/cc1101/bind-remote`)}`
+      : `${base}/api/cc1101/bind-remote`;
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: openProfaluxId, serial }),
+    });
+    const json = await res.json();
+    if (!res.ok || !json.ok) throw new Error(json?.error || `HTTP ${res.status}`);
+    return json;
   }
 
   updateDeviceMeta(id, patch) {

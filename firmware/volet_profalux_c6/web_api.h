@@ -292,6 +292,10 @@ public:
     _server.on("/api/cc1101/diag", HTTP_OPTIONS, [this]() { handleCorsPreflight(); });
     _server.on("/api/cc1101/freq", HTTP_POST, [this]() { handlePostCC1101Freq(); });
     _server.on("/api/cc1101/freq", HTTP_OPTIONS, [this]() { handleCorsPreflight(); });
+    _server.on("/api/cc1101/bind-remote", HTTP_POST, [this]() { handlePostCC1101BindRemote(); });
+    _server.on("/api/cc1101/bind-remote", HTTP_OPTIONS, [this]() { handleCorsPreflight(); });
+    _server.on("/api/cc1101/set-pos", HTTP_POST, [this]() { handlePostCC1101SetPos(); });
+    _server.on("/api/cc1101/set-pos", HTTP_OPTIONS, [this]() { handleCorsPreflight(); });
 
     // Endpoints Chauffage Fil Pilote Zigbee (NodOn SIN-4-FP-21) & Chauffe-eau Shelly
     _server.on("/api/heater", HTTP_POST, [this]() { handlePostHeater(); });
@@ -441,6 +445,8 @@ private:
     json += "\"vacationMode\":";      json += vacMode ? "true" : "false";           json += ",";
     json += "\"nextSchedule\":";      json += nextSchJson;                          json += ",";
     json += "\"cc1101Detected\":";    json += (_cc1101 && _cc1101->isDetected()) ? "true" : "false"; json += ",";
+    json += "\"shutters868\":";       json += (_cc1101 ? _cc1101->getShuttersStateJson() : String("[]")); json += ",";
+    json += "\"lastRxRemote\":";      json += (_cc1101 ? _cc1101->getLastRxJson() : String("null")); json += ",";
     json += "\"cloudOnline\":";       json += (_cloud && _cloud->isOnline()) ? "true" : "false"; json += ",";
     json += "\"cloudLastHttp\":";     json += String(_cloud ? _cloud->getLastHttpCode() : 0); json += ",";
     json += "\"cloudHandled\":";      json += String(_cloud ? _cloud->getHandledCount() : 0); json += ",";
@@ -839,6 +845,40 @@ private:
       return;
     }
     sendJson(200, String("{\"ok\":true,\"freqKhz\":") + String(khz) + "}");
+  }
+
+  void handlePostCC1101BindRemote() {
+    if (!_cc1101 || !_cc1101->isDetected()) {
+      sendJson(503, "{\"ok\":false,\"error\":\"CC1101 non détecté\"}");
+      return;
+    }
+    String body = _server.arg("plain");
+    String id, serStr;
+    VoletJson::getString(body, "id", id);
+    VoletJson::getString(body, "serial", serStr);
+    uint32_t ser = serStr.length() > 0 ? (uint32_t)strtoul(serStr.c_str(), nullptr, 0) : 0;
+    if (id.length() == 0 || !_cc1101->bindPhysicalRemote(id, ser)) {
+      sendJson(400, "{\"ok\":false,\"error\":\"Appuie d'abord sur la télécommande murale puis associe le volet\"}");
+      return;
+    }
+    sendJson(200, String("{\"ok\":true,\"id\":\"") + jsonEscape(id) + "\"}");
+  }
+
+  void handlePostCC1101SetPos() {
+    if (!_cc1101) {
+      sendJson(503, "{\"ok\":false,\"error\":\"CC1101 indisponible\"}");
+      return;
+    }
+    String body = _server.arg("plain");
+    String id;
+    int pos = 100;
+    VoletJson::getString(body, "id", id);
+    VoletJson::getInt(body, "position", pos);
+    if (id.length() == 0 || !_cc1101->setShutterPosition(id, pos)) {
+      sendJson(400, "{\"ok\":false,\"error\":\"Volet 868 MHz inconnu\"}");
+      return;
+    }
+    sendJson(200, String("{\"ok\":true,\"id\":\"") + jsonEscape(id) + "\",\"position\":" + String(constrain(pos, 0, 100)) + "}");
   }
 
   static int parsePilotWireMode(const String& m) {

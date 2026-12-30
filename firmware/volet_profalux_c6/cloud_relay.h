@@ -17,6 +17,10 @@
 // - Pilote le Volet Salon (Zigbee) ET relaie en Wi-Fi local vers OpenProfalux
 //   (avec résolution mDNS automatique si l'adresse est en .local)
 // ============================================================================
+#ifndef CLOUD_STATE_TOPIC
+  #define CLOUD_STATE_TOPIC "YOUR_CLOUD_STATE_TOPIC"
+#endif
+
 class CloudRelay4G {
 public:
   void begin(ZigbeeProfaluxBridge* zb, CC1101Profalux868* cc1101 = nullptr) {
@@ -56,6 +60,8 @@ private:
   volatile bool _lastPollOk = false;
   volatile int _lastHttpCode = 0;
   volatile uint32_t _handledCount = 0;
+  uint32_t _lastPublishedVer = 0;
+  unsigned long _lastPublishMs = 0;
   portMUX_TYPE _qMux = portMUX_INITIALIZER_UNLOCKED;
   String _queue[QUEUE_CAP];
   size_t _qHead = 0;
@@ -378,6 +384,7 @@ private:
           lineBuf += c;
         }
       }
+      maybePublishState();
       if ((millis() - lastRxMs) > 120000UL) {
         break;
       }
@@ -387,6 +394,38 @@ private:
     client.stop();
     _lastPollOk = false;
     vTaskDelay(pdMS_TO_TICKS(4000));
+  }
+
+  void maybePublishState() {
+    uint32_t ver = (_zb ? _zb->getStateVersion() : 0) + (_cc1101 ? _cc1101->getStateVersion() : 0);
+    unsigned long now = millis();
+    if (ver == _lastPublishedVer && _lastPublishMs != 0) return;
+    if (_lastPublishMs != 0 && (now - _lastPublishMs) < 2000UL) return;
+    if (WiFi.status() != WL_CONNECTED) return;
+
+    String body = "{";
+    body += "\"salon\":";       body += String(_zb ? _zb->getPosition() : 100);
+    body += ",\"salonTarget\":"; body += String(_zb ? _zb->getTargetPosition() : 100);
+    body += ",\"s868\":";       body += (_cc1101 ? _cc1101->getShuttersStateJson() : String("[]"));
+    body += ",\"ts\":";         body += String((unsigned long)time(nullptr));
+    body += "}";
+
+    WiFiClient pubClient;
+    if (pubClient.connect("ntfy.sh", 80, 3000)) {
+      pubClient.print(String("POST /") + CLOUD_STATE_TOPIC + " HTTP/1.0\r\n"
+                      "Host: ntfy.sh\r\n"
+                      "Content-Type: text/plain; charset=utf-8\r\n"
+                      "Content-Length: " + String(body.length()) + "\r\n"
+                      "Connection: close\r\n\r\n");
+      pubClient.print(body);
+      unsigned long t0 = millis();
+      while (pubClient.connected() && !pubClient.available() && (millis() - t0) < 1500UL) {
+        vTaskDelay(pdMS_TO_TICKS(10));
+      }
+      pubClient.stop();
+      _lastPublishedVer = ver;
+      _lastPublishMs = now;
+    }
   }
 
   void runLoop() {

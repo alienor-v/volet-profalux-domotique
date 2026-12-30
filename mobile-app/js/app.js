@@ -1361,7 +1361,8 @@ function handleStatusUpdate(newStatus) {
   if (typeof newStatus.vacationMode === 'boolean') {
     state.vacationMode = newStatus.vacationMode;
   }
-  home.syncPrimaryShutterPosition(newStatus.position, Boolean(newStatus.moving));
+  home.syncFromEspStatus(newStatus);
+  renderRxRemoteStatus(newStatus?.lastRxRemote);
   renderConnectionIndicators();
   if (state.activeTab === 'maison') renderMaisonTab();
   renderVoletTab();
@@ -1407,26 +1408,48 @@ async function loadAllData({ silent = false } = {}) {
   }
 }
 
+function renderRxRemoteStatus(rx) {
+  const el = $('rx-remote-status');
+  if (!el) return;
+  if (rx && rx.serial) {
+    const cmdFr = rx.cmd === 'up' ? 'Monter' : rx.cmd === 'down' ? 'Descendre' : 'Stop';
+    el.innerHTML = `Dernière télécommande entendue : <strong>${rx.serial}</strong> (${cmdFr}, il y a ${rx.ageSec ?? 0}s) — clique sur le volet correspondant :`;
+  } else {
+    el.textContent = "Appuie sur un bouton d'une télécommande murale Profalux, puis associe-la au bon volet :";
+  }
+}
+
 function startPollingLoop() {
   if (state.pollTimer) clearInterval(state.pollTimer);
+  let tick = 0;
+  let last4gSyncMs = 0;
   state.pollTimer = setInterval(async () => {
+    tick++;
     const conn = api.getConnection();
-    // En simulation, onStateChange pousse déjà chaque changement ; on rafraîchit juste l'horloge
     if (conn.simulationMode) {
       const st = await api.getStatus();
       handleStatusUpdate(st);
       return;
     }
 
-    // En mode réel, polling régulier
+    // En mode réel, polling régulier Wi-Fi + synchro VELUX + secours synchro état 4G
     try {
       const st = await api.getStatus();
       handleStatusUpdate(st);
+      if (tick % 3 === 0) {
+        home.syncVeluxLivePositions().catch(() => {});
+      }
     } catch {
+      const wasOnline = state.online;
       if (state.online) {
         state.online = false;
         renderConnectionIndicators();
         renderDeviceStats();
+      }
+      const now = Date.now();
+      if (wasOnline || (now - last4gSyncMs) >= 8000) {
+        last4gSyncMs = now;
+        home.syncFromCloud4GState().catch(() => {});
       }
     }
   }, 2500);
@@ -2061,6 +2084,21 @@ function bindEvents() {
     }
   });
 
+  // Association 1-clic des télécommandes murales physiques 868 MHz (écoute RX CC1101)
+  const bindRxBtn = (btnId, shutterId, label) => {
+    $(btnId)?.addEventListener('click', async () => {
+      try {
+        await home.bindPhysicalRemote(shutterId);
+        showToast(`Télécommande murale associée à ${label} ✓`, 'success', 3000);
+      } catch (err) {
+        showToast(err?.message || "Appuie d'abord sur la télécommande murale", 'error', 4000);
+      }
+    });
+  };
+  bindRxBtn('btn-bind-rx-cuisine', 'Cuisine', 'Volet Cuisine');
+  bindRxBtn('btn-bind-rx-bureau', 'AncienBureau', 'Ancien bureau');
+  bindRxBtn('btn-bind-rx-fond', 'PieceDuFond', 'Pièce du fond');
+
   // Écouteur temps réel du simulateur / API & Maison
   api.onStateChange((updatedStatus) => {
     handleStatusUpdate(updatedStatus);
@@ -2097,6 +2135,11 @@ async function bootstrap() {
 
   setRangeFill($('position-slider'));
   await loadAllData({ silent: true });
+  if (!state.online) {
+    await home.syncFromCloud4GState();
+  } else {
+    home.syncVeluxLivePositions().catch(() => {});
+  }
   const syncInfo = await home.syncFromRemote();
   syncVeluxForm();
   renderMaisonTab();

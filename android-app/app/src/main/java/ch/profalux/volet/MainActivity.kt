@@ -94,6 +94,38 @@ class MainActivity : AppCompatActivity() {
                     }
                 }
             }
+
+            @JavascriptInterface
+            fun get4g(reqId: Int, urlStr: String) {
+                thread(start = true) {
+                    var ok = false
+                    var code = -1
+                    var bodyOut = ""
+                    try {
+                        val conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
+                            requestMethod = "GET"
+                            connectTimeout = 5000
+                            readTimeout = 5000
+                            setRequestProperty("User-Agent", "VoletProfalux-Android/1.0")
+                        }
+                        code = conn.responseCode
+                        ok = code in 200..299
+                        if (ok) {
+                            bodyOut = conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                        }
+                        conn.disconnect()
+                    } catch (_: Exception) {
+                        ok = false
+                    }
+                    val jsBody = JSONObject.quote(bodyOut)
+                    webView.post {
+                        webView.evaluateJavascript(
+                            "window.__onAndroidGetResult && window.__onAndroidGetResult($reqId, $ok, $code, $jsBody);",
+                            null
+                        )
+                    }
+                }
+            }
         }, "AndroidRelay")
         webView.loadUrl("https://appassets.androidplatform.net/assets/www/index.html")
 

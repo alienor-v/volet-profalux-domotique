@@ -120,6 +120,9 @@ public:
     // 3. Interpolation fluide de la position estimée pendant un mouvement
     if (_moving) {
       updateEstimatedPosition(now);
+    } else if (_stackReady && _paired && (now - _lastPosPollMs) >= 12000UL) {
+      _lastPosPollMs = now;
+      pollMotorPosition();
     }
 
     // 4. Relance automatique de la formation réseau si le démarrage a échoué
@@ -288,6 +291,7 @@ public:
       _moving = false;
       _targetPosition = _position;
       _explicitStopped = (_position > 0 && _position < 100);
+      _stateVersion++;
       saveLastPositionToNvs(_position);
     }
     return anySent;
@@ -385,6 +389,7 @@ public:
   int getPosition() const { return _position; }
   int getTargetPosition() const { return _targetPosition; }
   bool isMoving() const { return _moving; }
+  uint32_t getStateVersion() const { return _stateVersion; }
 
   String getStateString() const {
     if (_moving) {
@@ -521,6 +526,12 @@ public:
           findShutterByShortAddr(report->src_address.u.short_addr) >= 0) {
         onAttributeReport(report);
       }
+    } else if (callbackId == ESP_ZB_CORE_CMD_READ_ATTR_RESP_CB_ID && message != nullptr) {
+      const auto* resp = reinterpret_cast<const esp_zb_zcl_cmd_read_attr_resp_message_t*>(message);
+      if (resp->info.status == ESP_ZB_ZCL_STATUS_SUCCESS &&
+          findShutterByShortAddr(resp->info.src_address.u.short_addr) >= 0) {
+        onReadAttrResponse(resp);
+      }
     }
     return ESP_OK;
   }
@@ -546,6 +557,8 @@ private:
 
   // État et position du volet (0 = fermé, 100 = ouvert)
   int _position = 100;
+  volatile uint32_t _stateVersion = 0;
+  unsigned long _lastPosPollMs = 0;
   float _currentPosFloat = 100.0f;
   int _targetPosition = 100;
   bool _moving = false;
@@ -746,6 +759,7 @@ private:
     } else {
       _moving = true;
     }
+    _stateVersion++;
   }
 
   void updateEstimatedPosition(unsigned long nowMs) {
@@ -991,6 +1005,7 @@ private:
         _currentPosFloat = static_cast<float>(openPct);
         _targetPosition = openPct;
         _moving = false;
+        _stateVersion++;
         savePairingToNvs();
         voletLogf("info", "Retour moteur Profalux #%d (0x0102) : position=%d%%.", slot + 1, openPct);
       }
@@ -1005,8 +1020,58 @@ private:
       _currentPosFloat = static_cast<float>(openPct);
       _targetPosition = openPct;
       _moving = false;
+      _stateVersion++;
       savePairingToNvs();
       voletLogf("info", "Retour moteur Profalux #%d (0x0008) : position=%d%%.", slot + 1, openPct);
+    }
+  }
+
+  void pollMotorPosition() {
+    if (!_stackReady || _shutterCount == 0) return;
+    if (!esp_zb_lock_acquire(pdMS_TO_TICKS(50))) return;
+    for (uint8_t i = 0; i < _shutterCount; ++i) {
+      if (!_shutters[i].active || _shutters[i].isHeater) continue;
+      // Interroge uniquement le vrai moteur (endpoint >= 2 ou premier volet)
+      if (_shutterCount > 1 && _shutters[i].endpoint < 2) continue;
+      uint16_t attrId = ESP_ZB_ZCL_ATTR_WINDOW_COVERING_CURRENT_POSITION_LIFT_PERCENTAGE_ID;
+      esp_zb_zcl_read_attr_cmd_t req = {};
+      req.zcl_basic_cmd.dst_addr_u.addr_short = _shutters[i].shortAddr;
+      req.zcl_basic_cmd.dst_endpoint          = _shutters[i].endpoint;
+      req.zcl_basic_cmd.src_endpoint          = ZB_COORD_ENDPOINT;
+      req.address_mode                        = ESP_ZB_APS_ADDR_MODE_16_ENDP_PRESENT;
+      req.clusterID                           = ESP_ZB_ZCL_CLUSTER_ID_WINDOW_COVERING;
+      req.direction                           = ESP_ZB_ZCL_CMD_DIRECTION_TO_SRV;
+      req.attr_number                         = 1;
+      req.attr_field                          = &attrId;
+      esp_zb_zcl_read_attr_cmd_req(&req);
+      break;
+    }
+    esp_zb_lock_release();
+  }
+
+  void onReadAttrResponse(const esp_zb_zcl_cmd_read_attr_resp_message_t* resp) {
+    if (!resp) return;
+    bool inverted = (_cfg != nullptr && _cfg->invertDirection);
+    int slot = findShutterByShortAddr(resp->info.src_address.u.short_addr);
+    for (auto* v = resp->variables; v != nullptr; v = v->next) {
+      if (v->status != ESP_ZB_ZCL_STATUS_SUCCESS || !v->attribute.data.value) continue;
+      if (resp->info.cluster == ESP_ZB_ZCL_CLUSTER_ID_WINDOW_COVERING &&
+          v->attribute.id == ESP_ZB_ZCL_ATTR_WINDOW_COVERING_CURRENT_POSITION_LIFT_PERCENTAGE_ID) {
+        uint8_t zclClosedPct = *reinterpret_cast<const uint8_t*>(v->attribute.data.value);
+        if (zclClosedPct <= 100) {
+          int openPct = inverted ? static_cast<int>(zclClosedPct) : (100 - static_cast<int>(zclClosedPct));
+          if (abs(openPct - _position) >= 2) {
+            if (slot >= 0) _shutters[slot].position = openPct;
+            _position = openPct;
+            _currentPosFloat = static_cast<float>(openPct);
+            _targetPosition = openPct;
+            _moving = false;
+            _stateVersion++;
+            savePairingToNvs();
+            voletLogf("info", "Sync moteur Salon (Zigbee) : position réelle=%d%%.", openPct);
+          }
+        }
+      }
     }
   }
 

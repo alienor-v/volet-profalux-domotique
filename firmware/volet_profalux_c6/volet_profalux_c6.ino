@@ -306,6 +306,7 @@ void setup() {
 void loop() {
   webApi.handleClient();
   cloudRelay.loop();
+  cc1101Bridge.loop();
   zigbeeBridge.loop();
   handleWifiAndNtp();
   handleBootButton();
