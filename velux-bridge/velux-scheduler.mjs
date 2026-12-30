@@ -156,6 +156,21 @@ export function startVeluxScheduler(options = {}) {
         } catch (err) {
           logFn(`Erreur exécution "${rule.name}" : ${err?.message || err}`);
         }
+        // Renfort anti-perte radio sur le Salon Zigbee 4s après le déclenchement ESP32
+        const action = String(rule.action || '').toLowerCase();
+        if (action === 'open' || action === 'close' || action === 'position') {
+          setTimeout(() => {
+            fetch(`${esp32Base}/api/control`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                action,
+                position: action === 'position' ? Number(rule.position ?? 50) : undefined,
+                shutter: 0,
+              }),
+            }).catch(() => {});
+          }, 4000);
+        }
         break;
       }
     }
