@@ -313,6 +313,14 @@ export async function getBridgeStatus({ force = false } = {}) {
   if (!force && statusCache && (now - statusCacheAt) < STATUS_CACHE_TTL_MS) {
     return overlayLiveMotion(statusCache);
   }
+  // Stale-while-revalidate : si un cache récent (< 90s) existe, on répond immédiatement
+  // au téléphone sans le faire attendre et on rafraîchit en arrière-plan !
+  if (!force && statusCache && (now - statusCacheAt) < 90_000) {
+    if (!statusInFlight) {
+      getBridgeStatus({ force: true }).catch(() => {});
+    }
+    return overlayLiveMotion(statusCache);
+  }
   if (statusInFlight) {
     const res = await statusInFlight;
     return overlayLiveMotion(res);
