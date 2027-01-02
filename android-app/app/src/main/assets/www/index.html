@@ -16,7 +16,7 @@
   <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
   <link rel="apple-touch-icon" href="./icons/icon.svg">
 
-  <link rel="stylesheet" href="./css/styles.css?v=10">
+  <link rel="stylesheet" href="./css/styles.css?v=22">
 </head>
 <body>
   <div class="app-shell">
@@ -521,37 +521,13 @@
 
           <!-- Planning Chauffage & Sèche-serviette (NodOn Fil Pilote) -->
           <div class="card glass" id="heater-schedule-block" style="margin-top:16px;">
-            <div class="heater-schedule-head">
+            <div class="card-header-row" style="margin-bottom:10px;">
               <div>
                 <h3 class="card-title">Horaires Chauffage &amp; Sèche-serviette</h3>
-                <p class="card-sub">Programmation hebdomadaire pour vos 3 radiateurs et votre sèche-serviette.</p>
+                <p class="card-sub">Choisis par pièce, par type ou radiateur par radiateur avec un mode propre à chacun.</p>
               </div>
+              <button type="button" class="btn btn-primary btn-sm" id="btn-add-heater-schedule">＋ Nouveau créneau</button>
             </div>
-            <form class="heater-schedule-form" id="heater-schedule-form" style="margin-top:12px;">
-              <select id="hs-days" class="input input-sm" aria-label="Jours">
-                <option value="everyday">Tous les jours</option>
-                <option value="weekdays">Semaine (Lu-Ve)</option>
-                <option value="weekend">Week-end (Sa-Di)</option>
-                <option value="1">Lundi</option>
-                <option value="2">Mardi</option>
-                <option value="3">Mercredi</option>
-                <option value="4">Jeudi</option>
-                <option value="5">Vendredi</option>
-                <option value="6">Samedi</option>
-                <option value="0">Dimanche</option>
-              </select>
-              <input type="time" id="hs-time" class="input input-sm" value="07:00" required aria-label="Heure">
-              <select id="hs-heater" class="input input-sm" aria-label="Radiateur ou sèche-serviette"></select>
-              <select id="hs-mode" class="input input-sm" aria-label="Mode">
-                <option value="comfort">Confort</option>
-                <option value="comfort_1">C -1°</option>
-                <option value="comfort_2">C -2°</option>
-                <option value="eco">Éco</option>
-                <option value="frost">Hors-gel</option>
-                <option value="off">Arrêt</option>
-              </select>
-              <button type="submit" class="btn btn-primary btn-sm">＋ Ajouter</button>
-            </form>
             <div class="heater-schedules-list" id="heater-schedules-list"></div>
           </div>
 
@@ -1187,6 +1163,91 @@
     </div>
   </div>
 
+  <!-- MODAL : CRÉER / MODIFIER UN CRÉNEAU CHAUFFAGE -->
+  <div class="modal-backdrop hidden" id="heater-rule-modal" role="dialog" aria-modal="true" aria-labelledby="hrule-modal-title">
+    <div class="modal-card glass">
+      <div class="modal-header">
+        <h2 id="hrule-modal-title">Nouveau créneau chauffage</h2>
+        <button class="icon-btn" id="btn-close-hrule-modal" type="button" aria-label="Fermer">✕</button>
+      </div>
+
+      <form id="heater-rule-form" class="modal-body">
+        <input type="hidden" id="hrule-id">
+
+        <div class="form-group">
+          <label for="hrule-name">Nom du créneau</label>
+          <input type="text" id="hrule-name" class="input" placeholder="Ex : Matin semaine, Douche, Nuit éco" maxlength="40" required>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="hrule-time">Heure</label>
+            <input type="time" id="hrule-time" class="input" value="07:00" required>
+          </div>
+          <div class="form-group">
+            <label for="hrule-mode">Mode par défaut</label>
+            <select id="hrule-mode" class="input">
+              <option value="comfort">Confort</option>
+              <option value="comfort_1">Confort -1°</option>
+              <option value="comfort_2">Confort -2°</option>
+              <option value="eco">Éco</option>
+              <option value="frost">Hors-gel</option>
+              <option value="off">Arrêt</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <div class="slider-header">
+            <label>Radiateurs &amp; sèche-serviette concernés</label>
+            <span class="mini-badge" id="hrule-targets-summary">Tous (4)</span>
+          </div>
+          <div class="targets-picker" id="hrule-targets-picker">
+            <div class="targets-quick-label">Sélection rapide par type</div>
+            <div class="targets-quick-row" id="hrule-targets-types">
+              <button type="button" class="chip-btn chip-sm" data-htquick="all">Tout</button>
+              <button type="button" class="chip-btn chip-sm" data-htquick="radiators">Radiateurs</button>
+              <button type="button" class="chip-btn chip-sm" data-htquick="towel">Sèche-serviette</button>
+              <button type="button" class="chip-btn chip-sm" data-htquick="none">Aucun</button>
+            </div>
+            <div class="targets-quick-label">Sélection par pièce</div>
+            <div class="targets-quick-row" id="hrule-targets-rooms"></div>
+            <div class="targets-quick-label">1 par 1 (mode personnalisable par appareil)</div>
+            <div class="targets-checklist" id="hrule-targets-list"></div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <div class="slider-header">
+            <label>Jours</label>
+            <div class="day-presets">
+              <button type="button" class="chip-btn chip-sm" data-hday-preset="weekdays">Semaine</button>
+              <button type="button" class="chip-btn chip-sm" data-hday-preset="weekend">Week-end</button>
+              <button type="button" class="chip-btn chip-sm" data-hday-preset="everyday">Tous</button>
+            </div>
+          </div>
+          <div class="days-selector" id="hrule-days-selector" role="group" aria-label="Sélection des jours chauffage">
+            <button type="button" class="day-btn" data-hday="1">Lu</button>
+            <button type="button" class="day-btn" data-hday="2">Ma</button>
+            <button type="button" class="day-btn" data-hday="3">Me</button>
+            <button type="button" class="day-btn" data-hday="4">Je</button>
+            <button type="button" class="day-btn" data-hday="5">Ve</button>
+            <button type="button" class="day-btn" data-hday="6">Sa</button>
+            <button type="button" class="day-btn" data-hday="0">Di</button>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-danger hidden" id="btn-delete-hrule-modal">Supprimer</button>
+          <div class="modal-footer-right">
+            <button type="button" class="btn btn-ghost" id="btn-cancel-hrule-modal">Annuler</button>
+            <button type="submit" class="btn btn-primary" id="btn-save-hrule-modal">Enregistrer</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- MODAL : AJOUTER / MODIFIER UN ÉQUIPEMENT -->
   <div class="modal-backdrop hidden" id="device-modal" role="dialog" aria-modal="true" aria-labelledby="device-modal-title">
     <div class="modal-card glass">
@@ -1376,6 +1437,6 @@
   <!-- Notifications Toast -->
   <div class="toast-container" id="toast-container" aria-live="polite"></div>
 
-  <script type="module" src="./js/app.js?v=10"></script>
+  <script type="module" src="./js/app.js?v=22"></script>
 </body>
 </html>

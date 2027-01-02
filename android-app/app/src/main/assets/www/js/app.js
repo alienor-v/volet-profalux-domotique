@@ -1,7 +1,7 @@
 import { CITIES, computeSunTimes, formatMinutes, getSevenDayForecast } from './solar.js';
 import { VoletApi } from './api.js';
 import { DAYS_FR, PRESETS, evaluateRuleTime, getNextScheduledEvent, createEmptyRule } from './scheduler.js';
-import { HomeManager, SCHEDULE_TARGETS, PILOT_WIRE_MODES } from './home.js';
+import { HomeManager, SCHEDULE_TARGETS, PILOT_WIRE_MODES } from './home.js?v=22';
 
 const THEME_KEY = 'volet_profalux_theme_v2';
 const PARENT_MODE_KEY = 'volet_profalux_parent_mode_v1';
@@ -1311,35 +1311,222 @@ function renderClimateSection() {
   renderHeaterSchedules();
 }
 
-const HEATER_DAYS_LABELS = {
-  everyday: 'Tous les jours',
-  weekdays: 'Semaine (Lu-Ve)',
-  weekend: 'Week-end (Sa-Di)',
-  '1': 'Lundi',
-  '2': 'Mardi',
-  '3': 'Mercredi',
-  '4': 'Jeudi',
-  '5': 'Vendredi',
-  '6': 'Samedi',
-  '0': 'Dimanche',
-};
+let hModalSelectedTargets = new Set();
+let hModalItemModes = {};
+let hModalSelectedDays = new Set([1, 2, 3, 4, 5]);
+
+function normalizeHeaterDays(days) {
+  if (Array.isArray(days) && days.length > 0) {
+    return days.map((d) => Number(d)).filter((d) => d >= 0 && d <= 6);
+  }
+  const s = String(days || 'everyday');
+  if (s === 'everyday') return [0, 1, 2, 3, 4, 5, 6];
+  if (s === 'weekdays') return [1, 2, 3, 4, 5];
+  if (s === 'weekend') return [0, 6];
+  const n = Number(s);
+  return Number.isFinite(n) && n >= 0 && n <= 6 ? [n] : [0, 1, 2, 3, 4, 5, 6];
+}
+
+function formatHeaterDaysLabel(days) {
+  const arr = normalizeHeaterDays(days);
+  if (arr.length === 7) return 'Tous les jours';
+  const sorted = [...arr].sort((a, b) => a - b);
+  if (sorted.join(',') === '1,2,3,4,5') return 'Semaine (Lu–Ve)';
+  if (sorted.join(',') === '0,6') return 'Week-end (Sa–Di)';
+  return DISPLAY_DAY_ORDER.filter((d) => arr.includes(d)).map((d) => DAYS_FR[d]).join(' · ');
+}
+
+function isTowelHeater(h) {
+  const id = String(h?.id || '').toLowerCase();
+  const name = String(h?.name || '').toLowerCase();
+  return id.includes('towel') || name.includes('serviette');
+}
+
+function syncHeaterRuleTargetsPickerUI() {
+  const heaters = home.getClimateState().heaters;
+  const listEl = $('hrule-targets-list');
+  const sumEl = $('hrule-targets-summary');
+  if (listEl) {
+    for (const row of listEl.querySelectorAll('.target-check-item')) {
+      const cb = row.querySelector('input[type="checkbox"]');
+      const sel = row.querySelector('.target-action-select');
+      const checked = cb && hModalSelectedTargets.has(cb.value);
+      if (cb) cb.checked = checked;
+      row.classList.toggle('is-checked', Boolean(checked));
+      if (sel) sel.classList.toggle('hidden', !checked);
+    }
+  }
+  const roomsRow = $('hrule-targets-rooms');
+  if (roomsRow) {
+    for (const btn of roomsRow.querySelectorAll('[data-htroom]')) {
+      const r = btn.dataset.htroom.toLowerCase();
+      const subset = heaters.filter((h) => (h.room || 'Maison').toLowerCase() === r);
+      btn.classList.toggle('active', subset.length > 0 && subset.every((h) => hModalSelectedTargets.has(h.id)));
+    }
+  }
+  const typesRow = $('hrule-targets-types');
+  if (typesRow) {
+    const rads = heaters.filter((h) => !isTowelHeater(h));
+    const towels = heaters.filter((h) => isTowelHeater(h));
+    for (const btn of typesRow.querySelectorAll('[data-htquick]')) {
+      const q = btn.dataset.htquick;
+      let active = false;
+      if (q === 'all') active = heaters.length > 0 && hModalSelectedTargets.size === heaters.length;
+      else if (q === 'radiators') active = rads.length > 0 && rads.every((h) => hModalSelectedTargets.has(h.id));
+      else if (q === 'towel') active = towels.length > 0 && towels.every((h) => hModalSelectedTargets.has(h.id));
+      btn.classList.toggle('active', active);
+    }
+  }
+  if (sumEl) {
+    const n = hModalSelectedTargets.size;
+    if (n === 0) sumEl.textContent = 'Aucun sélectionné';
+    else if (n === heaters.length) sumEl.textContent = `Tous (${n})`;
+    else sumEl.textContent = `${n} appareil${n > 1 ? 's' : ''}`;
+  }
+}
+
+function buildHeaterRuleTargetsPicker() {
+  const heaters = home.getClimateState().heaters;
+  const roomsRow = $('hrule-targets-rooms');
+  const listEl = $('hrule-targets-list');
+  if (!roomsRow || !listEl) return;
+
+  const rooms = [...new Set(heaters.map((h) => (h.room || 'Maison').trim()))];
+  roomsRow.innerHTML = rooms
+    .map((r) => `<button type="button" class="chip-btn chip-sm" data-htroom="${escapeHtml(r)}">${escapeHtml(r)}</button>`)
+    .join('');
+
+  listEl.innerHTML = '';
+  const modeOpts = `
+    <option value="">Mode par défaut</option>
+    <option value="comfort">Confort</option>
+    <option value="comfort_1">Confort -1°</option>
+    <option value="comfort_2">Confort -2°</option>
+    <option value="eco">Éco</option>
+    <option value="frost">Hors-gel</option>
+    <option value="off">Arrêt</option>
+  `;
+
+  for (const h of heaters) {
+    const row = document.createElement('div');
+    row.className = 'target-check-item';
+    row.innerHTML = `
+      <label class="target-check-label">
+        <input type="checkbox" value="${escapeHtml(h.id)}">
+        <span class="target-check-name"></span>
+        <span class="target-check-room"></span>
+      </label>
+      <select class="target-action-select" aria-label="Mode spécifique">${modeOpts}</select>
+    `;
+    row.querySelector('.target-check-name').textContent = h.name;
+    row.querySelector('.target-check-room').textContent = h.room || '';
+    const sel = row.querySelector('.target-action-select');
+    sel.value = hModalItemModes[h.id] || '';
+    sel.addEventListener('change', () => {
+      if (sel.value) hModalItemModes[h.id] = sel.value;
+      else delete hModalItemModes[h.id];
+    });
+    row.querySelector('input').addEventListener('change', (e) => {
+      if (e.target.checked) {
+        hModalSelectedTargets.add(h.id);
+      } else {
+        hModalSelectedTargets.delete(h.id);
+        delete hModalItemModes[h.id];
+      }
+      syncHeaterRuleTargetsPickerUI();
+    });
+    listEl.appendChild(row);
+  }
+
+  const typesRow = $('hrule-targets-types');
+  if (typesRow && !typesRow.dataset.bound) {
+    typesRow.dataset.bound = '1';
+    typesRow.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-htquick]');
+      if (!btn) return;
+      const q = btn.dataset.htquick;
+      const curHeaters = home.getClimateState().heaters;
+      if (q === 'all') {
+        hModalSelectedTargets = new Set(curHeaters.map((h) => h.id));
+      } else if (q === 'none') {
+        hModalSelectedTargets.clear();
+        hModalItemModes = {};
+      } else {
+        const subset = curHeaters.filter((h) => (q === 'towel' ? isTowelHeater(h) : !isTowelHeater(h)));
+        const allIn = subset.length > 0 && subset.every((h) => hModalSelectedTargets.has(h.id));
+        for (const h of subset) {
+          if (allIn) hModalSelectedTargets.delete(h.id);
+          else hModalSelectedTargets.add(h.id);
+        }
+      }
+      syncHeaterRuleTargetsPickerUI();
+    });
+  }
+
+  if (!roomsRow.dataset.bound) {
+    roomsRow.dataset.bound = '1';
+    roomsRow.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-htroom]');
+      if (!btn) return;
+      const r = btn.dataset.htroom.toLowerCase();
+      const subset = home.getClimateState().heaters.filter((h) => (h.room || 'Maison').toLowerCase() === r);
+      const allIn = subset.length > 0 && subset.every((h) => hModalSelectedTargets.has(h.id));
+      for (const h of subset) {
+        if (allIn) hModalSelectedTargets.delete(h.id);
+        else hModalSelectedTargets.add(h.id);
+      }
+      syncHeaterRuleTargetsPickerUI();
+    });
+  }
+
+  syncHeaterRuleTargetsPickerUI();
+}
+
+function syncHeaterDaysButtons() {
+  const wrap = $('hrule-days-selector');
+  if (!wrap) return;
+  for (const btn of wrap.querySelectorAll('[data-hday]')) {
+    const d = Number(btn.dataset.hday);
+    btn.classList.toggle('active', hModalSelectedDays.has(d));
+  }
+}
+
+function openHeaterRuleModal(item = null) {
+  const isEdit = Boolean(item);
+  const heaters = home.getClimateState().heaters;
+  $('hrule-modal-title').textContent = isEdit ? 'Modifier le créneau chauffage' : 'Nouveau créneau chauffage';
+  $('hrule-id').value = isEdit ? item.id : '';
+  $('hrule-name').value = isEdit ? (item.name || '') : '';
+  $('hrule-time').value = isEdit ? (item.time || '07:00') : '07:00';
+  $('hrule-mode').value = isEdit ? (item.mode || 'comfort') : 'comfort';
+
+  if (isEdit && Array.isArray(item.targets) && item.targets.length > 0) {
+    hModalSelectedTargets = new Set(item.targets);
+  } else if (isEdit && item.heaterId && item.heaterId !== 'all') {
+    hModalSelectedTargets = new Set([item.heaterId]);
+  } else {
+    hModalSelectedTargets = new Set(heaters.map((h) => h.id));
+  }
+  hModalItemModes = isEdit && item.itemModes && typeof item.itemModes === 'object'
+    ? { ...item.itemModes }
+    : {};
+  hModalSelectedDays = new Set(isEdit ? normalizeHeaterDays(item.days) : [1, 2, 3, 4, 5]);
+
+  $('btn-delete-hrule-modal')?.classList.toggle('hidden', !isEdit);
+  buildHeaterRuleTargetsPicker();
+  syncHeaterDaysButtons();
+  $('heater-rule-modal')?.classList.remove('hidden');
+}
+
+function closeHeaterRuleModal() {
+  $('heater-rule-modal')?.classList.add('hidden');
+}
 
 function renderHeaterSchedules() {
-  const selHeater = $('hs-heater');
   const listEl = $('heater-schedules-list');
-  if (!selHeater || !listEl) return;
+  if (!listEl) return;
 
   const heaters = home.getClimateState().heaters;
-  const prevVal = selHeater.value;
-  selHeater.innerHTML = '<option value="all">Tous les radiateurs</option>';
-  for (const h of heaters) {
-    const opt = document.createElement('option');
-    opt.value = h.id;
-    opt.textContent = h.name;
-    selHeater.appendChild(opt);
-  }
-  if (prevVal) selHeater.value = prevVal;
-
   const schedules = home.getHeaterSchedules();
   listEl.innerHTML = '';
   if (!schedules.length) {
@@ -1350,28 +1537,55 @@ function renderHeaterSchedules() {
   for (const item of schedules) {
     const row = document.createElement('div');
     row.className = `heater-schedule-item${item.enabled === false ? ' is-disabled' : ''}`;
-    const hName = item.heaterId === 'all'
-      ? 'Tous les radiateurs'
-      : (heaters.find((h) => h.id === item.heaterId)?.name || item.heaterId);
-    const mLabel = PILOT_WIRE_MODES.find((m) => m.id === item.mode)?.label || item.mode;
-    const dLabel = HEATER_DAYS_LABELS[String(item.days)] || String(item.days || 'Tous les jours');
+    const mLabel = (m) => PILOT_WIRE_MODES.find((x) => x.id === m)?.label || m;
+    const dLabel = formatHeaterDaysLabel(item.days);
+
+    const targets = Array.isArray(item.targets) && item.targets.length > 0
+      ? item.targets
+      : (item.heaterId && item.heaterId !== 'all' ? [item.heaterId] : heaters.map((h) => h.id));
+    const itemModes = item.itemModes && typeof item.itemModes === 'object' ? item.itemModes : {};
+    const hasCustomModes = Object.keys(itemModes).some((k) => targets.includes(k) && itemModes[k] && itemModes[k] !== item.mode);
+
+    let summaryText = '';
+    if (!hasCustomModes && targets.length === heaters.length) {
+      summaryText = `Tous les radiateurs → ${mLabel(item.mode || 'comfort')}`;
+    } else if (hasCustomModes) {
+      summaryText = targets
+        .map((tid) => {
+          const h = heaters.find((x) => x.id === tid);
+          const shortName = (h?.name || tid).replace(/^Radiateur\s+/i, '');
+          return `${shortName} → ${mLabel(itemModes[tid] || item.mode || 'comfort')}`;
+        })
+        .join(' · ');
+    } else {
+      const names = targets
+        .map((tid) => (heaters.find((x) => x.id === tid)?.name || tid).replace(/^Radiateur\s+/i, ''))
+        .join(', ');
+      summaryText = `${names} → ${mLabel(item.mode || 'comfort')}`;
+    }
+
+    const titleText = (item.name || '').trim() || `Chauffage ${mLabel(item.mode || 'comfort')}`;
 
     row.innerHTML = `
-      <div class="heater-schedule-info">
-        <span class="heater-schedule-time">${item.time || '07:00'}</span>
-        <span class="proto-badge">${dLabel}</span>
-        <strong></strong>
-        <span class="proto-badge is-esp32">${mLabel}</span>
+      <div class="heater-schedule-info" style="flex-direction:column;align-items:flex-start;gap:4px;min-width:0;flex:1;">
+        <strong class="heater-schedule-name" style="font-size:0.95rem;color:var(--text);"></strong>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span class="heater-schedule-time">${escapeHtml(item.time || '07:00')}</span>
+          <span class="proto-badge">${escapeHtml(dLabel)}</span>
+        </div>
+        <div class="toggle-desc heater-schedule-summary" style="font-size:0.82rem;"></div>
       </div>
       <div class="heater-schedule-actions">
+        <button type="button" class="icon-btn" title="Modifier ce créneau" data-hs-edit="${escapeHtml(item.id)}">✎</button>
         <label class="switch" aria-label="Activer le créneau chauffage">
-          <input type="checkbox" data-hs-toggle="${item.id}" ${item.enabled !== false ? 'checked' : ''}>
+          <input type="checkbox" data-hs-toggle="${escapeHtml(item.id)}" ${item.enabled !== false ? 'checked' : ''}>
           <span class="switch-slider"></span>
         </label>
-        <button type="button" class="icon-btn" title="Supprimer ce créneau" data-hs-del="${item.id}">✕</button>
+        <button type="button" class="icon-btn" title="Supprimer ce créneau" data-hs-del="${escapeHtml(item.id)}">✕</button>
       </div>
     `;
-    row.querySelector('strong').textContent = hName;
+    row.querySelector('.heater-schedule-name').textContent = titleText;
+    row.querySelector('.heater-schedule-summary').textContent = summaryText;
     listEl.appendChild(row);
   }
 }
@@ -2817,8 +3031,50 @@ function bindEvents() {
     }
   });
 
-  // Toggle / Suppression créneau Planning Chauffage & Ajout (onglet Horaires)
+  // Toggle / Édition / Suppression créneau Planning Chauffage & Modal (onglet Horaires)
+  $('btn-add-heater-schedule')?.addEventListener('click', () => openHeaterRuleModal(null));
+  $('btn-close-hrule-modal')?.addEventListener('click', closeHeaterRuleModal);
+  $('btn-cancel-hrule-modal')?.addEventListener('click', closeHeaterRuleModal);
+  $('heater-rule-modal')?.addEventListener('click', (e) => {
+    if (e.target === $('heater-rule-modal')) closeHeaterRuleModal();
+  });
+
+  $('hrule-days-selector')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-hday]');
+    if (!btn) return;
+    const d = Number(btn.dataset.hday);
+    if (hModalSelectedDays.has(d)) hModalSelectedDays.delete(d);
+    else hModalSelectedDays.add(d);
+    syncHeaterDaysButtons();
+  });
+
+  document.querySelectorAll('[data-hday-preset]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const p = btn.dataset.hdayPreset;
+      if (p === 'weekdays') hModalSelectedDays = new Set([1, 2, 3, 4, 5]);
+      else if (p === 'weekend') hModalSelectedDays = new Set([0, 6]);
+      else hModalSelectedDays = new Set([0, 1, 2, 3, 4, 5, 6]);
+      syncHeaterDaysButtons();
+    });
+  });
+
+  $('btn-delete-hrule-modal')?.addEventListener('click', async () => {
+    const id = $('hrule-id')?.value;
+    if (!id) return;
+    const next = home.getHeaterSchedules().filter((item) => item.id !== id);
+    await home.saveHeaterSchedules(next);
+    closeHeaterRuleModal();
+    renderHeaterSchedules();
+    showToast('Créneau chauffage supprimé', 'info', 2200);
+  });
+
   $('heater-schedules-list')?.addEventListener('click', async (e) => {
+    const editBtn = e.target.closest('[data-hs-edit]');
+    if (editBtn) {
+      const item = home.getHeaterSchedules().find((x) => x.id === editBtn.dataset.hsEdit);
+      if (item) openHeaterRuleModal(item);
+      return;
+    }
     const delBtn = e.target.closest('[data-hs-del]');
     if (!delBtn) return;
     const id = delBtn.dataset.hsDel;
@@ -2839,24 +3095,52 @@ function bindEvents() {
     renderHeaterSchedules();
   });
 
-  $('heater-schedule-form')?.addEventListener('submit', async (e) => {
+  $('heater-rule-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const days = $('hs-days')?.value || 'everyday';
-    const time = $('hs-time')?.value || '07:00';
-    const heaterId = $('hs-heater')?.value || 'all';
-    const mode = $('hs-mode')?.value || 'comfort';
-    const item = {
-      id: `hs_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`,
+    if (hModalSelectedTargets.size === 0) {
+      showToast('Choisis au moins un radiateur ou le sèche-serviette', 'warn');
+      return;
+    }
+    if (hModalSelectedDays.size === 0) {
+      showToast('Choisis au moins un jour', 'warn');
+      return;
+    }
+    const existingId = ($('hrule-id')?.value || '').trim();
+    const name = ($('hrule-name')?.value || '').trim() || 'Créneau chauffage';
+    const time = $('hrule-time')?.value || '07:00';
+    const mode = $('hrule-mode')?.value || 'comfort';
+    const targets = Array.from(hModalSelectedTargets);
+    const heaters = home.getClimateState().heaters;
+    const cleanItemModes = {};
+    for (const tid of targets) {
+      if (hModalItemModes[tid]) cleanItemModes[tid] = hModalItemModes[tid];
+    }
+    const days = Array.from(hModalSelectedDays).sort((a, b) => a - b);
+    const heaterId = targets.length === heaters.length && Object.keys(cleanItemModes).length === 0
+      ? 'all'
+      : targets[0];
+
+    const newItem = {
+      id: existingId || `hs_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`,
+      name,
       days,
       time,
       heaterId,
+      targets,
       mode,
+      itemModes: cleanItemModes,
       enabled: true,
     };
-    const next = [...home.getHeaterSchedules(), item];
+
+    const current = home.getHeaterSchedules();
+    const next = existingId
+      ? current.map((x) => (x.id === existingId ? { ...newItem, enabled: x.enabled !== false } : x))
+      : [...current, newItem];
+
     await home.saveHeaterSchedules(next);
+    closeHeaterRuleModal();
     renderHeaterSchedules();
-    showToast(`Créneau chauffage ajouté (${time})`, 'success', 2400);
+    showToast(existingId ? `Créneau « ${name} » mis à jour` : `Créneau « ${name} » ajouté (${time})`, 'success', 2400);
   });
 
   // Enrôlement 868 MHz (CC1101 intégré sur ESP32-C6)
@@ -3335,7 +3619,7 @@ function bindEvents() {
 // ============================================================================
 // Initialisation de l'application
 // ============================================================================
-const APP_BUILD_TS = 1798902535591;
+const APP_BUILD_TS = 1798905918936;
 let dismissedApkVersion = Number(localStorage.getItem('volet_dismissed_apk_ver') || 0);
 
 function triggerApkWifiUpdate() {

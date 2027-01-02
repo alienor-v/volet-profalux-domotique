@@ -379,6 +379,7 @@ export class HomeManager {
         host: this.openProfaluxConfig.host || 'http://openprofalux.local',
       },
       climate: this.getClimateState(),
+      heaterSchedules: this.getHeaterSchedules(),
     };
   }
 
@@ -422,6 +423,12 @@ export class HomeManager {
       this._climate = JSON.parse(JSON.stringify(payload.climate));
       try {
         localStorage.setItem(CLIMATE_STORAGE_KEY, JSON.stringify(this._climate));
+      } catch { /* ignore */ }
+    }
+    if (Array.isArray(payload.heaterSchedules)) {
+      this._heaterSchedules = JSON.parse(JSON.stringify(payload.heaterSchedules));
+      try {
+        localStorage.setItem(HEATER_SCHEDULES_KEY, JSON.stringify(this._heaterSchedules));
       } catch { /* ignore */ }
     }
 
@@ -1751,6 +1758,9 @@ export class HomeManager {
         body: JSON.stringify({ schedules: this._heaterSchedules }),
       });
     } catch { /* ignore si ESP32 hors ligne */ }
+    try {
+      await this.syncToRemote({ triggerDownload: false });
+    } catch { /* ignore */ }
     return this._heaterSchedules;
   }
 
