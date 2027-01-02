@@ -140,38 +140,30 @@
           </div>
           <div class="scenes-grid" id="scenes-grid" aria-label="Scènes familiales rapides"></div>
 
-          <!-- Bandeau de commande globale -->
+          <!-- Bandeau de commande globale (épuré) -->
           <div class="card glass home-hero-card">
             <div class="home-hero-top">
-              <div>
-                <h2 class="home-hero-title">Contrôle global de la maison</h2>
-                <p class="home-hero-sub" id="home-summary-line">10 équipements · 6 VELUX (dont 2 ouvrants) · 4 volets roulants</p>
-              </div>
-              <div class="home-hero-actions-right">
-                <input type="file" id="input-import-home-file" accept=".json,application/json" class="hidden">
-                <button class="btn btn-ghost btn-sm" id="btn-import-home" type="button" title="Importer un fichier ma-maison-volet.json">Importer</button>
-                <button class="btn btn-ghost btn-sm" id="btn-export-home" type="button" title="Exporter ma-maison-volet.json">Exporter</button>
-                <button class="btn btn-secondary btn-sm" id="btn-add-device" type="button">＋ Ajouter</button>
-              </div>
+              <h2 class="home-hero-title">Contrôle global</h2>
+              <p class="home-hero-sub" id="home-summary-line">10 équipements · 6 VELUX · 4 volets</p>
             </div>
 
             <!-- Filtre de portée du réglage commun -->
             <div class="home-scope-row" id="home-scope-chips" role="group" aria-label="Équipements ciblés par la commande globale">
-              <button class="chip-btn active" type="button" data-home-scope="all">Toute la maison (10)</button>
-              <button class="chip-btn" type="button" data-home-scope="velux">Tous les VELUX (6)</button>
-              <button class="chip-btn" type="button" data-home-scope="velux_windows">Fenêtres VELUX (2)</button>
-              <button class="chip-btn" type="button" data-home-scope="shutters">Volets roulants (4)</button>
+              <button class="chip-btn active" type="button" data-home-scope="all">Tout (10)</button>
+              <button class="chip-btn" type="button" data-home-scope="velux">VELUX (6)</button>
+              <button class="chip-btn" type="button" data-home-scope="velux_windows">Fenêtres (2)</button>
+              <button class="chip-btn" type="button" data-home-scope="shutters">Volets (4)</button>
             </div>
 
             <!-- Boutons d'action groupée -->
             <div class="home-global-dock">
               <button class="home-dock-btn primary" id="btn-home-open-all" type="button">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                <span>Tout ouvrir</span>
+                <span>Ouvrir</span>
               </button>
               <button class="home-dock-btn" id="btn-home-half-all" type="button">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><line x1="8" y1="8" x2="16" y2="8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" opacity="0.5"/></svg>
-                <span>Mi-hauteur 50%</span>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+                <span>50%</span>
               </button>
               <button class="home-dock-btn" id="btn-home-stop-all" type="button">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2.5" fill="currentColor"/></svg>
@@ -179,11 +171,11 @@
               </button>
               <button class="home-dock-btn" id="btn-home-close-all" type="button">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                <span>Tout fermer</span>
+                <span>Fermer</span>
               </button>
             </div>
 
-            <!-- Réglage commun vs individuel -->
+            <!-- Réglage commun vs individuel (caché sur l'accueil épuré) -->
             <div class="home-mode-bar">
               <div class="home-mode-text">
                 <strong>Mode de programmation</strong>
@@ -746,13 +738,21 @@
           </div>
 
           <div class="settings-grid">
-            <!-- Accès rapide Appairage sur mobile -->
-            <div class="card glass settings-card" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
-              <div>
-                <h3 class="card-title" style="margin-bottom:2px;">Appairage Zigbee, 868 MHz &amp; VELUX</h3>
-                <p class="card-sub" style="margin:0;">Ajouter un volet Profalux, un module NodOn, un interrupteur Sonoff ou la passerelle VELUX.</p>
+            <!-- Accès rapide Appairage & Équipements sur mobile -->
+            <div class="card glass settings-card" style="display:flex;flex-direction:column;gap:12px;">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+                <div>
+                  <h3 class="card-title" style="margin-bottom:2px;">Appairage &amp; Équipements</h3>
+                  <p class="card-sub" style="margin:0;">Ajouter un volet, radiateur, interrupteur ou sauvegarder la maison.</p>
+                </div>
+                <button class="btn btn-secondary btn-sm" id="btn-open-pairing-from-settings" type="button">Appairer →</button>
               </div>
-              <button class="btn btn-secondary btn-sm" id="btn-open-pairing-from-settings" type="button">Ouvrir l'assistant →</button>
+              <div class="home-hero-actions-right" style="display:flex;gap:8px;flex-wrap:wrap;">
+                <input type="file" id="input-import-home-file" accept=".json,application/json" class="hidden">
+                <button class="btn btn-secondary btn-sm" id="btn-add-device" type="button">＋ Ajouter un équipement</button>
+                <button class="btn btn-ghost btn-sm" id="btn-import-home" type="button">Importer JSON</button>
+                <button class="btn btn-ghost btn-sm" id="btn-export-home" type="button">Exporter JSON</button>
+              </div>
             </div>
 
             <!-- 1. Connexion ESP32-C6 -->
