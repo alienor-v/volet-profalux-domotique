@@ -3017,3 +3017,54 @@ html.parent-mode .main-wrapper {
   font-size: 0.82rem;
   color: var(--text-muted);
 }
+
+
+/* ============================================================================
+   Contrôle global ultra-compact sur l'accueil
+   ============================================================================ */
+#tab-maison .home-hero-card {
+  padding: 12px 14px !important;
+  margin-bottom: 14px !important;
+}
+#tab-maison .home-hero-card .home-hero-top {
+  margin-bottom: 8px !important;
+  gap: 6px !important;
+}
+#tab-maison .home-hero-card .home-hero-title {
+  font-size: 0.96rem !important;
+  margin: 0 !important;
+}
+#tab-maison .home-hero-card .home-hero-sub {
+  display: none !important;
+}
+#tab-maison .home-hero-card .home-hero-actions-right .btn {
+  padding: 4px 8px !important;
+  font-size: 0.74rem !important;
+}
+#tab-maison .home-hero-card .home-scope-row {
+  gap: 6px !important;
+  margin-bottom: 8px !important;
+}
+#tab-maison .home-hero-card .home-scope-row .chip-btn {
+  padding: 4px 9px !important;
+  font-size: 0.75rem !important;
+}
+#tab-maison .home-hero-card .home-global-dock {
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 6px !important;
+  margin-bottom: 0 !important;
+}
+#tab-maison .home-hero-card .home-dock-btn {
+  padding: 8px 4px !important;
+  gap: 4px !important;
+  border-radius: 12px !important;
+  font-size: 0.74rem !important;
+  min-height: 0 !important;
+}
+#tab-maison .home-hero-card .home-dock-btn svg {
+  width: 16px !important;
+  height: 16px !important;
+}
+#tab-maison .home-hero-card .home-mode-bar {
+  display: none !important;
+}
