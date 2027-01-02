@@ -528,7 +528,7 @@ function renderMaisonTab() {
 
   const heading = document.createElement('div');
   heading.className = 'rooms-section-head';
-  heading.innerHTML = '<h3>Pièces de la maison</h3><span>Touchez une pièce pour la dérouler et contrôler ses volets &amp; chauffages</span>';
+  heading.innerHTML = '<h3>Pièces</h3>';
   roomsWrap.appendChild(heading);
 
   const accList = document.createElement('div');
@@ -636,12 +636,8 @@ function renderMaisonTab() {
             <div class="device-card-top">
               <div class="device-title-wrap">
                 <button type="button" class="device-name-btn btn-open-heater-fine">${h.name}</button>
-                <div class="device-badges">
-                  <span class="proto-badge is-esp32">Fil Pilote Zigbee</span>
-                  <span class="proto-badge">${modeLabel}</span>
-                </div>
               </div>
-              <span class="device-pct" style="font-size:0.9rem;">${modeLabel}</span>
+              <span class="device-pct" style="font-size:0.88rem;">${modeLabel}</span>
             </div>
             <div class="device-controls-row">
               <button type="button" class="dev-act-btn ${h.mode === 'comfort' ? 'active' : ''}" data-qheat="comfort">Confort</button>
@@ -673,16 +669,13 @@ function renderMaisonTab() {
             <div class="device-card-top">
               <div class="device-title-wrap">
                 <button type="button" class="device-name-btn btn-open-wh-fine">${w.name}</button>
-                <div class="device-badges">
-                  <span class="proto-badge ${isZigbee ? 'is-esp32' : 'is-velux'}">${isZigbee ? 'Sonoff Zigbee' : 'Shelly Wi-Fi'}</span>
-                </div>
               </div>
-              <span class="device-pct" style="font-size:0.9rem;color:${w.on ? '#16a34a' : '#64748b'};">${w.on ? 'ACTIF' : 'COUPÉ'}</span>
+              <span class="device-pct" style="font-size:0.88rem;color:${w.on ? 'var(--sage)' : 'var(--text-muted)'};">${w.on ? 'ACTIF' : 'COUPÉ'}</span>
             </div>
             <div class="device-controls-row">
               <button type="button" class="dev-act-btn ${w.on ? 'active' : ''}" data-qwh="on">Allumer</button>
               <button type="button" class="dev-act-btn ${!w.on ? 'active' : ''}" data-qwh="off">Couper</button>
-              <button type="button" class="dev-act-btn boost-btn" data-qwh="boost">⏱ Boost 1h</button>
+              <button type="button" class="dev-act-btn boost-btn" data-qwh="boost">Boost 1h</button>
             </div>
           `;
           card.querySelector('.btn-open-wh-fine').addEventListener('click', () => {
@@ -743,11 +736,6 @@ function buildDeviceQuickCard(dev) {
     <div class="device-card-top">
       <div class="device-title-wrap">
         <button type="button" class="device-name-btn" title="Ouvrir le contrôle précis"></button>
-        <div class="device-badges">
-          <span class="proto-badge ${protoCls}">${protoTxt}</span>
-          ${winBadge}
-          ${modeBadge}
-        </div>
       </div>
       <div class="device-pct-col">
         <span class="device-pct">${toClosedPct(dev.position)}%</span>
@@ -767,7 +755,7 @@ function buildDeviceQuickCard(dev) {
     ${dev.hasWindow ? `
       <div class="device-window-sub">
         <div class="device-window-head">
-          <span>Fenêtre de toit (air)</span>
+          <span>Fenêtre de toit</span>
           <strong>${dev.windowPosition <= 0 ? 'Fermée' : `Ouverte ${Math.round(dev.windowPosition)}%`}</strong>
         </div>
         <div class="device-controls-row">
@@ -3175,7 +3163,7 @@ function bindEvents() {
 // ============================================================================
 // Initialisation de l'application
 // ============================================================================
-const APP_BUILD_TS = 1798900191041;
+const APP_BUILD_TS = 1798900547085;
 let dismissedApkVersion = Number(localStorage.getItem('volet_dismissed_apk_ver') || 0);
 
 function triggerApkWifiUpdate() {

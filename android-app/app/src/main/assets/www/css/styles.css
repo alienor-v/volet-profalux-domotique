@@ -3137,3 +3137,182 @@ html.parent-mode .main-wrapper {
   gap: 8px;
   flex-wrap: wrap;
 }
+
+
+/* ============================================================================
+   Apple Home Minimalist Polish (Design Director + Mobile Layout + Visual System)
+   ============================================================================ */
+:root, [data-theme="light"] {
+  --bg: #F6F7F9;
+  --bg-wash-1: rgba(37, 99, 235, 0.04);
+  --bg-wash-2: rgba(15, 23, 42, 0.02);
+  --surface: #FFFFFF;
+  --surface-alt: #F1F3F7;
+  --surface-soft: #EEF1F6;
+  --surface-hover: #E4E8F0;
+  --surface-glass: rgba(255, 255, 255, 0.88);
+  --border: rgba(15, 23, 42, 0.065);
+  --border-strong: rgba(15, 23, 42, 0.12);
+  --text-muted: #718096;
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.03), 0 6px 20px -10px rgba(15, 23, 42, 0.07);
+  --shadow-float: 0 12px 32px -8px rgba(15, 23, 42, 0.12);
+  --shadow-btn: 0 4px 14px -4px rgba(37, 99, 235, 0.35);
+}
+
+[data-theme="dark"] {
+  --bg: #0D1117;
+  --bg-wash-1: rgba(56, 189, 248, 0.05);
+  --bg-wash-2: transparent;
+  --surface: #151B24;
+  --surface-elevated: #1B2330;
+  --surface-alt: #11161F;
+  --surface-soft: #1D2532;
+  --surface-hover: #263040;
+  --surface-glass: rgba(21, 27, 36, 0.88);
+  --border: rgba(255, 255, 255, 0.075);
+  --border-strong: rgba(255, 255, 255, 0.14);
+  --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 8px 24px -10px rgba(0, 0, 0, 0.45);
+  --shadow-float: 0 16px 36px rgba(0, 0, 0, 0.55);
+}
+
+/* Topbar : 1 seule ligne nette, jamais cassée sur 360px */
+.topbar-left { min-width: 0; gap: 10px; }
+.topbar-left > div { min-width: 0; }
+.topbar-title, .topbar-subtitle {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.topbar-title { letter-spacing: -0.025em; }
+
+/* Typographie & chiffres alignés */
+.card, .glass { border-radius: 20px; }
+.card-title, .room-tile-name, .device-name-btn { letter-spacing: -0.02em; }
+.device-pct, .room-tile-pct, .position-readout { font-variant-numeric: tabular-nums; }
+
+/* Modes rapides : rail horizontal épuré */
+.scenes-grid {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  overflow-x: auto;
+  scrollbar-width: none;
+  gap: 8px !important;
+  padding-bottom: 4px;
+  margin-bottom: 12px !important;
+}
+.scenes-grid::-webkit-scrollbar { display: none; }
+.scene-btn {
+  flex: 0 0 auto;
+  padding: 9px 13px !important;
+  border-radius: 999px !important;
+  box-shadow: var(--shadow-card) !important;
+  gap: 8px !important;
+}
+.scene-emoji {
+  width: 28px !important;
+  height: 28px !important;
+  border-radius: 50% !important;
+  font-size: 1rem !important;
+  background: var(--surface-soft) !important;
+}
+.scene-text small { display: none; }
+.scene-text strong { font-size: 0.84rem !important; white-space: nowrap; }
+
+/* Contrôle global : 2 lignes fines, sans bruit */
+#tab-maison .home-hero-card {
+  padding: 12px 14px !important;
+  margin-bottom: 16px !important;
+  box-shadow: var(--shadow-card) !important;
+}
+#tab-maison .home-hero-card .home-scope-row {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+#tab-maison .home-hero-card .home-scope-row::-webkit-scrollbar { display: none; }
+#tab-maison .home-hero-card .home-scope-row .chip-btn {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+/* Cartes équipements épurées */
+.device-card {
+  padding: 14px !important;
+  border-radius: 16px !important;
+  gap: 10px !important;
+  box-shadow: var(--shadow-card) !important;
+}
+.mini-shutter-bar { height: 5px !important; border-radius: 999px !important; }
+.dev-act-btn {
+  border-radius: 999px !important;
+  border: 1px solid transparent !important;
+  background: var(--surface-soft) !important;
+  color: var(--text-secondary) !important;
+  min-height: 40px;
+  font-weight: 600;
+}
+.dev-act-btn:hover { background: var(--surface-hover) !important; color: var(--text) !important; }
+.dev-act-btn.active {
+  background: var(--accent) !important;
+  color: #FFFFFF !important;
+  box-shadow: var(--shadow-btn);
+}
+
+/* Accordéon pièces : hiérarchie douce et harmonieuse (fini les grosses barres criardes) */
+.room-tile-card {
+  border-radius: 18px !important;
+  padding: 12px 14px !important;
+  box-shadow: var(--shadow-card) !important;
+}
+.room-accordion.is-open {
+  background: color-mix(in srgb, var(--accent) 4%, var(--surface-alt)) !important;
+  border: 1px solid color-mix(in srgb, var(--accent) 18%, var(--border)) !important;
+  box-shadow: none !important;
+}
+.room-accordion.is-open .room-accordion-head {
+  background: color-mix(in srgb, var(--accent) 7%, var(--surface)) !important;
+  border-bottom: 1px solid var(--border) !important;
+}
+.room-accordion-body {
+  margin-left: 0 !important;
+  padding: 10px 10px 12px !important;
+  border-left: none !important;
+  gap: 8px !important;
+}
+.room-accordion-body .device-card,
+.room-accordion-body .device-card:has(.is-velux),
+.room-accordion-body .device-card:has([data-qheat]),
+.room-accordion-body .device-card:has([data-qwh]) {
+  background: var(--surface) !important;
+  border: 1px solid var(--border) !important;
+  border-left: 1px solid var(--border) !important;
+}
+
+/* Barre de navigation flottante concentrique */
+.bottom-nav {
+  border-radius: 24px !important;
+  padding: 5px !important;
+  box-shadow: var(--shadow-float) !important;
+}
+.bottom-nav-item { border-radius: 19px !important; }
+.bottom-nav-item.active {
+  background: var(--accent) !important;
+  color: #FFFFFF !important;
+}
+
+@media (max-width: 639px) {
+  .topbar { padding: calc(10px + var(--safe-top)) 14px; gap: 8px; }
+  .topbar-subtitle { display: none; }
+  .content { padding: 8px 14px 24px; }
+  .main-wrapper { padding-bottom: calc(90px + var(--safe-bottom)); }
+  .bottom-nav { left: 10px; right: 10px; bottom: calc(10px + var(--safe-bottom)); }
+  .bottom-nav-5 .bottom-nav-item { font-size: 0.64rem; padding: 7px 2px; white-space: nowrap; }
+  .room-devices-grid, .settings-grid { grid-template-columns: minmax(0, 1fr) !important; gap: 10px !important; }
+  .compact-seg { min-width: 0; width: 100%; }
+  #tab-maison .home-hero-card .home-dock-btn { min-height: 42px !important; font-size: 0.78rem !important; }
+}
+@media (max-width: 420px) {
+  #conn-badge-text { display: none; }
+  .status-pill { padding: 7px 10px; }
+}
