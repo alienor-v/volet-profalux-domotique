@@ -3082,11 +3082,20 @@ html.parent-mode .main-wrapper {
   display: flex;
   flex-direction: column;
   gap: 0;
+  border-radius: 18px;
+}
+.room-accordion.is-open {
+  background: color-mix(in srgb, var(--accent) 6%, var(--surface-alt));
+  border: 1px solid color-mix(in srgb, var(--accent) 32%, var(--border));
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
 }
 .room-accordion.is-open .room-accordion-head {
-  border-color: var(--accent);
-  border-bottom-left-radius: 10px;
-  border-bottom-right-radius: 10px;
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+  border: none;
+  border-bottom: 1px solid color-mix(in srgb, var(--accent) 26%, var(--border));
+  border-radius: 0;
+  box-shadow: none;
 }
 .room-accordion .room-tile-arrow {
   transition: transform 0.18s ease;
@@ -3096,10 +3105,28 @@ html.parent-mode .main-wrapper {
   color: var(--accent);
 }
 .room-accordion-body {
-  padding: 10px 4px 6px 4px;
+  padding: 12px 12px 14px 14px;
+  margin-left: 8px;
+  border-left: 3px solid color-mix(in srgb, var(--accent) 65%, transparent);
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+.room-accordion-body .device-card {
+  background: var(--surface);
+  border-left: 3px solid var(--accent);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+.room-accordion-body .device-card:has(.is-velux) {
+  border-left-color: #2563eb;
+}
+.room-accordion-body .device-card:has([data-qheat]) {
+  border-left-color: #e11d48;
+  background: color-mix(in srgb, #e11d48 4%, var(--surface));
+}
+.room-accordion-body .device-card:has([data-qwh]) {
+  border-left-color: #0284c7;
+  background: color-mix(in srgb, #0284c7 4%, var(--surface));
 }
 .room-accordion-quick {
   display: flex;
