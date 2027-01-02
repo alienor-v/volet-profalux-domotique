@@ -1066,8 +1066,25 @@
         </div>
 
         <div class="form-group">
-          <label for="rule-target">Appliquer à (pièce / équipements)</label>
-          <select id="rule-target" class="input"></select>
+          <div class="slider-header">
+            <label>Appliquer à</label>
+            <span class="mini-badge" id="rule-targets-count">Tout</span>
+          </div>
+          <input type="hidden" id="rule-target" value="all">
+          <div class="targets-picker" id="rule-targets-picker">
+            <div class="targets-quick-label">Par type</div>
+            <div class="targets-quick-row" id="rule-targets-types">
+              <button type="button" class="chip-btn chip-sm" data-tquick="all">Tout</button>
+              <button type="button" class="chip-btn chip-sm" data-tquick="velux">VELUX</button>
+              <button type="button" class="chip-btn chip-sm" data-tquick="shutters">Volets roulants</button>
+              <button type="button" class="chip-btn chip-sm" data-tquick="heaters">Radiateurs</button>
+              <button type="button" class="chip-btn chip-sm" data-tquick="none">Aucun</button>
+            </div>
+            <div class="targets-quick-label">Par pièce</div>
+            <div class="targets-quick-row" id="rule-targets-rooms"></div>
+            <div class="targets-quick-label">Un par un (cocher / décocher)</div>
+            <div class="targets-checklist" id="rule-targets-checklist"></div>
+          </div>
         </div>
 
         <div class="form-group">

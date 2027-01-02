@@ -1466,43 +1466,209 @@ async function refreshVeluxBridgeUI({ quiet = false } = {}) {
   }
 }
 
-function populateRuleTargetSelect(selectedTarget = 'all') {
-  const sel = $('rule-target');
-  if (!sel) return;
-  sel.innerHTML = '';
+function getAllSchedulableItems() {
+  const devices = home.getDevices().map((d) => ({
+    id: d.id,
+    name: d.name,
+    room: d.room || 'Maison',
+    type: d.protocol === 'velux_active' ? 'velux' : 'shutter',
+    group: d.protocol === 'velux_active' ? 'VELUX' : 'Volets roulants',
+  }));
+  const climate = home.getClimateState();
+  const heaters = (climate.heaters || []).map((h) => ({
+    id: h.id,
+    name: h.name,
+    room: h.room || 'Chauffage',
+    type: 'heater',
+    group: 'Radiateurs & Sèche-serviette',
+  }));
+  return [...devices, ...heaters];
+}
 
-  const grpGlobal = document.createElement('optgroup');
-  grpGlobal.label = 'Réglage commun (groupes)';
-  for (const t of SCHEDULE_TARGETS) {
-    const opt = document.createElement('option');
-    opt.value = t.id;
-    opt.textContent = t.label;
-    grpGlobal.appendChild(opt);
+function resolveInitialTargetIds(rule) {
+  const all = getAllSchedulableItems();
+  if (Array.isArray(rule?.targets) && rule.targets.length > 0) {
+    return new Set(rule.targets);
   }
-  sel.appendChild(grpGlobal);
-
-  const grpRooms = document.createElement('optgroup');
-  grpRooms.label = 'Par pièce';
-  for (const r of home.getRoomsGrouped()) {
-    const opt = document.createElement('option');
-    opt.value = `room:${r.room}`;
-    opt.textContent = `Pièce : ${r.room} (${r.devices.length})`;
-    grpRooms.appendChild(opt);
+  const t = rule?.target || 'all';
+  if (t === 'all') return new Set(all.filter((i) => i.type !== 'heater').map((i) => i.id));
+  if (t === 'velux') return new Set(all.filter((i) => i.type === 'velux').map((i) => i.id));
+  if (t === 'shutters') return new Set(all.filter((i) => i.type === 'shutter').map((i) => i.id));
+  if (t.startsWith('room:')) {
+    const r = t.slice(5).toLowerCase();
+    return new Set(all.filter((i) => i.room.toLowerCase() === r).map((i) => i.id));
   }
-  sel.appendChild(grpRooms);
+  const single = all.find((i) => i.id === t);
+  if (single) return new Set([single.id]);
+  return new Set(all.filter((i) => i.type !== 'heater').map((i) => i.id));
+}
 
-  const grpIndiv = document.createElement('optgroup');
-  grpIndiv.label = 'Par équipement individuel';
-  for (const d of home.getDevices()) {
-    const opt = document.createElement('option');
-    opt.value = d.id;
-    opt.textContent = `${d.name} (${d.room})`;
-    grpIndiv.appendChild(opt);
+function formatRuleTargetsLabel(rule) {
+  const all = getAllSchedulableItems();
+  if (Array.isArray(rule?.targets) && rule.targets.length > 0) {
+    const set = new Set(rule.targets);
+    const chosen = all.filter((i) => set.has(i.id));
+    if (chosen.length === 0) return 'Aucun équipement';
+    const hasCustomMix = rule.itemActions && Object.keys(rule.itemActions).length > 0;
+    const nonHeaters = all.filter((i) => i.type !== 'heater');
+    if (!hasCustomMix) {
+      if (chosen.length === all.length) return 'Toute la maison';
+      if (chosen.length === nonHeaters.length && chosen.every((i) => i.type !== 'heater')) return 'Tous les volets & VELUX';
+      const veluxAll = all.filter((i) => i.type === 'velux');
+      if (chosen.length === veluxAll.length && chosen.every((i) => i.type === 'velux')) return 'Tous les VELUX';
+      const shutAll = all.filter((i) => i.type === 'shutter');
+      if (chosen.length === shutAll.length && chosen.every((i) => i.type === 'shutter')) return 'Volets roulants';
+      const heatAll = all.filter((i) => i.type === 'heater');
+      if (chosen.length === heatAll.length && chosen.every((i) => i.type === 'heater')) return 'Tous les radiateurs';
+    }
+    if (chosen.length <= 2) return chosen.map((i) => i.name).join(' + ');
+    return `${chosen[0].name} + ${chosen.length - 1} autres`;
   }
-  sel.appendChild(grpIndiv);
+  return home.getTargetLabel(rule?.target || 'all');
+}
 
-  sel.value = selectedTarget || 'all';
-  if (!sel.value) sel.value = 'all';
+let modalSelectedTargets = new Set();
+let modalItemActions = {};
+
+function syncRuleTargetsPickerUI() {
+  const all = getAllSchedulableItems();
+  const countEl = $('rule-targets-count');
+  if (countEl) {
+    countEl.textContent = modalSelectedTargets.size === 0
+      ? 'Aucun'
+      : `${modalSelectedTargets.size} sélectionné${modalSelectedTargets.size > 1 ? 's' : ''}`;
+  }
+  document.querySelectorAll('#rule-targets-checklist .target-check-item').forEach((row) => {
+    const cb = row.querySelector('input[type="checkbox"]');
+    const sel = row.querySelector('.target-action-select');
+    if (!cb) return;
+    cb.checked = modalSelectedTargets.has(cb.value);
+    row.classList.toggle('is-checked', cb.checked);
+    if (sel) sel.classList.toggle('hidden', !cb.checked);
+  });
+  document.querySelectorAll('#rule-targets-rooms [data-troom]').forEach((btn) => {
+    const r = btn.dataset.troom.toLowerCase();
+    const roomItems = all.filter((i) => i.room.toLowerCase() === r);
+    const allChecked = roomItems.length > 0 && roomItems.every((i) => modalSelectedTargets.has(i.id));
+    btn.classList.toggle('active', allChecked);
+  });
+  const hidden = $('rule-target');
+  if (hidden) {
+    hidden.value = modalSelectedTargets.size === 1 ? [...modalSelectedTargets][0] : 'all';
+  }
+}
+
+function populateRuleTargetSelect(ruleOrTarget = 'all') {
+  const ruleObj = typeof ruleOrTarget === 'string' ? { target: ruleOrTarget } : (ruleOrTarget || {});
+  modalSelectedTargets = resolveInitialTargetIds(ruleObj);
+  modalItemActions = { ...(ruleObj.itemActions || {}) };
+
+  const all = getAllSchedulableItems();
+  const roomsRow = $('rule-targets-rooms');
+  const listEl = $('rule-targets-checklist');
+  if (!roomsRow || !listEl) return;
+
+  const uniqueRooms = [...new Set(all.map((i) => i.room).filter(Boolean))];
+  roomsRow.innerHTML = uniqueRooms.map((r) => `
+    <button type="button" class="chip-btn chip-sm" data-troom="${r.replace(/"/g, '&quot;')}">${r}</button>
+  `).join('');
+
+  const groups = ['VELUX', 'Volets roulants', 'Radiateurs & Sèche-serviette'];
+  listEl.innerHTML = '';
+  for (const g of groups) {
+    const items = all.filter((i) => i.group === g);
+    if (items.length === 0) continue;
+    const gTitle = document.createElement('div');
+    gTitle.className = 'targets-group-title';
+    gTitle.textContent = g;
+    listEl.appendChild(gTitle);
+
+    for (const item of items) {
+      const row = document.createElement('div');
+      row.className = 'target-check-item';
+      const isHeater = item.type === 'heater';
+      const curAct = modalItemActions[item.id] || (isHeater ? 'comfort' : '');
+      const opts = isHeater
+        ? `<option value="comfort">Confort</option><option value="eco">Éco</option><option value="frost">Hors-gel</option><option value="off">Arrêt</option>`
+        : `<option value="">Action globale</option><option value="open">Ouvrir</option><option value="close">Fermer</option><option value="half">50%</option>`;
+      row.innerHTML = `
+        <label class="target-check-label">
+          <input type="checkbox" value="${item.id}">
+          <span class="target-check-name"></span>
+        </label>
+        <select class="target-action-select" aria-label="Action spécifique">${opts}</select>
+      `;
+      row.querySelector('.target-check-name').textContent = `${item.name}`;
+      const sel = row.querySelector('.target-action-select');
+      sel.value = curAct;
+      sel.addEventListener('change', () => {
+        if (sel.value) modalItemActions[item.id] = sel.value;
+        else delete modalItemActions[item.id];
+      });
+      row.querySelector('input').addEventListener('change', (e) => {
+        if (e.target.checked) {
+          modalSelectedTargets.add(item.id);
+          if (isHeater && !modalItemActions[item.id]) modalItemActions[item.id] = 'comfort';
+        } else {
+          modalSelectedTargets.delete(item.id);
+          delete modalItemActions[item.id];
+        }
+        syncRuleTargetsPickerUI();
+      });
+      listEl.appendChild(row);
+    }
+  }
+
+  // Raccourcis par type
+  const typesRow = $('rule-targets-types');
+  if (typesRow && !typesRow.dataset.bound) {
+    typesRow.dataset.bound = '1';
+    typesRow.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-tquick]');
+      if (!btn) return;
+      const mode = btn.dataset.tquick;
+      const curAll = getAllSchedulableItems();
+      if (mode === 'all') {
+        modalSelectedTargets = new Set(curAll.map((i) => i.id));
+      } else if (mode === 'none') {
+        modalSelectedTargets.clear();
+        modalItemActions = {};
+      } else {
+        const subset = curAll.filter((i) => (mode === 'velux' ? i.type === 'velux' : mode === 'shutters' ? i.type === 'shutter' : i.type === 'heater'));
+        const allIn = subset.length > 0 && subset.every((i) => modalSelectedTargets.has(i.id));
+        for (const it of subset) {
+          if (allIn) modalSelectedTargets.delete(it.id);
+          else {
+            modalSelectedTargets.add(it.id);
+            if (it.type === 'heater' && !modalItemActions[it.id]) modalItemActions[it.id] = 'comfort';
+          }
+        }
+      }
+      syncRuleTargetsPickerUI();
+    });
+  }
+
+  // Raccourcis par pièce (clic = coche/décoche toute la pièce)
+  if (!roomsRow.dataset.bound) {
+    roomsRow.dataset.bound = '1';
+    roomsRow.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-troom]');
+      if (!btn) return;
+      const r = btn.dataset.troom.toLowerCase();
+      const subset = getAllSchedulableItems().filter((i) => i.room.toLowerCase() === r);
+      const allIn = subset.length > 0 && subset.every((i) => modalSelectedTargets.has(i.id));
+      for (const it of subset) {
+        if (allIn) modalSelectedTargets.delete(it.id);
+        else {
+          modalSelectedTargets.add(it.id);
+          if (it.type === 'heater' && !modalItemActions[it.id]) modalItemActions[it.id] = 'comfort';
+        }
+      }
+      syncRuleTargetsPickerUI();
+    });
+  }
+
+  syncRuleTargetsPickerUI();
 }
 
 function renderVoletTab() {
@@ -1689,10 +1855,11 @@ function renderSchedulesTab() {
       }).join('');
 
       const clampedHtml = evaluated.clamped ? '<span class="tag tag-solar">borné</span>' : '';
-      const targetLabel = home.getTargetLabel(rule.target || 'all');
+      const targetLabel = formatRuleTargetsLabel(rule);
 
       card.innerHTML = `
         <div class="rule-main">
+          <div class="rule-name"></div>
           <div class="rule-top">
             <span class="rule-time">${evaluated.timeStr}</span>
             <div class="rule-badges">
@@ -1702,7 +1869,6 @@ function renderSchedulesTab() {
               ${clampedHtml}
             </div>
           </div>
-          <div class="rule-name"></div>
           <div class="rule-days">${daysHtml}</div>
         </div>
         <div class="rule-actions">
@@ -1804,10 +1970,16 @@ function getDraftRuleFromModal() {
     days.push(Number(btn.dataset.day));
   });
 
+  const cleanItemActions = {};
+  for (const id of modalSelectedTargets) {
+    if (modalItemActions[id]) cleanItemActions[id] = modalItemActions[id];
+  }
   return {
     id: $('rule-id').value || createEmptyRule().id,
     name: $('rule-name').value.trim(),
     target: $('rule-target')?.value || 'all',
+    targets: [...modalSelectedTargets],
+    itemActions: cleanItemActions,
     enabled: state.editingRule ? Boolean(state.editingRule.enabled) : true,
     action,
     position,
@@ -1850,7 +2022,7 @@ function openScheduleModal(rule = null) {
   $('schedule-modal-title').textContent = isEdit ? 'Modifier la programmation' : 'Nouvelle programmation';
   $('rule-id').value = data.id;
   $('rule-name').value = data.name || '';
-  populateRuleTargetSelect(data.target || 'all');
+  populateRuleTargetSelect(data);
 
   // Action
   document.querySelectorAll('#rule-action-group .pill-radio').forEach((btn) => {
@@ -3163,7 +3335,7 @@ function bindEvents() {
 // ============================================================================
 // Initialisation de l'application
 // ============================================================================
-const APP_BUILD_TS = 1798900925132;
+const APP_BUILD_TS = 1798902535591;
 let dismissedApkVersion = Number(localStorage.getItem('volet_dismissed_apk_ver') || 0);
 
 function triggerApkWifiUpdate() {
