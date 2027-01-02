@@ -62,9 +62,49 @@ export function startVeluxScheduler(options = {}) {
     : (msg) => console.log(`[VELUX-SCHED] ${msg}`);
 
   let cachedSchedules = null;
-  let cachedSolar = { sunrise: '08:00', sunset: '18:00' };
+  let cachedSolar = { sunrise: '08:00', sunset: '18:00', latitude: 46.0342, longitude: 6.1072 };
   let lastSyncMs = 0;
   let lastCheckedMinuteKey = -1;
+
+  // Vérification météo anti-gel (Open-Meteo / Météo-France AROME HD 1.3 km)
+  // Bloque l'ouverture auto des VELUX si T <= +2°C, min 3 dernières heures <= 0°C, ou neige/verglas
+  const FREEZE_CODES = new Set([56, 57, 66, 67, 71, 73, 75, 77, 85, 86]);
+  async function checkFrostGuard() {
+    const lat = Number(cachedSolar.latitude) || 46.0342;
+    const lon = Number(cachedSolar.longitude) || 6.1072;
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code&hourly=temperature_2m&past_hours=4&forecast_hours=1&timezone=auto`;
+    try {
+      const data = await fetchJson(url, 5000);
+      const curTemp = Number(data?.current?.temperature_2m);
+      const wCode = Number(data?.current?.weather_code || 0);
+      const hourlyTemps = Array.isArray(data?.hourly?.temperature_2m)
+        ? data.hourly.temperature_2m.map(Number).filter(Number.isFinite)
+        : [];
+      const minRecent = hourlyTemps.length > 0 ? Math.min(...hourlyTemps) : curTemp;
+
+      const isSnowOrIce = FREEZE_CODES.has(wCode);
+      const isTooColdNow = Number.isFinite(curTemp) && curTemp <= 2.0;
+      const frozeRecently = Number.isFinite(minRecent) && minRecent <= 0.0;
+      const blocked = isTooColdNow || frozeRecently || isSnowOrIce;
+
+      return {
+        blocked,
+        curTemp: Number.isFinite(curTemp) ? curTemp : null,
+        minRecent: Number.isFinite(minRecent) ? minRecent : null,
+        isSnowOrIce,
+        reason: isSnowOrIce
+          ? `neige/verglas (code ${wCode})`
+          : isTooColdNow
+            ? `T=${curTemp.toFixed(1)}°C (<= +2°C)`
+            : frozeRecently
+              ? `gel récent min=${minRecent.toFixed(1)}°C (<= 0°C)`
+              : 'OK',
+      };
+    } catch {
+      // Si météo temporairement injoignable, on ne bloque pas aveuglément
+      return { blocked: false, curTemp: null, minRecent: null, isSnowOrIce: false, reason: 'météo indisponible' };
+    }
+  }
 
   async function syncFromEsp32() {
     try {
@@ -94,6 +134,18 @@ export function startVeluxScheduler(options = {}) {
 
     const isWindow = (a) => a.kind === 'window' || /fen[eê]tre|window/i.test(a.name || '');
     const action = String(rule.action || '').toLowerCase();
+
+    // Sécurité Anti-Gel : bloque toute ouverture automatique des VELUX s'il gèle, a gelé récemment ou neige
+    if (action === 'open' || (action === 'position' && Number(rule.position ?? 50) > 0)) {
+      const frost = await checkFrostGuard();
+      if (frost.blocked) {
+        logFn(`❄️ Protection Anti-Gel active (${frost.reason}) : ouverture automatique "${rule.name}" bloquée sur les VELUX !`);
+        return;
+      }
+      if (frost.curTemp != null) {
+        logFn(`Météo vérifiée (${frost.curTemp.toFixed(1)}°C, pas de gel) -> ouverture VELUX autorisée.`);
+      }
+    }
 
     // Sécurité : un horaire automatique n'ouvre JAMAIS les fenêtres de toit (pluie/froid)
     // En revanche, une fermeture automatique referme les volets VELUX ET les fenêtres restées ouvertes
@@ -176,8 +228,12 @@ export function startVeluxScheduler(options = {}) {
     }
   }
 
-  syncFromEsp32().then(() => {
-    logFn(`Synchronisé avec ESP32 (${esp32Base}) — lever ${cachedSolar.sunrise}, coucher ${cachedSolar.sunset}`);
+  syncFromEsp32().then(async () => {
+    const frost = await checkFrostGuard();
+    const frostTxt = frost.curTemp != null
+      ? ` · météo ${frost.curTemp.toFixed(1)}°C (${frost.blocked ? '❄️ ANTI-GEL ACTIF' : 'OK'})`
+      : '';
+    logFn(`Synchronisé avec ESP32 (${esp32Base}) — lever ${cachedSolar.sunrise}, coucher ${cachedSolar.sunset}${frostTxt}`);
   });
   const intervalId = setInterval(() => { tick().catch(() => {}); }, 10_000);
   return { stop: () => clearInterval(intervalId) };
