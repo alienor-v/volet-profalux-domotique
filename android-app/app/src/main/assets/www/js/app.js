@@ -3125,7 +3125,7 @@ function bindEvents() {
 // ============================================================================
 // Initialisation de l'application
 // ============================================================================
-const APP_BUILD_TS = 1798885501625;
+const APP_BUILD_TS = 1798885549095;
 let dismissedApkVersion = 0;
 
 function triggerApkWifiUpdate() {

@@ -3106,6 +3106,7 @@ function bindEvents() {
     const banner = $('apk-update-banner');
     if (banner) {
       dismissedApkVersion = Number(banner.dataset.version || 0);
+      try { localStorage.setItem('volet_dismissed_apk_ver', String(dismissedApkVersion)); } catch {}
       banner.classList.add('hidden');
     }
   });
@@ -3126,7 +3127,7 @@ function bindEvents() {
 // Initialisation de l'application
 // ============================================================================
 const APP_BUILD_TS = 1798644200000;
-let dismissedApkVersion = 0;
+let dismissedApkVersion = Number(localStorage.getItem('volet_dismissed_apk_ver') || 0);
 
 function triggerApkWifiUpdate() {
   const pcBase = (home.getVeluxConfig()?.pcBridgeUrl || 'http://192.168.1.100:8765').replace(/\/+$/, '');
@@ -3152,7 +3153,7 @@ async function checkAppUpdateAvailable() {
     if (!res.ok) return;
     const data = await res.json();
     const srvVer = Number(data?.version || 0);
-    if (data?.ok && srvVer > APP_BUILD_TS + 15000 && srvVer !== dismissedApkVersion) {
+    if (data?.ok && srvVer > APP_BUILD_TS + 120000 && srvVer !== dismissedApkVersion) {
       banner.dataset.version = String(srvVer);
       banner.classList.remove('hidden');
     } else {
