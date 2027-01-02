@@ -1,0 +1,163 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 800" width="1160" height="800" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <linearGradient id="bgGrad3" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#F8FAFC"/>
+      <stop offset="100%" stop-color="#F1F5F9"/>
+    </linearGradient>
+    <filter id="shadow3" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#0F172A" flood-opacity="0.10"/>
+    </filter>
+  </defs>
+
+  <rect width="1160" height="800" fill="url(#bgGrad3)" rx="18"/>
+
+  <!-- Titre -->
+  <rect x="24" y="18" width="1112" height="72" rx="14" fill="#312E81"/>
+  <text x="48" y="48" fill="#FFFFFF" font-size="21.5" font-weight="700">Schéma V3 (Tout à distance · NF C 15-100) — Signal EDF sur SW du Shelly 1 Mini Gen3</text>
+  <text x="48" y="73" fill="#C7D2FE" font-size="13.5">Heures Creuses EDF automatiques + Boost 1h en journée + Coupure &amp; rallumage Vacances à distance en 4G</text>
+
+  <!-- Bandeau Sécurité -->
+  <rect x="24" y="100" width="1112" height="46" rx="10" fill="#FEF2F2" stroke="#EF4444" stroke-width="1.8"/>
+  <text x="44" y="120" fill="#991B1B" font-size="13.5" font-weight="700">⚠️ SÉCURITÉ 230 V : Coupe le DISJONCTEUR GÉNÉRAL + fais une VAT (0 V au multimètre) avant de toucher un fil.</text>
+  <text x="44" y="138" fill="#B91C1C" font-size="12.5">100 % sur le MÊME DISJONCTEUR 2 A (fils 1,5 mm², même différentiel 30 mA). Ne JAMAIS toucher aux bornes 1, 2, 3, 4 (20 A).</text>
+
+  <!-- =================================================================== -->
+  <!-- COLONNE GAUCHE : DISJONCTEUR 2 A + LINKY C1/C2                       -->
+  <!-- =================================================================== -->
+  <g filter="url(#shadow3)">
+    <rect x="34" y="170" width="240" height="142" rx="14" fill="#FFFFFF" stroke="#0284C7" stroke-width="2.2"/>
+  </g>
+  <rect x="52" y="186" width="204" height="30" rx="7" fill="#E0F2FE"/>
+  <text x="154" y="206" text-anchor="middle" fill="#0369A1" font-size="14" font-weight="800">DISJONCTEUR 2 A</text>
+  <text x="154" y="232" text-anchor="middle" fill="#475569" font-size="12">Circuit commande · Fils 1,5 mm²</text>
+  <text x="154" y="249" text-anchor="middle" fill="#64748B" font-size="11.5">(Même 30 mA pour tout !)</text>
+  <circle cx="105" cy="284" r="14" fill="#2563EB"/>
+  <text x="105" y="289" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="800">N</text>
+  <circle cx="205" cy="284" r="14" fill="#B91C1C"/>
+  <text x="205" y="289" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="800">L</text>
+
+  <!-- Compteur Linky C1/C2 -->
+  <g filter="url(#shadow3)">
+    <rect x="34" y="420" width="240" height="148" rx="14" fill="#F0FDF4" stroke="#16A34A" stroke-width="2.2"/>
+  </g>
+  <rect x="52" y="436" width="204" height="30" rx="7" fill="#DCFCE7"/>
+  <text x="154" y="456" text-anchor="middle" fill="#166534" font-size="14" font-weight="800">EDF / Linky (C1 – C2)</text>
+  <text x="154" y="484" text-anchor="middle" fill="#15803D" font-size="12">Contact sec Heures Creuses</text>
+  <text x="154" y="502" text-anchor="middle" fill="#5B21B6" font-size="11.5" font-weight="700">C2 va sur SW du Shelly !</text>
+  <circle cx="105" cy="538" r="14" fill="#B91C1C"/>
+  <text x="105" y="543" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="800">C1</text>
+  <circle cx="205" cy="538" r="14" fill="#7C3AED"/>
+  <text x="205" y="543" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="800">C2</text>
+
+  <!-- =================================================================== -->
+  <!-- MILIEU : SHELLY 1 MINI GEN3 (VRAI BORNIER L | SW | O | I | N)        -->
+  <!-- =================================================================== -->
+  <g filter="url(#shadow3)">
+    <rect x="355" y="170" width="320" height="224" rx="20" fill="#0284C7" stroke="#0369A1" stroke-width="2.5"/>
+  </g>
+  <text x="515" y="206" text-anchor="middle" fill="#FFFFFF" font-size="21" font-weight="800">Shelly 1 Mini Gen3</text>
+  <text x="515" y="229" text-anchor="middle" fill="#BAE6FD" font-size="13" font-weight="700">Vrai ordre gravé sur le module : L · SW · O · I · N</text>
+  <rect x="372" y="242" width="286" height="52" rx="8" fill="#0369A1"/>
+  <text x="515" y="261" text-anchor="middle" fill="#E0F2FE" font-size="12" font-weight="700">Mode normal : Input = Follow · Match Input</text>
+  <text x="515" y="280" text-anchor="middle" fill="#BAE6FD" font-size="11.5">Vacances : Detached + OFF · Pas d'Auto-OFF global</text>
+
+  <!-- Bornier physique exact : L | SW | O | I | N -->
+  <rect x="375" y="314" width="280" height="62" rx="10" fill="#0F172A"/>
+  <circle cx="408" cy="345" r="15" fill="#B91C1C"/>
+  <text x="408" y="350" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="800">L</text>
+
+  <circle cx="462" cy="345" r="15" fill="#7C3AED"/>
+  <text x="462" y="350" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="800">SW</text>
+
+  <circle cx="516" cy="345" r="15" fill="#EA580C"/>
+  <text x="516" y="350" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="800">O</text>
+
+  <circle cx="570" cy="345" r="15" fill="#DC2626"/>
+  <text x="570" y="350" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="800">I</text>
+
+  <circle cx="624" cy="345" r="15" fill="#2563EB"/>
+  <text x="624" y="350" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="800">N</text>
+
+  <!-- Différence clé V3 -->
+  <rect x="355" y="406" width="320" height="40" rx="8" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.6"/>
+  <text x="515" y="424" text-anchor="middle" fill="#5B21B6" font-size="12" font-weight="800">Différence V3 : C2 (EDF) → SW · O → A1 direct</text>
+  <text x="515" y="440" text-anchor="middle" fill="#6D28D9" font-size="11">Plus besoin de WAGO sur A1 ! (Un seul fil O → A1)</text>
+
+  <!-- WAGOS du circuit 2 A (seulement 2 Wagos en V3 !) -->
+  <g filter="url(#shadow3)">
+    <rect x="320" y="472" width="175" height="54" rx="10" fill="#FEF2F2" stroke="#B91C1C" stroke-width="2"/>
+    <text x="407" y="495" text-anchor="middle" fill="#991B1B" font-size="13" font-weight="800">WAGO Phase 2 A</text>
+    <text x="407" y="514" text-anchor="middle" fill="#DC2626" font-size="11.5">5 entrées (L2A, C1, L, I)</text>
+  </g>
+
+  <g filter="url(#shadow3)">
+    <rect x="320" y="640" width="175" height="54" rx="10" fill="#EFF6FF" stroke="#2563EB" stroke-width="2"/>
+    <text x="407" y="663" text-anchor="middle" fill="#1D4ED8" font-size="13" font-weight="800">WAGO Neutre 2 A</text>
+    <text x="407" y="682" text-anchor="middle" fill="#3B82F6" font-size="11.5">3 entrées (N2A → N, A2)</text>
+  </g>
+
+  <!-- =================================================================== -->
+  <!-- DROITE : CONTACTEUR SCHUPA CT-JN 200.20                              -->
+  <!-- =================================================================== -->
+  <g filter="url(#shadow3)">
+    <rect x="815" y="220" width="295" height="385" rx="16" fill="#FFFFFF" stroke="#64748B" stroke-width="2.2"/>
+  </g>
+
+  <rect x="838" y="176" width="249" height="44" rx="9" fill="#DCFCE7" stroke="#16A34A" stroke-width="1.8"/>
+  <text x="962" y="196" text-anchor="middle" fill="#166534" font-size="12.5" font-weight="800">BORNES 2 &amp; 4 (20 A / 2,5 mm²)</text>
+  <text x="962" y="213" text-anchor="middle" fill="#15803D" font-size="11.5">Départ chauffe-eau — NE RIEN TOUCHER</text>
+
+  <rect x="845" y="238" width="235" height="30" rx="7" fill="#DBEAFE"/>
+  <text x="962" y="258" text-anchor="middle" fill="#1D4ED8" font-size="15.5" font-weight="800">schupa CT-JN 200.20</text>
+  <text x="962" y="284" text-anchor="middle" fill="#475569" font-size="12">Contacteur 20 A · Bobine 230 V</text>
+
+  <rect x="875" y="298" width="174" height="94" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="962" y="320" text-anchor="middle" fill="#64748B" font-size="12.5" font-weight="700">O   (Arrêt manuel)</text>
+  <rect x="888" y="329" width="148" height="29" rx="7" fill="#EA580C"/>
+  <text x="962" y="348" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="800">◀ A ☾ (AUTO)</text>
+  <text x="962" y="378" text-anchor="middle" fill="#64748B" font-size="12.5" font-weight="700">I ☀ (Secours si Shelly HS)</text>
+
+  <rect x="838" y="410" width="249" height="80" rx="10" fill="#FFF7ED" stroke="#F97316" stroke-width="2"/>
+  <text x="962" y="429" text-anchor="middle" fill="#C2410C" font-size="11.5" font-weight="800">BOBINE 230 V (CIRCUIT 2 A)</text>
+  <circle cx="910" cy="462" r="15" fill="#EA580C"/>
+  <text x="910" y="467" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="800">A1</text>
+  <circle cx="1014" cy="462" r="15" fill="#2563EB"/>
+  <text x="1014" y="467" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="800">A2</text>
+
+  <rect x="860" y="498" width="204" height="28" rx="6" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1" stroke-dasharray="4,3"/>
+  <text x="962" y="516" text-anchor="middle" fill="#475569" font-size="11">Option pro : RC Snubber entre A1 et A2</text>
+
+  <rect x="838" y="540" width="249" height="50" rx="9" fill="#DCFCE7" stroke="#16A34A" stroke-width="1.8"/>
+  <text x="962" y="561" text-anchor="middle" fill="#166534" font-size="12.5" font-weight="800">BORNES 1 &amp; 3 (Disjoncteur 20 A)</text>
+  <text x="962" y="580" text-anchor="middle" fill="#15803D" font-size="11.5">Puissance 2,5 mm² — NE RIEN TOUCHER</text>
+
+  <!-- =================================================================== -->
+  <!-- CÂBLES COLORÉS V3                                                   -->
+  <!-- =================================================================== -->
+  <!-- Phase 2 A (Rouge) : Disj 2A L -> Wago Phase 2A -->
+  <path d="M 205 298 L 205 380 L 350 380 L 350 472" stroke="#B91C1C" stroke-width="4.5" fill="none" stroke-linejoin="round"/>
+  <!-- Wago Phase 2A -> Linky C1 -->
+  <path d="M 320 499 L 295 499 L 295 595 L 105 595 L 105 552" stroke="#B91C1C" stroke-width="4" fill="none" stroke-linejoin="round"/>
+  <!-- Wago Phase 2A -> Shelly L -->
+  <path d="M 408 472 L 408 360" stroke="#B91C1C" stroke-width="4" fill="none"/>
+  <!-- Wago Phase 2A -> Shelly I -->
+  <path d="M 465 472 L 465 456 L 570 456 L 570 360" stroke="#DC2626" stroke-width="4" fill="none" stroke-linejoin="round"/>
+
+  <!-- Signal EDF C2 (Violet) : Linky C2 -> Shelly SW -->
+  <path d="M 205 552 L 205 575 L 510 575 L 510 462 L 462 462 L 462 360" stroke="#7C3AED" stroke-width="4.5" fill="none" stroke-linejoin="round"/>
+
+  <!-- Sortie commandée O (Orange) : Shelly O -> Schupa A1 direct ! -->
+  <path d="M 516 360 L 516 530 L 760 530 L 760 462 L 895 462" stroke="#EA580C" stroke-width="4.5" fill="none" stroke-linejoin="round"/>
+
+  <!-- Neutre 2 A (Bleu) : Disj 2A N -> Wago Neutre 2A -->
+  <path d="M 105 298 L 105 395 L 18 395 L 18 667 L 320 667" stroke="#2563EB" stroke-width="4.5" fill="none" stroke-linejoin="round"/>
+  <!-- Wago Neutre 2A -> Shelly N -->
+  <path d="M 495 658 L 725 658 L 725 390 L 624 390 L 624 360" stroke="#2563EB" stroke-width="4" fill="none" stroke-linejoin="round"/>
+  <!-- Wago Neutre 2A -> Schupa A2 -->
+  <path d="M 495 678 L 1014 678 L 1014 477" stroke="#2563EB" stroke-width="4.5" fill="none" stroke-linejoin="round"/>
+
+  <!-- Encart comparatif V2 vs V3 -->
+  <rect x="24" y="710" width="1112" height="72" rx="12" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.6"/>
+  <text x="44" y="735" fill="#4C1D95" font-size="14" font-weight="800">✅ AVANTAGES V3 : Heures Creuses EDF automatiques (même sans Wi-Fi) + Boost 1h en journée + Coupure Vacances en 4G !</text>
+  <text x="44" y="758" fill="#5B21B6" font-size="13">Et en cas de panne du Shelly un jour, tu as toujours le secours mécanique : bascule le levier du Schupa sur « I ☀ » (Marche forcée).</text>
+</svg>
