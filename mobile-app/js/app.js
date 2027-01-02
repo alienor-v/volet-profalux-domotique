@@ -461,6 +461,12 @@ function renderMaisonTab() {
   if (!roomsWrap) return;
   roomsWrap.innerHTML = '';
 
+  // Masquer le contrôle global et les scènes quand on est à l'intérieur d'une pièce
+  const inRoom = Boolean(state.selectedRoom);
+  document.querySelector('#tab-maison .home-hero-card')?.classList.toggle('hidden', inRoom);
+  $('scenes-header-row')?.classList.toggle('hidden', inRoom);
+  $('scenes-grid')?.classList.toggle('hidden', inRoom);
+
   const groups = home.getRoomsGrouped();
   const climate = home.getClimateState();
   const normRoom = (r) => String(r || '').trim().toLowerCase();
