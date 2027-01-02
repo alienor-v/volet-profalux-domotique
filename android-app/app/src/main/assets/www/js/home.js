@@ -495,7 +495,13 @@ export class HomeManager {
       headers: { 'Content-Type': 'application/json' },
       body,
     });
-    if (rPc && rPc.ok) results.localFile = true;
+    if (rPc && rPc.ok) {
+      results.localFile = true;
+      if (Number(rPc.updatedAt) > 0) {
+        this.meta.updatedAt = Number(rPc.updatedAt);
+        this._saveMeta(false);
+      }
+    }
 
     // 2. Sauvegarde automatique en NVS dans l'ESP32-C6 (synchro PC + Android + iOS)
     const espUrl = this._getEsp32HomeUrl();
@@ -542,14 +548,16 @@ export class HomeManager {
     const localTs = Number(this.meta.updatedAt) || 0;
     const remoteTs = Number(bestRemote?.updatedAt) || 0;
 
-    if (bestRemote && (remoteTs > localTs || localTs === 0)) {
+    // Le serveur PC (home-config.json) est la source de vérité partagée :
+    // dès que son horodatage change (même si les horloges des téléphones diffèrent), on importe !
+    if (bestRemote && remoteTs > 0 && remoteTs !== localTs) {
       this.importHomePayload(bestRemote, { fromRemote: true });
       await this._autoConnectPairedVelux();
       return { imported: true, source: espUrl ? 'sync' : 'local-file' };
     }
 
-    // Si on a déjà une répartition personnalisée dans ce navigateur mais que le fichier partagé est vide/plus vieux, on la pousse !
-    if (localTs > 0 && (!bestRemote || localTs > remoteTs)) {
+    // Seulement si le serveur est encore vide, on pousse notre config locale
+    if (!bestRemote && localTs > 0) {
       await this.syncToRemote({ triggerDownload: false });
       await this._autoConnectPairedVelux();
       return { imported: false, pushed: true };
