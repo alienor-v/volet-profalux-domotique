@@ -3318,3 +3318,121 @@ html.parent-mode .main-wrapper {
   #conn-badge-text { display: none; }
   .status-pill { padding: 7px 10px; }
 }
+
+
+/* ============================================================================
+   Correctif mobile Horaires Chauffage + Sélecteur multi-cases dans les Règles
+   ============================================================================ */
+.heater-schedule-form {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+}
+.heater-schedule-form select,
+.heater-schedule-form input {
+  width: 100%;
+  min-width: 0;
+}
+.heater-schedule-form #hs-heater,
+.heater-schedule-form button[type="submit"] {
+  grid-column: 1 / -1;
+}
+
+.targets-picker {
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.targets-quick-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+.targets-quick-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.targets-checklist {
+  max-height: 210px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding-right: 2px;
+}
+.targets-group-title {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--accent);
+  margin-top: 6px;
+  padding: 0 2px;
+}
+.targets-group-title:first-child { margin-top: 0; }
+.target-check-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  cursor: pointer;
+  font-size: 0.84rem;
+}
+.target-check-item.is-checked {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+  background: color-mix(in srgb, var(--accent) 6%, var(--surface));
+}
+.target-check-item input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--accent);
+  flex-shrink: 0;
+}
+.target-check-name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.target-check-room {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+
+.target-check-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  cursor: pointer;
+}
+.target-action-select {
+  padding: 4px 8px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-soft);
+  color: var(--text);
+  max-width: 118px;
+}
+.rule-main .rule-name {
+  font-size: 1rem;
+  font-weight: 700;
+  margin: 0 0 6px 0;
+  color: var(--text);
+}

@@ -160,12 +160,46 @@ export function startVeluxScheduler(options = {}) {
 
     if (targets.length === 0) return;
 
-    const items = targets.map((a) => ({
-      aid: a.aid,
-      targetPosIid: a.targetPosIid,
-      action,
-      position: action === 'position' ? Number(rule.position ?? 50) : undefined,
-    }));
+    // Filtrage fin + actions individuelles (rule.targets + rule.itemActions)
+    const idToAid = {
+      shutter_1: 7,
+      velux_1: 3,
+      velux_2: 9,
+      velux_3: 8,
+      velux_4: 4,
+      velux_5: 6,
+    };
+    const aidToId = Object.fromEntries(Object.entries(idToAid).map(([k, v]) => [v, k]));
+    const itemActions = rule.itemActions && typeof rule.itemActions === 'object' ? rule.itemActions : {};
+
+    if (Array.isArray(rule.targets) && rule.targets.length > 0) {
+      const targetSet = new Set(rule.targets);
+      const allowedAids = new Set();
+      for (const [devId, aid] of Object.entries(idToAid)) {
+        if (targetSet.has(devId)) allowedAids.add(aid);
+      }
+      if (allowedAids.size === 0) {
+        logFn(`Règle "${rule.name}" : aucun VELUX coché dans cette règle.`);
+        return;
+      }
+      targets = targets.filter((a) => allowedAids.has(Number(a.aid)));
+      if (targets.length === 0) return;
+    }
+
+    const frost = await checkFrostGuard();
+    const items = [];
+    for (const a of targets) {
+      const devId = aidToId[Number(a.aid)];
+      const override = devId ? itemActions[devId] : '';
+      const effAct = override === 'half' ? 'position' : (override || action);
+      const effPos = override === 'half' ? 50 : (effAct === 'position' ? Number(rule.position ?? 50) : undefined);
+      if ((effAct === 'open' || (effAct === 'position' && Number(effPos) > 0)) && frost.blocked) {
+        logFn(`❄️ Anti-Gel (${frost.reason}) : ouverture bloquée sur VELUX aid=${a.aid}`);
+        continue;
+      }
+      items.push({ aid: a.aid, targetPosIid: a.targetPosIid, action: effAct, position: effPos });
+    }
+    if (items.length === 0) return;
 
     logFn(`Exécution automatique "${rule.name}" -> ${action} sur ${items.length} équipement(s) VELUX`);
     await controlVeluxBatch(items);
