@@ -480,26 +480,48 @@ export class HomeManager {
     return `${base}/api/home`;
   }
 
+  _getPcHomeUrls() {
+    const pcBridge = (this.veluxConfig?.pcBridgeUrl || 'http://192.168.1.100:8765').replace(/\/+$/, '');
+    const isLocalHttp = typeof window !== 'undefined' && (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost');
+    const port = typeof window !== 'undefined' ? String(window.location.port || '') : '';
+    const urls = [];
+    if (isLocalHttp) {
+      if (port === '8765') {
+        urls.push('/local-home');
+      } else {
+        // VoletProfalux.exe tourne sur un autre port local : priorité au pont partagé :8765 (utilisé par les téléphones)
+        urls.push('http://127.0.0.1:8765/local-home');
+        if (`${pcBridge}/local-home` !== 'http://127.0.0.1:8765/local-home') {
+          urls.push(`${pcBridge}/local-home`);
+        }
+        urls.push('/local-home');
+      }
+    } else {
+      urls.push(`${pcBridge}/local-home`);
+    }
+    return urls;
+  }
+
   async syncToRemote({ triggerDownload = false } = {}) {
     this._saveMeta(true);
     const payload = this.exportHomePayload();
     const body = JSON.stringify(payload);
     const results = { localFile: false, esp32: false, downloaded: false };
 
-    // 1. Sauvegarde automatique dans le fichier partagé du PC (localhost:8765 / VoletProfalux.exe / IP PC pour Android)
-    const pcBridge = (this.veluxConfig?.pcBridgeUrl || 'http://192.168.1.100:8765').replace(/\/+$/, '');
-    const isLocalHttp = typeof window !== 'undefined' && (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost');
-    const pcHomeUrl = isLocalHttp ? '/local-home' : `${pcBridge}/local-home`;
-    const rPc = await this._fetchJsonQuiet(pcHomeUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body,
-    });
-    if (rPc && rPc.ok) {
-      results.localFile = true;
-      if (Number(rPc.updatedAt) > 0) {
-        this.meta.updatedAt = Number(rPc.updatedAt);
-        this._saveMeta(false);
+    // 1. Sauvegarde automatique dans le fichier partagé du PC (pont :8765 + secours local VoletProfalux.exe)
+    for (const pcHomeUrl of this._getPcHomeUrls()) {
+      const rPc = await this._fetchJsonQuiet(pcHomeUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body,
+      });
+      if (rPc && rPc.ok) {
+        results.localFile = true;
+        if (Number(rPc.updatedAt) > 0 && !results._stamped) {
+          this.meta.updatedAt = Number(rPc.updatedAt);
+          this._saveMeta(false);
+          results._stamped = true;
+        }
       }
     }
 
@@ -534,14 +556,15 @@ export class HomeManager {
       }
     }
 
-    // 2. Lire le fichier partagé sur le PC (/local-home ou http://192.168.1.100:8765/local-home sur Android)
-    const pcBridge = (this.veluxConfig?.pcBridgeUrl || 'http://192.168.1.100:8765').replace(/\/+$/, '');
-    const isLocalHttp = typeof window !== 'undefined' && (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost');
-    const pcHomeUrl = isLocalHttp ? '/local-home' : `${pcBridge}/local-home`;
-    const local = await this._fetchJsonQuiet(pcHomeUrl);
-    if (local && !local.empty && Array.isArray(local.devices) && local.devices.length > 0) {
-      if (!bestRemote || (Number(local.updatedAt) || 0) >= (Number(bestRemote.updatedAt) || 0)) {
-        bestRemote = local;
+    // 2. Lire le fichier partagé sur le PC (pont :8765 en priorité, même depuis VoletProfalux.exe)
+    for (const pcHomeUrl of this._getPcHomeUrls()) {
+      const local = await this._fetchJsonQuiet(pcHomeUrl);
+      if (local && !local.empty && Array.isArray(local.devices) && local.devices.length > 0) {
+        const localTs = Number(local.updatedAt) || 0;
+        const bestTs = Number(bestRemote?.updatedAt) || 0;
+        if (!bestRemote || localTs > bestTs || (localTs === bestTs && local.climate && !bestRemote.climate)) {
+          bestRemote = local;
+        }
       }
     }
 

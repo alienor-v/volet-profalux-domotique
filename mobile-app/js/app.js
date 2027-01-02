@@ -1,7 +1,7 @@
 import { CITIES, computeSunTimes, formatMinutes, getSevenDayForecast } from './solar.js';
 import { VoletApi } from './api.js';
 import { DAYS_FR, PRESETS, evaluateRuleTime, getNextScheduledEvent, createEmptyRule } from './scheduler.js';
-import { HomeManager, SCHEDULE_TARGETS, PILOT_WIRE_MODES } from './home.js';
+import { HomeManager, SCHEDULE_TARGETS, PILOT_WIRE_MODES } from './home.js?v=21';
 
 const THEME_KEY = 'volet_profalux_theme_v2';
 const PARENT_MODE_KEY = 'volet_profalux_parent_mode_v1';
