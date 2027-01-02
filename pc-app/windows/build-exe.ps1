@@ -62,6 +62,11 @@ $rspArgs.Add("/optimize+")
 $rspArgs.Add("/codepage:65001")
 $rspArgs.Add("/utf8output")
 $rspArgs.Add("/out:`"$OutputPath`"")
+$iconFile = Join-Path $ScriptDir "app.ico"
+if (Test-Path $iconFile) {
+    $rspArgs.Add("/win32icon:`"$iconFile`"")
+    Write-Host "Icone Win32 : $iconFile" -ForegroundColor Green
+}
 $rspArgs.Add("/reference:System.dll")
 $rspArgs.Add("/reference:System.Core.dll")
 $rspArgs.Add("/reference:System.Windows.Forms.dll")
