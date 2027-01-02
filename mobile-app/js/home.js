@@ -378,6 +378,7 @@ export class HomeManager {
         simulationMode: Boolean(this.openProfaluxConfig.simulationMode),
         host: this.openProfaluxConfig.host || 'http://openprofalux.local',
       },
+      climate: this.getClimateState(),
     };
   }
 
@@ -415,6 +416,12 @@ export class HomeManager {
       this.openProfaluxConfig = { ...this.openProfaluxConfig, ...payload.openProfaluxConfig };
       try {
         localStorage.setItem(OPENPROFALUX_CFG_KEY, JSON.stringify(this.openProfaluxConfig));
+      } catch { /* ignore */ }
+    }
+    if (payload.climate && Array.isArray(payload.climate.heaters) && Array.isArray(payload.climate.waterHeaters)) {
+      this._climate = JSON.parse(JSON.stringify(payload.climate));
+      try {
+        localStorage.setItem(CLIMATE_STORAGE_KEY, JSON.stringify(this._climate));
       } catch { /* ignore */ }
     }
 
@@ -479,15 +486,16 @@ export class HomeManager {
     const body = JSON.stringify(payload);
     const results = { localFile: false, esp32: false, downloaded: false };
 
-    // 1. Sauvegarde automatique dans le fichier partagé du PC (localhost:8765 / VoletProfalux.exe / Linux)
-    if (typeof window !== 'undefined' && (window.location.protocol === 'http:' || window.location.protocol === 'https:')) {
-      const r = await this._fetchJsonQuiet('/local-home', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body,
-      });
-      if (r && r.ok) results.localFile = true;
-    }
+    // 1. Sauvegarde automatique dans le fichier partagé du PC (localhost:8765 / VoletProfalux.exe / IP PC pour Android)
+    const pcBridge = (this.veluxConfig?.pcBridgeUrl || 'http://192.168.1.100:8765').replace(/\/+$/, '');
+    const isLocalHttp = typeof window !== 'undefined' && (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost');
+    const pcHomeUrl = isLocalHttp ? '/local-home' : `${pcBridge}/local-home`;
+    const rPc = await this._fetchJsonQuiet(pcHomeUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body,
+    });
+    if (rPc && rPc.ok) results.localFile = true;
 
     // 2. Sauvegarde automatique en NVS dans l'ESP32-C6 (synchro PC + Android + iOS)
     const espUrl = this._getEsp32HomeUrl();
@@ -520,13 +528,14 @@ export class HomeManager {
       }
     }
 
-    // 2. Lire le fichier partagé sur le PC (/local-home)
-    if (typeof window !== 'undefined' && (window.location.protocol === 'http:' || window.location.protocol === 'https:')) {
-      const local = await this._fetchJsonQuiet('/local-home');
-      if (local && !local.empty && Array.isArray(local.devices) && local.devices.length > 0) {
-        if (!bestRemote || (Number(local.updatedAt) || 0) >= (Number(bestRemote.updatedAt) || 0)) {
-          bestRemote = local;
-        }
+    // 2. Lire le fichier partagé sur le PC (/local-home ou http://192.168.1.100:8765/local-home sur Android)
+    const pcBridge = (this.veluxConfig?.pcBridgeUrl || 'http://192.168.1.100:8765').replace(/\/+$/, '');
+    const isLocalHttp = typeof window !== 'undefined' && (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost');
+    const pcHomeUrl = isLocalHttp ? '/local-home' : `${pcBridge}/local-home`;
+    const local = await this._fetchJsonQuiet(pcHomeUrl);
+    if (local && !local.empty && Array.isArray(local.devices) && local.devices.length > 0) {
+      if (!bestRemote || (Number(local.updatedAt) || 0) >= (Number(bestRemote.updatedAt) || 0)) {
+        bestRemote = local;
       }
     }
 

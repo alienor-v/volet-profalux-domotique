@@ -1327,6 +1327,35 @@
     </div>
   </div>
 
+  <!-- MODAL : ÉDITION RADIATEUR / CHAUFFE-EAU -->
+  <div class="modal-backdrop hidden" id="climate-edit-modal" role="dialog" aria-modal="true" aria-labelledby="climate-modal-title">
+    <div class="modal-card glass">
+      <div class="modal-header">
+        <h2 id="climate-modal-title">Modifier l'équipement</h2>
+        <button class="icon-btn" id="btn-close-climate-modal" type="button" aria-label="Fermer">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="input-climate-name">Nom</label>
+          <input type="text" id="input-climate-name" class="input" placeholder="Ex: Radiateur Salon">
+        </div>
+        <div class="form-group">
+          <label for="input-climate-room">Pièce</label>
+          <input type="text" id="input-climate-room" class="input" list="climate-rooms-datalist" placeholder="Ex: Pièce principale">
+          <datalist id="climate-rooms-datalist"></datalist>
+        </div>
+        <div class="form-group">
+          <label for="input-climate-addr" id="label-climate-addr">Adresse Zigbee (ex: 0x1234)</label>
+          <input type="text" id="input-climate-addr" class="input" placeholder="0x1234" autocomplete="off" spellcheck="false">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" id="btn-cancel-climate-modal" type="button">Annuler</button>
+        <button class="btn btn-primary" id="btn-save-climate-modal" type="button">Enregistrer</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Notifications Toast -->
   <div class="toast-container" id="toast-container" aria-live="polite"></div>
 
