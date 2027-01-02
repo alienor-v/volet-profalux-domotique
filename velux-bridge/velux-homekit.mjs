@@ -239,8 +239,22 @@ function parseVeluxAccessories(db) {
 }
 
 let veluxOpQueue = Promise.resolve();
-function enqueueVeluxOp(fn) {
-  const next = veluxOpQueue.then(fn, fn);
+function enqueueVeluxOp(fn, timeoutMs = 8000) {
+  const runWithTimeout = () => new Promise((resolve, reject) => {
+    let settled = false;
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      reject(new Error(`Timeout passerelle VELUX (${Math.round(timeoutMs / 1000)}s)`));
+    }, timeoutMs);
+    Promise.resolve()
+      .then(fn)
+      .then(
+        (val) => { if (!settled) { settled = true; clearTimeout(timer); resolve(val); } },
+        (err) => { if (!settled) { settled = true; clearTimeout(timer); reject(err); } }
+      );
+  });
+  const next = veluxOpQueue.then(runWithTimeout, runWithTimeout);
   veluxOpQueue = next.catch(() => {});
   return next;
 }

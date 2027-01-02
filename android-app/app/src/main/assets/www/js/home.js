@@ -33,8 +33,8 @@ export const DEFAULT_CLIMATE_DEVICES = {
     { id: 'heat_towel',    name: 'Sèche-serviette',    room: 'Salle de bain',    addr: '', endpoint: 1, mode: 'off' },
   ],
   waterHeaters: [
-    { id: 'wh_haut', name: 'Chauffe-eau Haut', room: 'Étage', host: 'http://192.168.1.51', on: true },
-    { id: 'wh_bas',  name: 'Chauffe-eau Bas',  room: 'RDC',   host: 'http://192.168.1.52', on: true },
+    { id: 'wh_haut', name: 'Chauffe-eau Haut', room: 'Étage', protocol: 'shelly', host: 'http://192.168.1.51', on: true },
+    { id: 'wh_bas',  name: 'Chauffe-eau Bas',  room: 'RDC',   protocol: 'zigbee', addr: '', endpoint: 1, on: true },
   ],
 };
 
@@ -1293,10 +1293,12 @@ export class HomeManager {
     }
     let lastErr = null;
     let lastJson = null;
+    const isPost = String(options.method || 'GET').toUpperCase() === 'POST';
+    const timeoutMs = isPost ? 8000 : 5000;
     for (const u of urls) {
       try {
         const ctrl = new AbortController();
-        const timer = setTimeout(() => ctrl.abort(), 2000);
+        const timer = setTimeout(() => ctrl.abort(), timeoutMs);
         const res = await fetch(u, { ...options, cache: 'no-store', signal: ctrl.signal });
         clearTimeout(timer);
         const json = await res.json();
@@ -1309,7 +1311,10 @@ export class HomeManager {
       }
     }
     if (lastJson) return lastJson;
-    return { ok: false, error: 'VELUX disponible uniquement sur le Wi-Fi de la maison (sans Raspberry Pi).' };
+    if (lastErr?.name === 'AbortError') {
+      return { ok: false, error: 'Passerelle VELUX lente à répondre — réessaie dans 2 secondes.' };
+    }
+    return { ok: false, error: 'VELUX disponible uniquement sur le Wi-Fi de la maison (PC allumé ou Raspberry Pi).' };
   }
 
   async getVeluxBridgeStatus() {
@@ -1478,6 +1483,16 @@ export class HomeManager {
         if (raw) {
           const parsed = JSON.parse(raw);
           if (Array.isArray(parsed?.heaters) && Array.isArray(parsed?.waterHeaters)) {
+            // Migration douce : Chauffe-eau Bas = Sonoff orb-ZBW1 (Zigbee), Haut = Shelly Wi-Fi
+            parsed.waterHeaters = parsed.waterHeaters.map((w) => {
+              if (w.id === 'wh_bas' && !w.protocol) {
+                return { ...w, protocol: 'zigbee', addr: w.addr || '', endpoint: w.endpoint || 1 };
+              }
+              if (!w.protocol) {
+                return { ...w, protocol: 'shelly' };
+              }
+              return w;
+            });
             this._climate = parsed;
           }
         }
@@ -1623,14 +1638,19 @@ export class HomeManager {
       }
     }, mins * 60 * 1000));
 
-    // Tenter l'endpoint dédié ESP32 /api/shelly/boost
+    // Tenter l'endpoint dédié ESP32 (/api/heater/boost pour Zigbee, /api/shelly/boost pour Shelly)
     try {
       const ctrl = new AbortController();
       const t = setTimeout(() => ctrl.abort(), 2500);
-      const res = await fetch(this._buildEsp32Url('/api/shelly/boost'), {
+      const isZigbee = w.protocol === 'zigbee';
+      const endpoint = isZigbee ? '/api/heater/boost' : '/api/shelly/boost';
+      const payload = isZigbee
+        ? { id: w.id, addr: w.addr || '', endpoint: w.endpoint || 1, durationMin: mins }
+        : { id: w.id, host: w.host || '', durationMin: mins };
+      const res = await fetch(this._buildEsp32Url(endpoint), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: w.id, host: w.host || '', durationMin: mins }),
+        body: JSON.stringify(payload),
         signal: ctrl.signal,
       });
       clearTimeout(t);
@@ -1791,6 +1811,28 @@ export class HomeManager {
     w.on = Boolean(turnOn);
     this._saveClimate();
 
+    // Chauffe-eau Bas : interrupteur Sonoff orb-ZBW1 (Zigbee On/Off via ESP32-C6)
+    if (w.protocol === 'zigbee') {
+      if (!w.addr) return { ok: false, error: `Adresse Zigbee non configurée pour ${w.name} (appuie sur ✎ après appairage).` };
+      const mode = w.on ? 'comfort' : 'off';
+      try {
+        const ctrl = new AbortController();
+        const t = setTimeout(() => ctrl.abort(), 2500);
+        const res = await fetch(this._buildEsp32Url('/api/heater'), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ addr: w.addr, endpoint: w.endpoint || 1, mode }),
+          signal: ctrl.signal,
+        });
+        clearTimeout(t);
+        if (res.ok) return { ok: true, via: 'local' };
+      } catch { /* fallback 4G */ }
+
+      const ok4g = await this._sendCloudRelay4G({ target: 'heater', addr: w.addr, endpoint: w.endpoint || 1, mode });
+      return ok4g ? { ok: true, via: '4g' } : { ok: false, error: 'ESP32-C6 et relais 4G injoignables' };
+    }
+
+    // Chauffe-eau Haut : Shelly 1 Mini Gen3 (Wi-Fi local + relais 4G)
     const rawHost = (w.host || '').trim().replace(/\/+$/, '');
     if (!rawHost) return { ok: true, simulated: true };
     const host = /^https?:\/\//i.test(rawHost) ? rawHost : `http://${rawHost}`;

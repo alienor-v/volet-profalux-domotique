@@ -1002,18 +1002,19 @@ function renderClimateSection() {
     const boostRemMin = w.boostUntil && w.boostUntil > Date.now()
       ? Math.ceil((w.boostUntil - Date.now()) / 60000)
       : 0;
+    const isZigbee = w.protocol === 'zigbee';
     card.innerHTML = `
       <div class="device-card-top">
         <div class="device-title-wrap">
           <div class="device-name-btn" style="cursor:default;">${w.name}</div>
           <div class="device-badges">
-            <span class="proto-badge is-velux">Shelly Wi-Fi</span>
-            <span class="proto-badge">${w.host || 'IP à régler'}</span>
+            <span class="proto-badge ${isZigbee ? 'is-esp32' : 'is-velux'}">${isZigbee ? 'Sonoff Zigbee' : 'Shelly Wi-Fi'}</span>
+            <span class="proto-badge">${isZigbee ? (w.addr || 'À appairer') : (w.host || 'IP à régler')}</span>
           </div>
         </div>
         <div class="device-pct-col">
           <span class="device-pct" style="font-size:0.9rem;color:${w.on ? '#16a34a' : '#64748b'};">${w.on ? 'ACTIF' : 'COUPÉ'}</span>
-          <button type="button" class="icon-btn" title="Configurer IP Shelly" data-edit-wh="${w.id}">
+          <button type="button" class="icon-btn" title="${isZigbee ? 'Configurer adresse Zigbee' : 'Configurer IP Shelly'}" data-edit-wh="${w.id}">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </button>
         </div>
@@ -2350,11 +2351,20 @@ function bindEvents() {
     if (editWh) {
       const w = home.getClimateState().waterHeaters.find((x) => x.id === editWh.dataset.editWh);
       if (!w) return;
-      const host = window.prompt(`Adresse IP locale du Shelly pour "${w.name}" (ex: http://192.168.1.51) :`, w.host || '');
-      if (host !== null) {
-        home.updateWaterHeaterConfig(w.id, { host });
-        renderClimateSection();
-        showToast(`IP Shelly enregistrée pour ${w.name}`, 'success');
+      if (w.protocol === 'zigbee') {
+        const addr = window.prompt(`Adresse courte Zigbee du Sonoff orb-ZBW1 pour "${w.name}" (ex: 0x3A2F) :`, w.addr || '');
+        if (addr !== null) {
+          home.updateWaterHeaterConfig(w.id, { addr: addr.trim() });
+          renderClimateSection();
+          showToast(`Adresse Zigbee enregistrée pour ${w.name}`, 'success');
+        }
+      } else {
+        const host = window.prompt(`Adresse IP locale du Shelly pour "${w.name}" (ex: http://192.168.1.51) :`, w.host || '');
+        if (host !== null) {
+          home.updateWaterHeaterConfig(w.id, { host });
+          renderClimateSection();
+          showToast(`IP Shelly enregistrée pour ${w.name}`, 'success');
+        }
       }
     }
   });
@@ -2847,7 +2857,7 @@ function bindEvents() {
 // ============================================================================
 // Initialisation de l'application
 // ============================================================================
-const APP_BUILD_TS = 1798645324315;
+const APP_BUILD_TS = 1798725170246;
 let dismissedApkVersion = 0;
 
 function triggerApkWifiUpdate() {
