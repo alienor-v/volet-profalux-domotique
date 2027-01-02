@@ -16,7 +16,7 @@
   <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
   <link rel="apple-touch-icon" href="./icons/icon.svg">
 
-  <link rel="stylesheet" href="./css/styles.css?v=24">
+  <link rel="stylesheet" href="./css/styles.css?v=25">
 </head>
 <body>
   <div class="app-shell">
@@ -1048,23 +1048,27 @@
           </div>
           <input type="hidden" id="rule-target" value="all">
           <div class="targets-picker" id="rule-targets-picker">
-            <div class="targets-quick-label">Par type</div>
+            <div class="targets-quick-label">Filtrer par type</div>
             <div class="targets-quick-row" id="rule-targets-types">
-              <button type="button" class="chip-btn chip-sm" data-tquick="all">Tout</button>
-              <button type="button" class="chip-btn chip-sm" data-tquick="velux">VELUX</button>
-              <button type="button" class="chip-btn chip-sm" data-tquick="shutters">Volets roulants</button>
-              <button type="button" class="chip-btn chip-sm" data-tquick="heaters">Radiateurs</button>
-              <button type="button" class="chip-btn chip-sm" data-tquick="none">Aucun</button>
+              <button type="button" class="chip-btn chip-sm active" data-tfilter-type="all">Tous</button>
+              <button type="button" class="chip-btn chip-sm" data-tfilter-type="velux">VELUX</button>
+              <button type="button" class="chip-btn chip-sm" data-tfilter-type="shutter">Volets roulants</button>
             </div>
-            <div class="targets-quick-label">Par pièce</div>
+            <div class="targets-quick-label">Filtrer par pièce</div>
             <div class="targets-quick-row" id="rule-targets-rooms"></div>
-            <div class="targets-quick-label">Un par un (cocher / décocher)</div>
+            <div class="targets-list-bar">
+              <span class="targets-quick-label" style="margin:0;">Appareils affichés</span>
+              <div class="targets-list-actions">
+                <button type="button" class="chip-btn chip-xs" id="btn-rule-check-visible">Tout cocher</button>
+                <button type="button" class="chip-btn chip-xs" id="btn-rule-uncheck-all">Tout décocher</button>
+              </div>
+            </div>
             <div class="targets-checklist" id="rule-targets-checklist"></div>
           </div>
         </div>
 
         <div class="form-group">
-          <label>Action</label>
+          <label>Action par défaut (pré-remplit la liste)</label>
           <div class="pill-radio-group" id="rule-action-group">
             <button type="button" class="pill-radio active" data-action="open">Ouvrir</button>
             <button type="button" class="pill-radio" data-action="close">Fermer</button>
@@ -1203,16 +1207,21 @@
             <span class="mini-badge" id="hrule-targets-summary">Tous (4)</span>
           </div>
           <div class="targets-picker" id="hrule-targets-picker">
-            <div class="targets-quick-label">Sélection rapide par type</div>
+            <div class="targets-quick-label">Filtrer par type</div>
             <div class="targets-quick-row" id="hrule-targets-types">
-              <button type="button" class="chip-btn chip-sm" data-htquick="all">Tout</button>
-              <button type="button" class="chip-btn chip-sm" data-htquick="radiators">Radiateurs</button>
-              <button type="button" class="chip-btn chip-sm" data-htquick="towel">Sèche-serviette</button>
-              <button type="button" class="chip-btn chip-sm" data-htquick="none">Aucun</button>
+              <button type="button" class="chip-btn chip-sm active" data-htfilter-type="all">Tous</button>
+              <button type="button" class="chip-btn chip-sm" data-htfilter-type="radiators">Radiateurs</button>
+              <button type="button" class="chip-btn chip-sm" data-htfilter-type="towel">Sèche-serviette</button>
             </div>
-            <div class="targets-quick-label">Sélection par pièce</div>
+            <div class="targets-quick-label">Filtrer par pièce</div>
             <div class="targets-quick-row" id="hrule-targets-rooms"></div>
-            <div class="targets-quick-label">1 par 1 (mode personnalisable par appareil)</div>
+            <div class="targets-list-bar">
+              <span class="targets-quick-label" style="margin:0;">Appareils affichés</span>
+              <div class="targets-list-actions">
+                <button type="button" class="chip-btn chip-xs" id="btn-hrule-check-visible">Tout cocher</button>
+                <button type="button" class="chip-btn chip-xs" id="btn-hrule-uncheck-all">Tout décocher</button>
+              </div>
+            </div>
             <div class="targets-checklist" id="hrule-targets-list"></div>
           </div>
         </div>
@@ -1437,6 +1446,6 @@
   <!-- Notifications Toast -->
   <div class="toast-container" id="toast-container" aria-live="polite"></div>
 
-  <script type="module" src="./js/app.js?v=24"></script>
+  <script type="module" src="./js/app.js?v=25"></script>
 </body>
 </html>

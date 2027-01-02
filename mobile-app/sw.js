@@ -1,4 +1,4 @@
-const CACHE_NAME = 'volet-profalux-v24';
+const CACHE_NAME = 'volet-profalux-v25';
 
 const STATIC_ASSETS = [
   './',

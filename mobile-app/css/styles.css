@@ -3590,3 +3590,52 @@ html.parent-mode .main-wrapper {
     border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
   }
 }
+
+/* Barre d'actions au-dessus de la liste filtrée + pilules d'action (zéro select bleu Windows) */
+.targets-list-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 6px;
+}
+.targets-list-actions {
+  display: flex;
+  gap: 6px;
+}
+.chip-xs {
+  padding: 4px 10px !important;
+  font-size: 0.72rem !important;
+  min-height: 26px !important;
+}
+.target-action-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.target-pill-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 4px 8px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease;
+  white-space: nowrap;
+}
+.target-pill-btn:hover {
+  color: var(--text);
+  background: rgba(15, 23, 42, 0.05);
+}
+.target-pill-btn.active {
+  background: var(--accent);
+  color: #ffffff;
+  box-shadow: 0 1px 4px rgba(224, 109, 36, 0.28);
+}
