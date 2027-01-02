@@ -1,0 +1,192 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 960" width="1180" height="960" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <linearGradient id="bgC2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#F8FAFC"/>
+      <stop offset="100%" stop-color="#F1F5F9"/>
+    </linearGradient>
+    <filter id="shC2" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#0F172A" flood-opacity="0.10"/>
+    </filter>
+  </defs>
+
+  <rect width="1180" height="960" fill="url(#bgC2)" rx="18"/>
+
+  <!-- Bandeau Titre -->
+  <rect x="24" y="16" width="1132" height="70" rx="14" fill="#312E81"/>
+  <text x="48" y="46" fill="#FFFFFF" font-size="21.5" font-weight="700">Schéma V3 adapté à TON Cas 2 — Quand le disjoncteur 2 A était entre Linky C2 et A1</text>
+  <text x="48" y="71" fill="#C7D2FE" font-size="13.5">Pourquoi le Shelly s'éteindrait le jour si on le mettait après C2, et comment recâbler ton disjoncteur 2 A proprement au tableau !</text>
+
+  <!-- Alerte Sécurité -->
+  <rect x="24" y="96" width="1132" height="44" rx="10" fill="#FEF2F2" stroke="#EF4444" stroke-width="1.8"/>
+  <text x="44" y="123" fill="#991B1B" font-size="13.5" font-weight="700">⚠️ SÉCURITÉ 230 V : Coupe le DISJONCTEUR GÉNÉRAL + vérifie 0 V au multimètre (VAT). Tout doit être sous le MÊME différentiel 30 mA !</text>
+
+  <!-- =================================================================== -->
+  <!-- PARTIE HAUTE : TON CÂBLAGE ACTUEL (CAS 2 — AVANT)                    -->
+  <!-- =================================================================== -->
+  <rect x="24" y="152" width="1132" height="215" rx="14" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.8"/>
+  <rect x="40" y="166" width="380" height="28" rx="7" fill="#E2E8F0"/>
+  <text x="54" y="185" fill="#1E293B" font-size="13.5" font-weight="800">AVANT (ton Cas 2 actuel — pourquoi il y a un piège)</text>
+
+  <!-- Source Phase Tableau -->
+  <rect x="46" y="212" width="185" height="90" rx="10" fill="#FEF2F2" stroke="#B91C1C" stroke-width="1.8"/>
+  <text x="138" y="238" text-anchor="middle" fill="#991B1B" font-size="13" font-weight="800">Arrivée 230 V Tableau</text>
+  <text x="138" y="258" text-anchor="middle" fill="#7F1D1D" font-size="11.5">(Phase L + Neutre N</text>
+  <text x="138" y="274" text-anchor="middle" fill="#7F1D1D" font-size="11.5">sous différentiel 30 mA)</text>
+
+  <!-- Linky C1-C2 -->
+  <rect x="295" y="212" width="215" height="90" rx="10" fill="#F0FDF4" stroke="#16A34A" stroke-width="1.8"/>
+  <text x="402" y="238" text-anchor="middle" fill="#166534" font-size="13" font-weight="800">Compteur Linky (C1–C2)</text>
+  <text x="402" y="258" text-anchor="middle" fill="#15803D" font-size="11.5">Ouvert le jour → 0 V en C2</text>
+  <text x="402" y="275" text-anchor="middle" fill="#166534" font-size="11.5" font-weight="700">Fermé la nuit → 230 V en C2</text>
+
+  <!-- Disjoncteur 2 A mal placé après C2 -->
+  <rect x="580" y="206" width="245" height="102" rx="10" fill="#FFFBEB" stroke="#F59E0B" stroke-width="2"/>
+  <text x="702" y="232" text-anchor="middle" fill="#92400E" font-size="13" font-weight="800">Ton Disjoncteur 2 A actuel</text>
+  <text x="702" y="252" text-anchor="middle" fill="#B45309" font-size="11.5">Placé APRÈS C2 :</text>
+  <text x="702" y="270" text-anchor="middle" fill="#DC2626" font-size="12" font-weight="800">❌ 0 V toute la journée !</text>
+  <text x="702" y="288" text-anchor="middle" fill="#92400E" font-size="11">(Un Shelly branché ici s'éteindrait le jour)</text>
+
+  <!-- Bobine Schupa A1/A2 -->
+  <rect x="895" y="212" width="235" height="90" rx="10" fill="#FFF7ED" stroke="#EA580C" stroke-width="1.8"/>
+  <text x="1012" y="238" text-anchor="middle" fill="#C2410C" font-size="13" font-weight="800">Bobine Schupa (A1 / A2)</text>
+  <text x="1012" y="258" text-anchor="middle" fill="#9A3412" font-size="11.5">A1 reçoit C2 (via le 2 A)</text>
+  <text x="1012" y="275" text-anchor="middle" fill="#1D4ED8" font-size="11.5">A2 retourne au Neutre N</text>
+
+  <!-- Flèches AVANT -->
+  <line x1="231" y1="250" x2="295" y2="250" stroke="#B91C1C" stroke-width="4"/>
+  <text x="263" y="242" text-anchor="middle" fill="#991B1B" font-size="11" font-weight="700">L → C1</text>
+
+  <line x1="510" y1="250" x2="580" y2="250" stroke="#7C3AED" stroke-width="4"/>
+  <text x="545" y="242" text-anchor="middle" fill="#6D28D9" font-size="11" font-weight="700">C2 (0V jour)</text>
+
+  <line x1="825" y1="250" x2="895" y2="250" stroke="#EA580C" stroke-width="4"/>
+  <text x="860" y="242" text-anchor="middle" fill="#C2410C" font-size="11" font-weight="700">vers A1</text>
+
+  <path d="M 138 302 L 138 338 L 1012 338 L 1012 302" stroke="#2563EB" stroke-width="3.5" fill="none"/>
+  <text x="575" y="354" text-anchor="middle" fill="#1D4ED8" font-size="11.5" font-weight="700">Neutre N → A2</text>
+
+  <!-- =================================================================== -->
+  <!-- PARTIE BASSE : APRÈS — V3 ADAPTÉE AU CAS 2 (100 % AU TABLEAU !)      -->
+  <!-- =================================================================== -->
+  <rect x="24" y="382" width="1132" height="560" rx="16" fill="#FFFFFF" stroke="#4F46E5" stroke-width="2.2"/>
+  <rect x="42" y="398" width="760" height="32" rx="8" fill="#EEF2FF"/>
+  <text x="58" y="419" fill="#312E81" font-size="14.5" font-weight="800">✅ APRÈS (V3 adaptée Cas 2) : On remet le Disjoncteur 2 A EN TÊTE au tableau → 230 V 24h/24 + tout protégé en 2 A !</text>
+
+  <!-- 1. Arrivée Peigne 30mA -> Entrée Disjoncteur 2 A -->
+  <g filter="url(#shC2)">
+    <rect x="48" y="456" width="240" height="170" rx="14" fill="#FFFFFF" stroke="#0284C7" stroke-width="2.2"/>
+  </g>
+  <text x="168" y="446" text-anchor="middle" fill="#334155" font-size="11.5" font-weight="700">Haut : Peigne 230 V permanent (même 30 mA)</text>
+  <rect x="66" y="472" width="204" height="30" rx="7" fill="#E0F2FE"/>
+  <text x="168" y="492" text-anchor="middle" fill="#0369A1" font-size="14" font-weight="800">TON DISJONCTEUR 2 A</text>
+  <text x="168" y="518" text-anchor="middle" fill="#166534" font-size="12" font-weight="700">Remis EN TÊTE de boucle !</text>
+  <text x="168" y="537" text-anchor="middle" fill="#475569" font-size="11.5">Protège maintenant Linky +</text>
+  <text x="168" y="553" text-anchor="middle" fill="#475569" font-size="11.5">Shelly + Bobine Schupa (24h/24)</text>
+  <circle cx="118" cy="596" r="15" fill="#2563EB"/>
+  <text x="118" y="601" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="800">N</text>
+  <circle cx="218" cy="596" r="15" fill="#B91C1C"/>
+  <text x="218" y="601" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="800">L</text>
+
+  <!-- 2. Linky C1 - C2 -->
+  <g filter="url(#shC2)">
+    <rect x="48" y="715" width="240" height="142" rx="14" fill="#F0FDF4" stroke="#16A34A" stroke-width="2.2"/>
+  </g>
+  <rect x="66" y="730" width="204" height="28" rx="7" fill="#DCFCE7"/>
+  <text x="168" y="749" text-anchor="middle" fill="#166534" font-size="13.5" font-weight="800">Compteur Linky (C1–C2)</text>
+  <text x="168" y="775" text-anchor="middle" fill="#15803D" font-size="11.5">C1 reçoit maintenant L sortie 2 A</text>
+  <text x="168" y="793" text-anchor="middle" fill="#5B21B6" font-size="11.5" font-weight="700">C2 (ex-entrée 2 A) va sur SW !</text>
+  <circle cx="118" cy="828" r="14" fill="#B91C1C"/>
+  <text x="118" y="833" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="800">C1</text>
+  <circle cx="218" cy="828" r="14" fill="#7C3AED"/>
+  <text x="218" y="833" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="800">C2</text>
+
+  <!-- 3. Shelly 1 Mini Gen3 au milieu -->
+  <g filter="url(#shC2)">
+    <rect x="405" y="450" width="330" height="222" rx="20" fill="#0284C7" stroke="#0369A1" stroke-width="2.5"/>
+  </g>
+  <text x="570" y="486" text-anchor="middle" fill="#FFFFFF" font-size="21" font-weight="800">Shelly 1 Mini Gen3</text>
+  <text x="570" y="508" text-anchor="middle" fill="#BAE6FD" font-size="13" font-weight="700">Posé directement AU TABLEAU à côté du 2 A !</text>
+  <rect x="424" y="520" width="292" height="50" rx="8" fill="#0369A1"/>
+  <text x="570" y="540" text-anchor="middle" fill="#E0F2FE" font-size="12" font-weight="700">Input = Follow · Démarrage = Match Input</text>
+  <text x="570" y="558" text-anchor="middle" fill="#BAE6FD" font-size="11.5">Vacances 4G = Detached + OFF · Pas d'Auto-OFF global</text>
+
+  <!-- Bornier L | SW | O | I | N -->
+  <rect x="430" y="592" width="280" height="60" rx="10" fill="#0F172A"/>
+  <circle cx="462" cy="622" r="15" fill="#B91C1C"/>
+  <text x="462" y="627" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="800">L</text>
+  <circle cx="516" cy="622" r="15" fill="#7C3AED"/>
+  <text x="516" y="627" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="800">SW</text>
+  <circle cx="570" cy="622" r="15" fill="#EA580C"/>
+  <text x="570" y="627" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="800">O</text>
+  <circle cx="624" cy="622" r="15" fill="#DC2626"/>
+  <text x="624" y="627" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="800">I</text>
+  <circle cx="678" cy="622" r="15" fill="#2563EB"/>
+  <text x="678" y="627" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="800">N</text>
+
+  <!-- WAGOs -->
+  <g filter="url(#shC2)">
+    <rect x="370" y="728" width="185" height="54" rx="10" fill="#FEF2F2" stroke="#B91C1C" stroke-width="2"/>
+    <text x="462" y="751" text-anchor="middle" fill="#991B1B" font-size="13" font-weight="800">WAGO Phase 2 A</text>
+    <text x="462" y="770" text-anchor="middle" fill="#DC2626" font-size="11.5">5 entrées (Sortie 2A → C1, L, I)</text>
+  </g>
+
+  <g filter="url(#shC2)">
+    <rect x="370" y="815" width="185" height="54" rx="10" fill="#EFF6FF" stroke="#2563EB" stroke-width="2"/>
+    <text x="462" y="838" text-anchor="middle" fill="#1D4ED8" font-size="13" font-weight="800">WAGO Neutre 2 A</text>
+    <text x="462" y="857" text-anchor="middle" fill="#3B82F6" font-size="11.5">3 entrées (Sortie 2A → N, A2)</text>
+  </g>
+
+  <!-- 4. Boîtier blanc Schupa à droite (ZÉRO MODIF DEDANS !) -->
+  <g filter="url(#shC2)">
+    <rect x="835" y="470" width="295" height="360" rx="16" fill="#FFFFFF" stroke="#64748B" stroke-width="2.2"/>
+  </g>
+  <rect x="855" y="486" width="255" height="38" rx="8" fill="#DCFCE7" stroke="#16A34A" stroke-width="1.6"/>
+  <text x="982" y="510" text-anchor="middle" fill="#166534" font-size="13" font-weight="800">Boîtier Schupa : ZÉRO FIL À TOUCHER !</text>
+
+  <text x="982" y="548" text-anchor="middle" fill="#1D4ED8" font-size="15" font-weight="800">schupa CT-JN 200.20</text>
+  <rect x="908" y="564" width="148" height="28" rx="7" fill="#EA580C"/>
+  <text x="982" y="583" text-anchor="middle" fill="#FFFFFF" font-size="12.5" font-weight="800">Levier sur « A ☾ »</text>
+
+  <rect x="860" y="612" width="245" height="90" rx="10" fill="#FFF7ED" stroke="#F97316" stroke-width="2"/>
+  <text x="982" y="633" text-anchor="middle" fill="#C2410C" font-size="11.5" font-weight="800">BOBINE 230 V (fils existants !)</text>
+  <text x="982" y="650" text-anchor="middle" fill="#9A3412" font-size="11">Le fil qui sortait du 2 A arrive déjà ici :</text>
+  <circle cx="928" cy="676" r="15" fill="#EA580C"/>
+  <text x="928" y="681" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="800">A1</text>
+  <circle cx="1036" cy="676" r="15" fill="#2563EB"/>
+  <text x="1036" y="681" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="800">A2</text>
+
+  <rect x="860" y="724" width="245" height="82" rx="9" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1.5"/>
+  <text x="982" y="752" text-anchor="middle" fill="#334155" font-size="12" font-weight="800">Bornes 1, 3, 2, 4 (Circuit 20 A)</text>
+  <text x="982" y="774" text-anchor="middle" fill="#15803D" font-size="11.5" font-weight="700">Intouchées (100 % séparées)</text>
+
+  <!-- =================================================================== -->
+  <!-- CÂBLES APRÈS (V3 Cas 2)                                             -->
+  <!-- =================================================================== -->
+  <!-- Sortie Disj 2A Phase L -> Wago Phase 2A -->
+  <path d="M 218 611 L 218 692 L 405 692 L 405 728" stroke="#B91C1C" stroke-width="4.5" fill="none" stroke-linejoin="round"/>
+  <!-- Wago Phase 2A -> Linky C1 -->
+  <path d="M 370 755 L 325 755 L 325 880 L 118 880 L 118 842" stroke="#B91C1C" stroke-width="4" fill="none" stroke-linejoin="round"/>
+  <!-- Wago Phase 2A -> Shelly L -->
+  <path d="M 462 728 L 462 637" stroke="#B91C1C" stroke-width="4" fill="none"/>
+  <!-- Wago Phase 2A -> Shelly I -->
+  <path d="M 520 728 L 520 704 L 624 704 L 624 637" stroke="#DC2626" stroke-width="4" fill="none" stroke-linejoin="round"/>
+
+  <!-- Linky C2 -> Shelly SW (Violet) -->
+  <path d="M 218 842 L 218 896 L 590 896 L 590 790 L 516 790 L 516 637" stroke="#7C3AED" stroke-width="4.5" fill="none" stroke-linejoin="round"/>
+
+  <!-- Shelly O -> fil existant qui partait vers A1 (Orange) -->
+  <path d="M 570 637 L 570 676 L 913 676" stroke="#EA580C" stroke-width="4.5" fill="none" stroke-linejoin="round"/>
+  <rect x="652" y="644" width="168" height="26" rx="6" fill="#FFF7ED" stroke="#EA580C" stroke-width="1.4"/>
+  <text x="736" y="661" text-anchor="middle" fill="#C2410C" font-size="11.5" font-weight="800">Ex-sortie 2 A → maintenant O</text>
+
+  <!-- Sortie Disj 2A Neutre N -> Wago Neutre 2A -->
+  <path d="M 118 611 L 118 700 L 32 700 L 32 842 L 370 842" stroke="#2563EB" stroke-width="4.5" fill="none" stroke-linejoin="round"/>
+  <!-- Wago Neutre 2A -> Shelly N -->
+  <path d="M 555 832 L 775 832 L 775 622 L 693 622" stroke="#2563EB" stroke-width="4" fill="none" stroke-linejoin="round"/>
+  <!-- Wago Neutre 2A -> A2 -->
+  <path d="M 555 852 L 805 852 L 805 708 L 1036 708 L 1036 691" stroke="#2563EB" stroke-width="4" fill="none" stroke-linejoin="round"/>
+
+  <!-- Note finale en bas -->
+  <rect x="42" y="904" width="1096" height="30" rx="6" fill="#FEFCE8" stroke="#EAB308" stroke-width="1.2"/>
+  <text x="590" y="924" text-anchor="middle" fill="#854D0E" font-size="12" font-weight="700">⚠️ Si le fil qui va vers C1 ne part PAS de ton tableau (coffret EDF plombé ailleurs), ne fais pas ce pont sans vérifier au multimètre que C1 est sous le MÊME 30 mA !</text>
+</svg>
