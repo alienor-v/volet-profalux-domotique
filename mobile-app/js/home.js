@@ -1539,7 +1539,10 @@ export class HomeManager {
     const w = st.waterHeaters.find((x) => x.id === id);
     if (!w) return null;
     if (typeof patch.name === 'string' && patch.name.trim()) w.name = patch.name.trim();
+    if (typeof patch.room === 'string' && patch.room.trim()) w.room = patch.room.trim();
     if (typeof patch.host === 'string') w.host = patch.host.trim();
+    if (typeof patch.addr === 'string') w.addr = patch.addr.trim();
+    if (patch.endpoint != null) w.endpoint = Math.max(1, Math.min(240, Number(patch.endpoint) || 1));
     this._saveClimate();
     return w;
   }

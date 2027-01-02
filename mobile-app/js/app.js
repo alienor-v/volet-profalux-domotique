@@ -491,7 +491,18 @@ function renderMaisonTab() {
     };
   });
 
-  // Ajoute une carte "Chauffe-eau" s'ils ne sont pas rattachés à une pièce existante
+  // Ajoute aussi les pièces qui contiennent uniquement un radiateur ou chauffe-eau
+  const assignedHeatIds = new Set(roomEntries.flatMap((e) => e.heaters.map((h) => h.id)));
+  for (const h of (climate.heaters || [])) {
+    if (assignedHeatIds.has(h.id)) continue;
+    const rName = (h.room || 'Chauffage').trim();
+    let existing = roomEntries.find((e) => normRoom(e.room) === normRoom(rName));
+    if (!existing) {
+      existing = { room: rName, devices: [], avgPosition: 100, heaters: [], waterHeaters: [] };
+      roomEntries.push(existing);
+    }
+    existing.heaters.push(h);
+  }
   const assignedWhIds = new Set(roomEntries.flatMap((e) => e.waterHeaters.map((w) => w.id)));
   const unassignedWh = (climate.waterHeaters || []).filter((w) => !assignedWhIds.has(w.id));
   if (unassignedWh.length > 0) {
@@ -1200,6 +1211,38 @@ function startWeatherLoop() {
   if (state.weatherTimer) clearInterval(state.weatherTimer);
   refreshCruseillesWeather();
   state.weatherTimer = setInterval(refreshCruseillesWeather, 10 * 60 * 1000);
+}
+
+function openClimateEditModal(kind, item) {
+  const modal = $('climate-edit-modal');
+  if (!modal || !item) return;
+  modal.dataset.kind = kind;
+  modal.dataset.itemId = item.id;
+  const isZigbee = kind === 'heater' || item.protocol === 'zigbee';
+  $('climate-modal-title').textContent = kind === 'heater' ? 'Modifier le radiateur' : 'Modifier le chauffe-eau';
+  $('input-climate-name').value = item.name || '';
+  $('input-climate-room').value = item.room || '';
+  $('label-climate-addr').textContent = isZigbee
+    ? 'Adresse courte Zigbee (ex: 0x1234)'
+    : 'Adresse IP locale Shelly (ex: http://192.168.1.51)';
+  $('input-climate-addr').placeholder = isZigbee ? '0x1234' : 'http://192.168.1.51';
+  $('input-climate-addr').value = isZigbee ? (item.addr || '') : (item.host || '');
+
+  const dl = $('climate-rooms-datalist');
+  if (dl) {
+    const rooms = [...new Set([
+      ...home.getDevices().map((d) => d.room),
+      ...(home.getClimateState().heaters || []).map((h) => h.room),
+      ...(home.getClimateState().waterHeaters || []).map((w) => w.room),
+      'Pièce principale', 'Chambre 1', 'SDB', 'Ancien Bureau', 'Pièce du Fond', 'Étage', 'RDC',
+    ].filter(Boolean))];
+    dl.innerHTML = rooms.map((r) => `<option value="${r.replace(/"/g, '&quot;')}"></option>`).join('');
+  }
+  modal.classList.remove('hidden');
+}
+
+function closeClimateEditModal() {
+  $('climate-edit-modal')?.classList.add('hidden');
 }
 
 function renderClimateSection() {
@@ -2559,13 +2602,7 @@ function bindEvents() {
     const editH = e.target.closest('[data-edit-heater]');
     if (editH) {
       const h = home.getClimateState().heaters.find((x) => x.id === editH.dataset.editHeater);
-      if (!h) return;
-      const addr = window.prompt(`Adresse Zigbee du module NodOn pour "${h.name}" (ex: 0x1234) :`, h.addr || '');
-      if (addr !== null) {
-        home.updateHeaterConfig(h.id, { addr });
-        renderClimateSection();
-        showToast(`Adresse enregistrée pour ${h.name}`, 'success');
-      }
+      if (h) openClimateEditModal('heater', h);
       return;
     }
     const whBtn = e.target.closest('[data-wh-id]');
@@ -2616,22 +2653,7 @@ function bindEvents() {
     const editWh = e.target.closest('[data-edit-wh]');
     if (editWh) {
       const w = home.getClimateState().waterHeaters.find((x) => x.id === editWh.dataset.editWh);
-      if (!w) return;
-      if (w.protocol === 'zigbee') {
-        const addr = window.prompt(`Adresse courte Zigbee du Sonoff orb-ZBW1 pour "${w.name}" (ex: 0x3A2F) :`, w.addr || '');
-        if (addr !== null) {
-          home.updateWaterHeaterConfig(w.id, { addr: addr.trim() });
-          renderClimateSection();
-          showToast(`Adresse Zigbee enregistrée pour ${w.name}`, 'success');
-        }
-      } else {
-        const host = window.prompt(`Adresse IP locale du Shelly pour "${w.name}" (ex: http://192.168.1.51) :`, w.host || '');
-        if (host !== null) {
-          home.updateWaterHeaterConfig(w.id, { host });
-          renderClimateSection();
-          showToast(`IP Shelly enregistrée pour ${w.name}`, 'success');
-        }
-      }
+      if (w) openClimateEditModal('waterHeater', w);
     }
   });
 
@@ -3109,6 +3131,32 @@ function bindEvents() {
       try { localStorage.setItem('volet_dismissed_apk_ver', String(dismissedApkVersion)); } catch {}
       banner.classList.add('hidden');
     }
+  });
+
+  $('btn-close-climate-modal')?.addEventListener('click', closeClimateEditModal);
+  $('btn-cancel-climate-modal')?.addEventListener('click', closeClimateEditModal);
+  $('climate-edit-modal')?.addEventListener('click', (e) => {
+    if (e.target.id === 'climate-edit-modal') closeClimateEditModal();
+  });
+  $('btn-save-climate-modal')?.addEventListener('click', () => {
+    const modal = $('climate-edit-modal');
+    if (!modal) return;
+    const kind = modal.dataset.kind;
+    const id = modal.dataset.itemId;
+    const name = ($('input-climate-name')?.value || '').trim();
+    const room = ($('input-climate-room')?.value || '').trim();
+    const addrOrHost = ($('input-climate-addr')?.value || '').trim();
+    if (kind === 'heater') {
+      home.updateHeaterConfig(id, { name, room, addr: addrOrHost });
+    } else {
+      const w = home.getClimateState().waterHeaters.find((x) => x.id === id);
+      const isZigbee = w?.protocol === 'zigbee';
+      home.updateWaterHeaterConfig(id, isZigbee ? { name, room, addr: addrOrHost } : { name, room, host: addrOrHost });
+    }
+    closeClimateEditModal();
+    renderClimateSection();
+    renderMaisonTab();
+    showToast(`${name || 'Équipement'} mis à jour !`, 'success', 2400);
   });
 
   // Écouteur temps réel du simulateur / API & Maison
