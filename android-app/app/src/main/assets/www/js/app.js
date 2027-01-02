@@ -3156,7 +3156,8 @@ function bindEvents() {
     closeClimateEditModal();
     renderClimateSection();
     renderMaisonTab();
-    showToast(`${name || 'Équipement'} mis à jour !`, 'success', 2400);
+    home.syncToRemote({ triggerDownload: false }).catch(() => {});
+    showToast(`${name || 'Équipement'} mis à jour et synchronisé !`, 'success', 2400);
   });
 
   // Écouteur temps réel du simulateur / API & Maison
@@ -3174,7 +3175,7 @@ function bindEvents() {
 // ============================================================================
 // Initialisation de l'application
 // ============================================================================
-const APP_BUILD_TS = 1798885924124;
+const APP_BUILD_TS = 1798886185771;
 let dismissedApkVersion = Number(localStorage.getItem('volet_dismissed_apk_ver') || 0);
 
 function triggerApkWifiUpdate() {
@@ -3259,8 +3260,26 @@ async function bootstrap() {
   startWeatherLoop();
   checkAppUpdateAvailable();
   setInterval(checkAppUpdateAvailable, 15000);
+  setInterval(() => {
+    home.syncFromRemote().then((info) => {
+      if (info?.imported) {
+        renderMaisonTab();
+        renderClimateSection();
+        if (state.activeTab === 'volets') renderVoletsTab();
+      }
+    }).catch(() => {});
+  }, 30000);
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') checkAppUpdateAvailable();
+    if (document.visibilityState === 'visible') {
+      checkAppUpdateAvailable();
+      home.syncFromRemote().then((info) => {
+        if (info?.imported) {
+          renderMaisonTab();
+          renderClimateSection();
+          if (state.activeTab === 'volets') renderVoletsTab();
+        }
+      }).catch(() => {});
+    }
   });
   window.addEventListener('focus', () => checkAppUpdateAvailable());
 }
