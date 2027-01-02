@@ -7,7 +7,7 @@ const THEME_KEY = 'volet_profalux_theme_v2';
 const PARENT_MODE_KEY = 'volet_profalux_parent_mode_v1';
 const HEAT_PROTECT_KEY = 'volet_profalux_heat_protect_v1';
 const HEAT_PROTECT_LAST_DAY_KEY = 'volet_profalux_heat_protect_last_day_v1';
-const CRUSEILLES_WEATHER_URL = 'https://api.open-meteo.com/v1/forecast?latitude=46.0342&longitude=6.1072&current=temperature_2m,rain,precipitation,weather_code&forecast_days=1';
+const CRUSEILLES_WEATHER_URL = 'http://api.open-meteo.com/v1/forecast?latitude=46.0342&longitude=6.1072&current=temperature_2m,rain,precipitation,weather_code&forecast_days=1';
 const RING_CIRCUMFERENCE = 2 * Math.PI * 52; // r=52 dans le SVG de compte à rebours
 const DISPLAY_DAY_ORDER = [1, 2, 3, 4, 5, 6, 0]; // Lu -> Di
 
