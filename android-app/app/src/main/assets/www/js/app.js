@@ -1311,9 +1311,20 @@ function renderClimateSection() {
   renderHeaterSchedules();
 }
 
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 let hModalSelectedTargets = new Set();
 let hModalItemModes = {};
 let hModalSelectedDays = new Set([1, 2, 3, 4, 5]);
+let hModalFilterType = 'all';
+let hModalFilterRoom = 'all';
 
 function normalizeHeaterDays(days) {
   if (Array.isArray(days) && days.length > 0) {
@@ -1342,89 +1353,96 @@ function isTowelHeater(h) {
   return id.includes('towel') || name.includes('serviette');
 }
 
+function getFilteredHeatersForModal() {
+  const heaters = home.getClimateState().heaters;
+  return heaters.filter((h) => {
+    if (hModalFilterType === 'radiators' && isTowelHeater(h)) return false;
+    if (hModalFilterType === 'towel' && !isTowelHeater(h)) return false;
+    if (hModalFilterRoom !== 'all' && (h.room || 'Maison').toLowerCase() !== hModalFilterRoom.toLowerCase()) return false;
+    return true;
+  });
+}
+
 function syncHeaterRuleTargetsPickerUI() {
   const heaters = home.getClimateState().heaters;
+  const defaultMode = $('hrule-mode')?.value || 'comfort';
   const listEl = $('hrule-targets-list');
   const sumEl = $('hrule-targets-summary');
   if (listEl) {
     for (const row of listEl.querySelectorAll('.target-check-item')) {
       const cb = row.querySelector('input[type="checkbox"]');
-      const sel = row.querySelector('.target-action-select');
+      const pills = row.querySelector('.target-action-pills');
       const checked = cb && hModalSelectedTargets.has(cb.value);
       if (cb) cb.checked = checked;
       row.classList.toggle('is-checked', Boolean(checked));
-      if (sel) sel.classList.toggle('hidden', !checked);
+      if (pills) {
+        pills.classList.toggle('hidden', !checked);
+        const effMode = hModalItemModes[cb.value] || defaultMode;
+        pills.querySelectorAll('.target-pill-btn').forEach((b) => {
+          b.classList.toggle('active', b.dataset.hpmode === effMode);
+        });
+      }
     }
   }
   const roomsRow = $('hrule-targets-rooms');
   if (roomsRow) {
-    for (const btn of roomsRow.querySelectorAll('[data-htroom]')) {
-      const r = btn.dataset.htroom.toLowerCase();
-      const subset = heaters.filter((h) => (h.room || 'Maison').toLowerCase() === r);
-      btn.classList.toggle('active', subset.length > 0 && subset.every((h) => hModalSelectedTargets.has(h.id)));
+    for (const btn of roomsRow.querySelectorAll('[data-htfilter-room]')) {
+      btn.classList.toggle('active', btn.dataset.htfilterRoom.toLowerCase() === hModalFilterRoom.toLowerCase());
     }
   }
   const typesRow = $('hrule-targets-types');
   if (typesRow) {
-    const rads = heaters.filter((h) => !isTowelHeater(h));
-    const towels = heaters.filter((h) => isTowelHeater(h));
-    for (const btn of typesRow.querySelectorAll('[data-htquick]')) {
-      const q = btn.dataset.htquick;
-      let active = false;
-      if (q === 'all') active = heaters.length > 0 && hModalSelectedTargets.size === heaters.length;
-      else if (q === 'radiators') active = rads.length > 0 && rads.every((h) => hModalSelectedTargets.has(h.id));
-      else if (q === 'towel') active = towels.length > 0 && towels.every((h) => hModalSelectedTargets.has(h.id));
-      btn.classList.toggle('active', active);
+    for (const btn of typesRow.querySelectorAll('[data-htfilter-type]')) {
+      btn.classList.toggle('active', btn.dataset.htfilterType === hModalFilterType);
     }
   }
   if (sumEl) {
     const n = hModalSelectedTargets.size;
     if (n === 0) sumEl.textContent = 'Aucun sélectionné';
     else if (n === heaters.length) sumEl.textContent = `Tous (${n})`;
-    else sumEl.textContent = `${n} appareil${n > 1 ? 's' : ''}`;
+    else sumEl.textContent = `${n} sélectionné${n > 1 ? 's' : ''}`;
   }
 }
 
-function buildHeaterRuleTargetsPicker() {
-  const heaters = home.getClimateState().heaters;
-  const roomsRow = $('hrule-targets-rooms');
+function renderHeaterRuleChecklist() {
   const listEl = $('hrule-targets-list');
-  if (!roomsRow || !listEl) return;
-
-  const rooms = [...new Set(heaters.map((h) => (h.room || 'Maison').trim()))];
-  roomsRow.innerHTML = rooms
-    .map((r) => `<button type="button" class="chip-btn chip-sm" data-htroom="${escapeHtml(r)}">${escapeHtml(r)}</button>`)
-    .join('');
-
+  if (!listEl) return;
+  const visible = getFilteredHeatersForModal();
   listEl.innerHTML = '';
-  const modeOpts = `
-    <option value="">Mode par défaut</option>
-    <option value="comfort">Confort</option>
-    <option value="comfort_1">Confort -1°</option>
-    <option value="comfort_2">Confort -2°</option>
-    <option value="eco">Éco</option>
-    <option value="frost">Hors-gel</option>
-    <option value="off">Arrêt</option>
-  `;
+  if (visible.length === 0) {
+    listEl.innerHTML = '<p class="toggle-desc" style="margin:6px 4px;">Aucun appareil pour ce filtre.</p>';
+    syncHeaterRuleTargetsPickerUI();
+    return;
+  }
 
-  for (const h of heaters) {
+  const quickModes = [
+    { id: 'comfort', label: 'Confort' },
+    { id: 'eco', label: 'Éco' },
+    { id: 'frost', label: 'Hors-gel' },
+    { id: 'off', label: 'Arrêt' },
+  ];
+
+  for (const h of visible) {
     const row = document.createElement('div');
     row.className = 'target-check-item';
+    const pillsHtml = quickModes
+      .map((m) => `<button type="button" class="target-pill-btn" data-hpmode="${m.id}">${m.label}</button>`)
+      .join('');
     row.innerHTML = `
       <label class="target-check-label">
         <input type="checkbox" value="${escapeHtml(h.id)}">
         <span class="target-check-name"></span>
         <span class="target-check-room"></span>
       </label>
-      <select class="target-action-select" aria-label="Mode spécifique">${modeOpts}</select>
+      <div class="target-action-pills" role="group" aria-label="Mode">${pillsHtml}</div>
     `;
     row.querySelector('.target-check-name').textContent = h.name;
     row.querySelector('.target-check-room').textContent = h.room || '';
-    const sel = row.querySelector('.target-action-select');
-    sel.value = hModalItemModes[h.id] || '';
-    sel.addEventListener('change', () => {
-      if (sel.value) hModalItemModes[h.id] = sel.value;
-      else delete hModalItemModes[h.id];
+    row.querySelector('.target-action-pills').addEventListener('click', (e) => {
+      const btn = e.target.closest('.target-pill-btn');
+      if (!btn) return;
+      hModalItemModes[h.id] = btn.dataset.hpmode;
+      syncHeaterRuleTargetsPickerUI();
     });
     row.querySelector('input').addEventListener('change', (e) => {
       if (e.target.checked) {
@@ -1437,49 +1455,69 @@ function buildHeaterRuleTargetsPicker() {
     });
     listEl.appendChild(row);
   }
+  syncHeaterRuleTargetsPickerUI();
+}
+
+function buildHeaterRuleTargetsPicker() {
+  const heaters = home.getClimateState().heaters;
+  const roomsRow = $('hrule-targets-rooms');
+  if (!roomsRow) return;
+
+  hModalFilterType = 'all';
+  hModalFilterRoom = 'all';
+
+  const rooms = [...new Set(heaters.map((h) => (h.room || 'Maison').trim()))];
+  roomsRow.innerHTML =
+    `<button type="button" class="chip-btn chip-sm active" data-htfilter-room="all">Toutes</button>` +
+    rooms.map((r) => `<button type="button" class="chip-btn chip-sm" data-htfilter-room="${escapeHtml(r)}">${escapeHtml(r)}</button>`).join('');
 
   const typesRow = $('hrule-targets-types');
   if (typesRow && !typesRow.dataset.bound) {
     typesRow.dataset.bound = '1';
     typesRow.addEventListener('click', (e) => {
-      const btn = e.target.closest('[data-htquick]');
+      const btn = e.target.closest('[data-htfilter-type]');
       if (!btn) return;
-      const q = btn.dataset.htquick;
-      const curHeaters = home.getClimateState().heaters;
-      if (q === 'all') {
-        hModalSelectedTargets = new Set(curHeaters.map((h) => h.id));
-      } else if (q === 'none') {
-        hModalSelectedTargets.clear();
-        hModalItemModes = {};
-      } else {
-        const subset = curHeaters.filter((h) => (q === 'towel' ? isTowelHeater(h) : !isTowelHeater(h)));
-        const allIn = subset.length > 0 && subset.every((h) => hModalSelectedTargets.has(h.id));
-        for (const h of subset) {
-          if (allIn) hModalSelectedTargets.delete(h.id);
-          else hModalSelectedTargets.add(h.id);
-        }
-      }
-      syncHeaterRuleTargetsPickerUI();
+      hModalFilterType = btn.dataset.htfilterType;
+      renderHeaterRuleChecklist();
     });
   }
 
   if (!roomsRow.dataset.bound) {
     roomsRow.dataset.bound = '1';
     roomsRow.addEventListener('click', (e) => {
-      const btn = e.target.closest('[data-htroom]');
+      const btn = e.target.closest('[data-htfilter-room]');
       if (!btn) return;
-      const r = btn.dataset.htroom.toLowerCase();
-      const subset = home.getClimateState().heaters.filter((h) => (h.room || 'Maison').toLowerCase() === r);
-      const allIn = subset.length > 0 && subset.every((h) => hModalSelectedTargets.has(h.id));
-      for (const h of subset) {
-        if (allIn) hModalSelectedTargets.delete(h.id);
-        else hModalSelectedTargets.add(h.id);
-      }
+      hModalFilterRoom = btn.dataset.htfilterRoom;
+      renderHeaterRuleChecklist();
+    });
+  }
+
+  const checkVisBtn = $('btn-hrule-check-visible');
+  if (checkVisBtn && !checkVisBtn.dataset.bound) {
+    checkVisBtn.dataset.bound = '1';
+    checkVisBtn.addEventListener('click', () => {
+      for (const h of getFilteredHeatersForModal()) hModalSelectedTargets.add(h.id);
       syncHeaterRuleTargetsPickerUI();
     });
   }
 
-  syncHeaterRuleTargetsPickerUI();
+  const uncheckBtn = $('btn-hrule-uncheck-all');
+  if (uncheckBtn && !uncheckBtn.dataset.bound) {
+    uncheckBtn.dataset.bound = '1';
+    uncheckBtn.addEventListener('click', () => {
+      hModalSelectedTargets.clear();
+      hModalItemModes = {};
+      syncHeaterRuleTargetsPickerUI();
+    });
+  }
+
+  const modeSel = $('hrule-mode');
+  if (modeSel && !modeSel.dataset.bound) {
+    modeSel.dataset.bound = '1';
+    modeSel.addEventListener('change', () => syncHeaterRuleTargetsPickerUI());
+  }
+
+  renderHeaterRuleChecklist();
 }
 
 function syncHeaterDaysButtons() {
@@ -1743,28 +1781,51 @@ function formatRuleTargetsLabel(rule) {
 
 let modalSelectedTargets = new Set();
 let modalItemActions = {};
+let modalFilterType = 'all';
+let modalFilterRoom = 'all';
+
+function getFilteredShuttersForModal() {
+  return getAllSchedulableItems().filter((i) => {
+    if (i.type === 'heater') return false; // Les radiateurs ont leur propre section séparée
+    if (modalFilterType !== 'all' && i.type !== modalFilterType) return false;
+    if (modalFilterRoom !== 'all' && (i.room || '').toLowerCase() !== modalFilterRoom.toLowerCase()) return false;
+    return true;
+  });
+}
+
+function getCurrentModalDefaultAction() {
+  const activeBtn = document.querySelector('#rule-action-group .pill-radio.active');
+  const act = activeBtn?.dataset?.action || 'open';
+  return act === 'position' ? 'half' : act;
+}
 
 function syncRuleTargetsPickerUI() {
-  const all = getAllSchedulableItems();
   const countEl = $('rule-targets-count');
   if (countEl) {
     countEl.textContent = modalSelectedTargets.size === 0
       ? 'Aucun'
       : `${modalSelectedTargets.size} sélectionné${modalSelectedTargets.size > 1 ? 's' : ''}`;
   }
+  const defAct = getCurrentModalDefaultAction();
   document.querySelectorAll('#rule-targets-checklist .target-check-item').forEach((row) => {
     const cb = row.querySelector('input[type="checkbox"]');
-    const sel = row.querySelector('.target-action-select');
+    const pills = row.querySelector('.target-action-pills');
     if (!cb) return;
     cb.checked = modalSelectedTargets.has(cb.value);
     row.classList.toggle('is-checked', cb.checked);
-    if (sel) sel.classList.toggle('hidden', !cb.checked);
+    if (pills) {
+      pills.classList.toggle('hidden', !cb.checked);
+      const effAct = modalItemActions[cb.value] || defAct;
+      pills.querySelectorAll('.target-pill-btn').forEach((b) => {
+        b.classList.toggle('active', b.dataset.tpact === effAct);
+      });
+    }
   });
-  document.querySelectorAll('#rule-targets-rooms [data-troom]').forEach((btn) => {
-    const r = btn.dataset.troom.toLowerCase();
-    const roomItems = all.filter((i) => i.room.toLowerCase() === r);
-    const allChecked = roomItems.length > 0 && roomItems.every((i) => modalSelectedTargets.has(i.id));
-    btn.classList.toggle('active', allChecked);
+  document.querySelectorAll('#rule-targets-types [data-tfilter-type]').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.tfilterType === modalFilterType);
+  });
+  document.querySelectorAll('#rule-targets-rooms [data-tfilter-room]').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.tfilterRoom.toLowerCase() === modalFilterRoom.toLowerCase());
   });
   const hidden = $('rule-target');
   if (hidden) {
@@ -1772,25 +1833,20 @@ function syncRuleTargetsPickerUI() {
   }
 }
 
-function populateRuleTargetSelect(ruleOrTarget = 'all') {
-  const ruleObj = typeof ruleOrTarget === 'string' ? { target: ruleOrTarget } : (ruleOrTarget || {});
-  modalSelectedTargets = resolveInitialTargetIds(ruleObj);
-  modalItemActions = { ...(ruleObj.itemActions || {}) };
-
-  const all = getAllSchedulableItems();
-  const roomsRow = $('rule-targets-rooms');
+function renderRuleTargetsChecklist() {
   const listEl = $('rule-targets-checklist');
-  if (!roomsRow || !listEl) return;
-
-  const uniqueRooms = [...new Set(all.map((i) => i.room).filter(Boolean))];
-  roomsRow.innerHTML = uniqueRooms.map((r) => `
-    <button type="button" class="chip-btn chip-sm" data-troom="${r.replace(/"/g, '&quot;')}">${r}</button>
-  `).join('');
-
-  const groups = ['VELUX', 'Volets roulants', 'Radiateurs & Sèche-serviette'];
+  if (!listEl) return;
+  const visible = getFilteredShuttersForModal();
   listEl.innerHTML = '';
+  if (visible.length === 0) {
+    listEl.innerHTML = '<p class="toggle-desc" style="margin:6px 4px;">Aucun équipement pour ce filtre.</p>';
+    syncRuleTargetsPickerUI();
+    return;
+  }
+
+  const groups = ['VELUX', 'Volets roulants'];
   for (const g of groups) {
-    const items = all.filter((i) => i.group === g);
+    const items = visible.filter((i) => i.group === g);
     if (items.length === 0) continue;
     const gTitle = document.createElement('div');
     gTitle.className = 'targets-group-title';
@@ -1800,29 +1856,29 @@ function populateRuleTargetSelect(ruleOrTarget = 'all') {
     for (const item of items) {
       const row = document.createElement('div');
       row.className = 'target-check-item';
-      const isHeater = item.type === 'heater';
-      const curAct = modalItemActions[item.id] || (isHeater ? 'comfort' : '');
-      const opts = isHeater
-        ? `<option value="comfort">Confort</option><option value="eco">Éco</option><option value="frost">Hors-gel</option><option value="off">Arrêt</option>`
-        : `<option value="">Action globale</option><option value="open">Ouvrir</option><option value="close">Fermer</option><option value="half">50%</option>`;
       row.innerHTML = `
         <label class="target-check-label">
-          <input type="checkbox" value="${item.id}">
+          <input type="checkbox" value="${escapeHtml(item.id)}">
           <span class="target-check-name"></span>
         </label>
-        <select class="target-action-select" aria-label="Action spécifique">${opts}</select>
+        <div class="target-action-pills" role="group" aria-label="Action">
+          <button type="button" class="target-pill-btn" data-tpact="open">Ouvrir</button>
+          <button type="button" class="target-pill-btn" data-tpact="close">Fermer</button>
+          <button type="button" class="target-pill-btn" data-tpact="half">50%</button>
+        </div>
       `;
-      row.querySelector('.target-check-name').textContent = `${item.name}`;
-      const sel = row.querySelector('.target-action-select');
-      sel.value = curAct;
-      sel.addEventListener('change', () => {
-        if (sel.value) modalItemActions[item.id] = sel.value;
-        else delete modalItemActions[item.id];
+      row.querySelector('.target-check-name').textContent = item.name;
+      row.querySelector('.target-action-pills').addEventListener('click', (e) => {
+        const btn = e.target.closest('.target-pill-btn');
+        if (!btn) return;
+        const chosen = btn.dataset.tpact;
+        if (chosen === getCurrentModalDefaultAction()) delete modalItemActions[item.id];
+        else modalItemActions[item.id] = chosen;
+        syncRuleTargetsPickerUI();
       });
       row.querySelector('input').addEventListener('change', (e) => {
         if (e.target.checked) {
           modalSelectedTargets.add(item.id);
-          if (isHeater && !modalItemActions[item.id]) modalItemActions[item.id] = 'comfort';
         } else {
           modalSelectedTargets.delete(item.id);
           delete modalItemActions[item.id];
@@ -1832,57 +1888,73 @@ function populateRuleTargetSelect(ruleOrTarget = 'all') {
       listEl.appendChild(row);
     }
   }
+  syncRuleTargetsPickerUI();
+}
 
-  // Raccourcis par type
+function populateRuleTargetSelect(ruleOrTarget = 'all') {
+  const ruleObj = typeof ruleOrTarget === 'string' ? { target: ruleOrTarget } : (ruleOrTarget || {});
+  const onlyShutters = getAllSchedulableItems().filter((i) => i.type !== 'heater');
+  const validIds = new Set(onlyShutters.map((i) => i.id));
+  modalSelectedTargets = new Set([...resolveInitialTargetIds(ruleObj)].filter((id) => validIds.has(id)));
+  modalItemActions = { ...(ruleObj.itemActions || {}) };
+  modalFilterType = 'all';
+  modalFilterRoom = 'all';
+
+  const roomsRow = $('rule-targets-rooms');
+  if (!roomsRow) return;
+
+  const uniqueRooms = [...new Set(onlyShutters.map((i) => i.room).filter(Boolean))];
+  roomsRow.innerHTML =
+    `<button type="button" class="chip-btn chip-sm active" data-tfilter-room="all">Toutes</button>` +
+    uniqueRooms.map((r) => `<button type="button" class="chip-btn chip-sm" data-tfilter-room="${escapeHtml(r)}">${escapeHtml(r)}</button>`).join('');
+
   const typesRow = $('rule-targets-types');
   if (typesRow && !typesRow.dataset.bound) {
     typesRow.dataset.bound = '1';
     typesRow.addEventListener('click', (e) => {
-      const btn = e.target.closest('[data-tquick]');
+      const btn = e.target.closest('[data-tfilter-type]');
       if (!btn) return;
-      const mode = btn.dataset.tquick;
-      const curAll = getAllSchedulableItems();
-      if (mode === 'all') {
-        modalSelectedTargets = new Set(curAll.map((i) => i.id));
-      } else if (mode === 'none') {
-        modalSelectedTargets.clear();
-        modalItemActions = {};
-      } else {
-        const subset = curAll.filter((i) => (mode === 'velux' ? i.type === 'velux' : mode === 'shutters' ? i.type === 'shutter' : i.type === 'heater'));
-        const allIn = subset.length > 0 && subset.every((i) => modalSelectedTargets.has(i.id));
-        for (const it of subset) {
-          if (allIn) modalSelectedTargets.delete(it.id);
-          else {
-            modalSelectedTargets.add(it.id);
-            if (it.type === 'heater' && !modalItemActions[it.id]) modalItemActions[it.id] = 'comfort';
-          }
-        }
-      }
-      syncRuleTargetsPickerUI();
+      modalFilterType = btn.dataset.tfilterType;
+      renderRuleTargetsChecklist();
     });
   }
 
-  // Raccourcis par pièce (clic = coche/décoche toute la pièce)
   if (!roomsRow.dataset.bound) {
     roomsRow.dataset.bound = '1';
     roomsRow.addEventListener('click', (e) => {
-      const btn = e.target.closest('[data-troom]');
+      const btn = e.target.closest('[data-tfilter-room]');
       if (!btn) return;
-      const r = btn.dataset.troom.toLowerCase();
-      const subset = getAllSchedulableItems().filter((i) => i.room.toLowerCase() === r);
-      const allIn = subset.length > 0 && subset.every((i) => modalSelectedTargets.has(i.id));
-      for (const it of subset) {
-        if (allIn) modalSelectedTargets.delete(it.id);
-        else {
-          modalSelectedTargets.add(it.id);
-          if (it.type === 'heater' && !modalItemActions[it.id]) modalItemActions[it.id] = 'comfort';
-        }
-      }
+      modalFilterRoom = btn.dataset.tfilterRoom;
+      renderRuleTargetsChecklist();
+    });
+  }
+
+  const checkVisBtn = $('btn-rule-check-visible');
+  if (checkVisBtn && !checkVisBtn.dataset.bound) {
+    checkVisBtn.dataset.bound = '1';
+    checkVisBtn.addEventListener('click', () => {
+      for (const it of getFilteredShuttersForModal()) modalSelectedTargets.add(it.id);
       syncRuleTargetsPickerUI();
     });
   }
 
-  syncRuleTargetsPickerUI();
+  const uncheckBtn = $('btn-rule-uncheck-all');
+  if (uncheckBtn && !uncheckBtn.dataset.bound) {
+    uncheckBtn.dataset.bound = '1';
+    uncheckBtn.addEventListener('click', () => {
+      modalSelectedTargets.clear();
+      modalItemActions = {};
+      syncRuleTargetsPickerUI();
+    });
+  }
+
+  const actGroup = $('rule-action-group');
+  if (actGroup && !actGroup.dataset.syncBound) {
+    actGroup.dataset.syncBound = '1';
+    actGroup.addEventListener('click', () => setTimeout(() => syncRuleTargetsPickerUI(), 0));
+  }
+
+  renderRuleTargetsChecklist();
 }
 
 function renderVoletTab() {
@@ -3619,7 +3691,7 @@ function bindEvents() {
 // ============================================================================
 // Initialisation de l'application
 // ============================================================================
-const APP_BUILD_TS = 1798906083145;
+const APP_BUILD_TS = 1798906947083;
 let dismissedApkVersion = Number(localStorage.getItem('volet_dismissed_apk_ver') || 0);
 
 function triggerApkWifiUpdate() {

@@ -13,9 +13,9 @@
   --surface-elevated: #FFFFFF;
   --surface-alt: #EEF3FA;
   --surface-glass: rgba(255, 255, 255, 0.88);
-  --surface-soft: #EDF2F9;
-  --surface-hover: #E2EAF6;
-  --sidebar-bg: #EAF0F9;
+  --surface-soft: #F4F3F1;
+  --surface-hover: #ECEAE6;
+  --sidebar-bg: #F4F3F1;
 
   --border: rgba(15, 23, 42, 0.08);
   --border-strong: rgba(15, 23, 42, 0.15);
@@ -66,9 +66,9 @@
   --surface-elevated: #1A253B;
   --surface-alt: #0F172A;
   --surface-glass: rgba(19, 28, 46, 0.86);
-  --surface-soft: #1E293B;
-  --surface-hover: #273549;
-  --sidebar-bg: #0E1627;
+  --surface-soft: #1F1F23;
+  --surface-hover: #2A2A30;
+  --sidebar-bg: #141416;
 
   --border: rgba(148, 163, 184, 0.14);
   --border-strong: rgba(148, 163, 184, 0.24);
