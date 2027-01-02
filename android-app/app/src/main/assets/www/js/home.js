@@ -1311,6 +1311,16 @@ export class HomeManager {
       }
     }
     if (lastJson) return lastJson;
+    // Fallback relais 4G / Wi-Fi Invité pour les commandes VELUX (/velux/control et /velux/control-batch)
+    if (isPost && (route === '/velux/control' || route === '/velux/control-batch')) {
+      try {
+        const parsed = typeof options.body === 'string' ? JSON.parse(options.body) : {};
+        const ok4g = await this._sendCloudRelay4G({ target: 'velux', ...parsed });
+        if (ok4g) {
+          return { ok: true, via: '4g', relay: true };
+        }
+      } catch { /* ignore */ }
+    }
     if (lastErr?.name === 'AbortError') {
       return { ok: false, error: 'Passerelle VELUX lente à répondre — réessaie dans 2 secondes.' };
     }

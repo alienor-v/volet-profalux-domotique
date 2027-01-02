@@ -35,6 +35,14 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5V20a1.5 1.5 0 0 1-1.5 1.5H4.5A1.5 1.5 0 0 1 3 20v-9.5z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/><path d="M9 21.5V14h6v7.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/></svg>
           <span>Ma Maison</span>
         </button>
+        <button class="nav-item" data-tab="volets" role="tab" aria-selected="false" aria-controls="tab-volets">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="3.5" fill="none" stroke="currentColor" stroke-width="1.75"/><line x1="3.5" y1="9" x2="20.5" y2="9" stroke="currentColor" stroke-width="1.75"/><line x1="3.5" y1="13.5" x2="20.5" y2="13.5" stroke="currentColor" stroke-width="1.75"/></svg>
+          <span>Volets &amp; VELUX</span>
+        </button>
+        <button class="nav-item" data-tab="chauffage" role="tab" aria-selected="false" aria-controls="tab-chauffage">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c2.8 3.2 5.5 6 5.5 10a5.5 5.5 0 1 1-11 0c0-4 2.7-6.8 5.5-10z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/><path d="M12 18a2.2 2.2 0 0 0 2.2-2.2c0-1.5-1-2.6-2.2-3.8-1.2 1.2-2.2 2.3-2.2 3.8A2.2 2.2 0 0 0 12 18z" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+          <span>Chauffage</span>
+        </button>
         <button class="nav-item" data-tab="volet" role="tab" aria-selected="false" aria-controls="tab-volet">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="3.5" fill="none" stroke="currentColor" stroke-width="1.75"/><line x1="3.5" y1="9" x2="20.5" y2="9" stroke="currentColor" stroke-width="1.75"/><line x1="3.5" y1="13.5" x2="20.5" y2="13.5" stroke="currentColor" stroke-width="1.75"/></svg>
           <span>Contrôle fin</span>
@@ -188,15 +196,40 @@
             </div>
           </div>
 
-          <!-- Liste des pièces -->
+          <!-- Liste des pièces (accueil épuré : clic sur une pièce -> volets & chauffages de la pièce) -->
           <div class="rooms-list" id="rooms-list"></div>
+        </section>
 
-          <!-- Section Chauffage (4 NodOn Fil Pilote Zigbee) & Chauffe-eau (2 Shelly Wi-Fi) -->
-          <div class="card glass" id="climate-section" style="margin-top:18px;">
+        <!-- =============================================================== -->
+        <!-- ONGLET : VOLETS & VELUX (TOUS LES VOLETS + CLIC -> CONTRÔLE FIN)-->
+        <!-- =============================================================== -->
+        <section class="tab-panel" id="tab-volets" role="tabpanel">
+          <div class="card glass" style="margin-bottom:14px;">
+            <div class="home-hero-top" style="margin-bottom:10px;">
+              <div>
+                <h2 class="home-hero-title" style="font-size:1.12rem;">Volets &amp; VELUX</h2>
+                <p class="home-hero-sub">Contrôle rapide 3 boutons — cliquez sur le nom d'un équipement pour le contrôle fin.</p>
+              </div>
+            </div>
+            <div class="home-scope-row" id="volets-filter-chips" role="group" aria-label="Filtrer les volets">
+              <button class="chip-btn active" type="button" data-volets-filter="all">Tous (10)</button>
+              <button class="chip-btn" type="button" data-volets-filter="velux">VELUX (6)</button>
+              <button class="chip-btn" type="button" data-volets-filter="shutters">Volets roulants (4)</button>
+              <button class="chip-btn" type="button" data-volets-filter="windows">Fenêtres (2)</button>
+            </div>
+          </div>
+          <div class="room-devices-grid" id="volets-cards-grid"></div>
+        </section>
+
+        <!-- =============================================================== -->
+        <!-- ONGLET : CHAUFFAGE & CHAUFFE-EAU (NODON ZIGBEE + SHELLY/SONOFF) -->
+        <!-- =============================================================== -->
+        <section class="tab-panel" id="tab-chauffage" role="tabpanel">
+          <div class="card glass" id="climate-section">
             <div class="home-hero-top" style="margin-bottom:12px;">
               <div>
                 <h2 class="home-hero-title" style="font-size:1.12rem;">Chauffage &amp; Chauffe-eau</h2>
-                <p class="home-hero-sub">4 radiateurs Fil Pilote (NodOn Zigbee) · 2 chauffe-eau (Shelly Wi-Fi) · pilotables en 4G</p>
+                <p class="home-hero-sub">4 radiateurs Fil Pilote (NodOn Zigbee) · 2 chauffe-eau (Shelly Haut / Sonoff Zigbee Bas) · pilotables en 4G</p>
               </div>
               <div class="home-hero-actions-right" style="gap:6px;flex-wrap:wrap;">
                 <button class="chip-btn chip-sm" type="button" data-all-heaters="comfort">Tout Confort</button>
@@ -205,9 +238,10 @@
                 <button class="chip-btn chip-sm" type="button" data-all-heaters="off">Tout Arrêt</button>
               </div>
             </div>
-            <div id="climate-heaters-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-bottom:14px;"></div>
+            <h3 class="room-sub-heading">Radiateurs &amp; Sèche-serviette</h3>
+            <div id="climate-heaters-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-bottom:18px;"></div>
+            <h3 class="room-sub-heading">Chauffe-eau</h3>
             <div id="climate-water-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;"></div>
-
           </div>
         </section>
 
@@ -215,6 +249,10 @@
         <!-- ONGLET 1 : CONTRÔLE FIN (VOLET / VELUX SÉLECTIONNÉ)             -->
         <!-- =============================================================== -->
         <section class="tab-panel" id="tab-volet" role="tabpanel">
+          <div class="volet-back-bar">
+            <button type="button" class="chip-btn chip-sm" id="btn-volet-back">← Retour</button>
+            <span class="volet-back-hint">Contrôle fin de l'équipement</span>
+          </div>
           <!-- Sélecteur rapide d'équipement -->
           <div class="device-switcher-bar" id="volet-device-switcher" aria-label="Choisir un équipement"></div>
           <!-- Bannière mode vacances -->
@@ -708,6 +746,15 @@
           </div>
 
           <div class="settings-grid">
+            <!-- Accès rapide Appairage sur mobile -->
+            <div class="card glass settings-card" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+              <div>
+                <h3 class="card-title" style="margin-bottom:2px;">Appairage Zigbee, 868 MHz &amp; VELUX</h3>
+                <p class="card-sub" style="margin:0;">Ajouter un volet Profalux, un module NodOn, un interrupteur Sonoff ou la passerelle VELUX.</p>
+              </div>
+              <button class="btn btn-secondary btn-sm" id="btn-open-pairing-from-settings" type="button">Ouvrir l'assistant →</button>
+            </div>
+
             <!-- 1. Connexion ESP32-C6 -->
             <div class="card glass settings-card">
               <h3 class="card-title">Connexion ESP32-C6</h3>
@@ -981,17 +1028,17 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5V20a1.5 1.5 0 0 1-1.5 1.5H4.5A1.5 1.5 0 0 1 3 20v-9.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 21.5V14h6v7.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
         <span>Maison</span>
       </button>
-      <button class="bottom-nav-item" data-tab="volet" role="tab" aria-selected="false">
+      <button class="bottom-nav-item" data-tab="volets" role="tab" aria-selected="false">
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="3.5" fill="none" stroke="currentColor" stroke-width="1.8"/><line x1="3.5" y1="9" x2="20.5" y2="9" stroke="currentColor" stroke-width="1.8"/><line x1="3.5" y1="13.5" x2="20.5" y2="13.5" stroke="currentColor" stroke-width="1.8"/></svg>
-        <span>Volet</span>
+        <span>Volets</span>
+      </button>
+      <button class="bottom-nav-item" data-tab="chauffage" role="tab" aria-selected="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c2.8 3.2 5.5 6 5.5 10a5.5 5.5 0 1 1-11 0c0-4 2.7-6.8 5.5-10z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 18a2.2 2.2 0 0 0 2.2-2.2c0-1.5-1-2.6-2.2-3.8-1.2 1.2-2.2 2.3-2.2 3.8A2.2 2.2 0 0 0 12 18z" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+        <span>Chauffage</span>
       </button>
       <button class="bottom-nav-item" data-tab="horaires" role="tab" aria-selected="false">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 7.5V12l3 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
         <span>Horaires</span>
-      </button>
-      <button class="bottom-nav-item" data-tab="appairage" role="tab" aria-selected="false">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13a10 10 0 0 1 14 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M8.5 16.5a5.2 5.2 0 0 1 7 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="19.5" r="1.4" fill="currentColor"/></svg>
-        <span>Appairage</span>
       </button>
       <button class="bottom-nav-item" data-tab="reglages" role="tab" aria-selected="false">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
