@@ -3619,7 +3619,7 @@ function bindEvents() {
 // ============================================================================
 // Initialisation de l'application
 // ============================================================================
-const APP_BUILD_TS = 1798905918936;
+const APP_BUILD_TS = 1798906083145;
 let dismissedApkVersion = Number(localStorage.getItem('volet_dismissed_apk_ver') || 0);
 
 function triggerApkWifiUpdate() {

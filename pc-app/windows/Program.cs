@@ -41,8 +41,8 @@ namespace VoletProfaluxPcApp
                     else
                     {
                         MessageBox.Show(
-                            "Volet Profalux est déjà en cours d'exécution dans la barre des tâches (zone de notification).",
-                            "Volet Profalux",
+                            "Ma Maison est déjà en cours d'exécution dans la barre des tâches (zone de notification).",
+                            "Ma Maison",
                             MessageBoxButtons.OK,
                             MessageBoxIcon.Information);
                     }
@@ -60,7 +60,7 @@ namespace VoletProfaluxPcApp
                 {
                     MessageBox.Show(
                         string.Format("Erreur fatale lors du démarrage de Volet Profalux :\n\n{0}", ex.Message),
-                        "Volet Profalux — Erreur",
+                        "Ma Maison — Erreur",
                         MessageBoxButtons.OK,
                         MessageBoxIcon.Error);
                 }
@@ -217,7 +217,7 @@ namespace VoletProfaluxPcApp
             {
                 MessageBox.Show(
                     string.Format("Impossible d'ouvrir le navigateur sur {0} :\n{1}", url, ex.Message),
-                    "Volet Profalux",
+                    "Ma Maison",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Warning);
             }
@@ -1148,7 +1148,7 @@ namespace VoletProfaluxPcApp
 
             ContextMenuStrip menu = new ContextMenuStrip();
 
-            ToolStripMenuItem openItem = new ToolStripMenuItem("Ouvrir Volet Profalux");
+            ToolStripMenuItem openItem = new ToolStripMenuItem("Ouvrir Ma Maison");
             openItem.Font = new Font(menu.Font, FontStyle.Bold);
             openItem.Click += delegate { BrowserLauncher.OpenAppWindow(_server.BaseUrl); };
             menu.Items.Add(openItem);
@@ -1179,7 +1179,7 @@ namespace VoletProfaluxPcApp
 
             _notifyIcon = new NotifyIcon();
             _notifyIcon.Icon = _appIcon;
-            _notifyIcon.Text = "Volet Profalux — Contrôle ESP32-C6";
+            _notifyIcon.Text = "Ma Maison — Volets, VELUX & Chauffage";
             _notifyIcon.ContextMenuStrip = menu;
             _notifyIcon.Visible = true;
             _notifyIcon.DoubleClick += delegate { BrowserLauncher.OpenAppWindow(_server.BaseUrl); };
@@ -1189,7 +1189,7 @@ namespace VoletProfaluxPcApp
 
             _notifyIcon.ShowBalloonTip(
                 3500,
-                "Volet Profalux",
+                "Ma Maison",
                 "Application prête. Clic droit sur cette icône pour monter, arrêter ou descendre le volet rapidement.",
                 ToolTipIcon.Info);
         }
@@ -1209,12 +1209,12 @@ namespace VoletProfaluxPcApp
                     {
                         if (resp.IsSuccessStatusCode)
                         {
-                            ShowBalloon("Volet Profalux", successMessage, ToolTipIcon.Info);
+                            ShowBalloon("Ma Maison", successMessage, ToolTipIcon.Info);
                         }
                         else
                         {
                             ShowBalloon(
-                                "Volet Profalux — Erreur",
+                                "Ma Maison — Erreur",
                                 string.Format("L'ESP32 ({0}) a répondu HTTP {1}.", host, (int)resp.StatusCode),
                                 ToolTipIcon.Warning);
                         }
@@ -1224,7 +1224,7 @@ namespace VoletProfaluxPcApp
                 {
                     string err = ex.InnerException != null ? ex.InnerException.Message : ex.Message;
                     ShowBalloon(
-                        "Volet Profalux — Hors ligne",
+                        "Ma Maison — Hors ligne",
                         string.Format("Impossible de joindre {0} : {1}", host, err),
                         ToolTipIcon.Error);
                 }
@@ -1251,7 +1251,7 @@ namespace VoletProfaluxPcApp
                 {
                     ConfigStore.SaveHost(dlg.SelectedHost);
                     ShowBalloon(
-                        "Volet Profalux",
+                        "Ma Maison",
                         string.Format("Adresse ESP32 enregistrée : {0}", dlg.SelectedHost),
                         ToolTipIcon.Info);
                 }

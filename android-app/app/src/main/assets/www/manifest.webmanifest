@@ -1,7 +1,7 @@
 {
-  "name": "Volet Profalux — CalypsHOME ESP32-C6",
-  "short_name": "Volet",
-  "description": "Contrôle et programmation solaire de votre volet roulant Profalux CalypsHOME Z300/ZBL300 via ESP32-C6.",
+  "name": "Ma Maison",
+  "short_name": "Ma Maison",
+  "description": "Contrôle et programmation solaire de vos volets roulants, VELUX, chauffages et chauffe-eau.",
   "lang": "fr",
   "start_url": "./index.html",
   "scope": "./",
