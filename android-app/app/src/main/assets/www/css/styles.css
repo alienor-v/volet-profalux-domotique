@@ -3068,3 +3068,41 @@ html.parent-mode .main-wrapper {
 #tab-maison .home-hero-card .home-mode-bar {
   display: none !important;
 }
+
+
+/* ============================================================================
+   Accordéon déroulant par pièce sur l'accueil
+   ============================================================================ */
+.rooms-accordion-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.room-accordion {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+.room-accordion.is-open .room-accordion-head {
+  border-color: var(--accent);
+  border-bottom-left-radius: 10px;
+  border-bottom-right-radius: 10px;
+}
+.room-accordion .room-tile-arrow {
+  transition: transform 0.18s ease;
+}
+.room-accordion.is-open .room-tile-arrow {
+  transform: rotate(90deg);
+  color: var(--accent);
+}
+.room-accordion-body {
+  padding: 10px 4px 6px 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.room-accordion-quick {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}

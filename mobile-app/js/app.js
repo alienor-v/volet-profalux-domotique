@@ -3152,7 +3152,7 @@ async function checkAppUpdateAvailable() {
     if (!res.ok) return;
     const data = await res.json();
     const srvVer = Number(data?.version || 0);
-    if (data?.ok && srvVer > APP_BUILD_TS + 90000 && srvVer !== dismissedApkVersion) {
+    if (data?.ok && srvVer > APP_BUILD_TS + 15000 && srvVer !== dismissedApkVersion) {
       banner.dataset.version = String(srvVer);
       banner.classList.remove('hidden');
     } else {
@@ -3209,7 +3209,11 @@ async function bootstrap() {
   startPollingLoop();
   startWeatherLoop();
   checkAppUpdateAvailable();
-  setInterval(checkAppUpdateAvailable, 180000);
+  setInterval(checkAppUpdateAvailable, 15000);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') checkAppUpdateAvailable();
+  });
+  window.addEventListener('focus', () => checkAppUpdateAvailable());
 }
 
 bootstrap();

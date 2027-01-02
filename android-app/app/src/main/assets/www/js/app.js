@@ -36,7 +36,7 @@ const home = new HomeManager(api);
 const state = {
   activeTab: 'maison',
   previousTab: 'maison',
-  selectedRoom: null,
+  expandedRooms: new Set(),
   voletsFilter: 'all',
   homeScope: 'all',
   online: true,
@@ -216,8 +216,8 @@ function switchTab(tabId) {
   if (state.parentMode && !['maison', 'volets', 'chauffage', 'volet'].includes(tabId)) {
     tabId = 'maison';
   }
-  if (tabId === 'maison' && state.activeTab === 'maison' && state.selectedRoom) {
-    state.selectedRoom = null;
+  if (tabId === 'maison' && state.activeTab === 'maison' && state.expandedRooms.size > 0) {
+    state.expandedRooms.clear();
   }
   if (tabId === 'volet' && state.activeTab !== 'volet') {
     state.previousTab = state.activeTab;
@@ -461,11 +461,10 @@ function renderMaisonTab() {
   if (!roomsWrap) return;
   roomsWrap.innerHTML = '';
 
-  // Masquer le contrôle global et les scènes quand on est à l'intérieur d'une pièce
-  const inRoom = Boolean(state.selectedRoom);
-  document.querySelector('#tab-maison .home-hero-card')?.classList.toggle('hidden', inRoom);
-  $('scenes-header-row')?.classList.toggle('hidden', inRoom);
-  $('scenes-grid')?.classList.toggle('hidden', inRoom);
+  // Toujours afficher le contrôle global compact et les scènes sur l'accueil
+  document.querySelector('#tab-maison .home-hero-card')?.classList.remove('hidden');
+  $('scenes-header-row')?.classList.remove('hidden');
+  $('scenes-grid')?.classList.remove('hidden');
 
   const groups = home.getRoomsGrouped();
   const climate = home.getClimateState();
@@ -492,7 +491,7 @@ function renderMaisonTab() {
     };
   });
 
-  // Ajoute une carte "Chauffe-eau (Étage & RDC)" s'ils ne sont pas rattachés à une pièce existante
+  // Ajoute une carte "Chauffe-eau" s'ils ne sont pas rattachés à une pièce existante
   const assignedWhIds = new Set(roomEntries.flatMap((e) => e.waterHeaters.map((w) => w.id)));
   const unassignedWh = (climate.waterHeaters || []).filter((w) => !assignedWhIds.has(w.id));
   if (unassignedWh.length > 0) {
@@ -516,212 +515,200 @@ function renderMaisonTab() {
     return '🏠';
   };
 
-  // VUE 1 : ACCUEIL ÉPURÉ — UNIQUEMENT LES PIÈCES CLIQUABLES
-  if (!state.selectedRoom) {
-    const heading = document.createElement('div');
-    heading.className = 'rooms-section-head';
-    heading.innerHTML = '<h3>Pièces de la maison</h3><span>Touchez une pièce pour piloter ses volets et chauffages</span>';
-    roomsWrap.appendChild(heading);
+  const heading = document.createElement('div');
+  heading.className = 'rooms-section-head';
+  heading.innerHTML = '<h3>Pièces de la maison</h3><span>Touchez une pièce pour la dérouler et contrôler ses volets &amp; chauffages</span>';
+  roomsWrap.appendChild(heading);
 
-    const tileGrid = document.createElement('div');
-    tileGrid.className = 'rooms-overview-grid';
+  const accList = document.createElement('div');
+  accList.className = 'rooms-accordion-list';
 
-    for (const entry of roomEntries) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'room-tile-card';
-      const parts = [];
-      if (entry.devices.length > 0) {
-        const veluxN = entry.devices.filter((d) => d.protocol === 'velux_active').length;
-        const shutN = entry.devices.length - veluxN;
-        if (veluxN > 0) parts.push(`${veluxN} VELUX`);
-        if (shutN > 0) parts.push(`${shutN} volet${shutN > 1 ? 's' : ''}`);
-      }
-      if (entry.heaters.length > 0) parts.push(`${entry.heaters.length} radiateur${entry.heaters.length > 1 ? 's' : ''}`);
-      if (entry.waterHeaters.length > 0) parts.push(`${entry.waterHeaters.length} chauffe-eau`);
+  for (const entry of roomEntries) {
+    const isOpen = state.expandedRooms.has(entry.room);
+    const wrap = document.createElement('section');
+    wrap.className = `room-accordion${isOpen ? ' is-open' : ''}`;
 
-      const statusBadge = entry.devices.length > 0
-        ? `<span class="room-tile-pct">${toClosedPct(entry.avgPosition)}%</span>`
-        : `<span class="room-tile-pct">${entry.waterHeaters.some((w) => w.on) ? 'ON' : 'OFF'}</span>`;
-
-      btn.innerHTML = `
-        <div class="room-tile-icon">${roomIcon(entry.room)}</div>
-        <div class="room-tile-body">
-          <div class="room-tile-name"></div>
-          <div class="room-tile-meta">${parts.join(' · ') || 'Pièce'}</div>
-        </div>
-        <div class="room-tile-right">
-          ${statusBadge}
-          <span class="room-tile-arrow" aria-hidden="true">›</span>
-        </div>
-      `;
-      btn.querySelector('.room-tile-name').textContent = entry.room;
-      btn.addEventListener('click', () => {
-        vibrate(10);
-        state.selectedRoom = entry.room;
-        renderMaisonTab();
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      });
-      tileGrid.appendChild(btn);
+    const parts = [];
+    if (entry.devices.length > 0) {
+      const veluxN = entry.devices.filter((d) => d.protocol === 'velux_active').length;
+      const shutN = entry.devices.length - veluxN;
+      if (veluxN > 0) parts.push(`${veluxN} VELUX`);
+      if (shutN > 0) parts.push(`${shutN} volet${shutN > 1 ? 's' : ''}`);
     }
+    if (entry.heaters.length > 0) parts.push(`${entry.heaters.length} radiateur${entry.heaters.length > 1 ? 's' : ''}`);
+    if (entry.waterHeaters.length > 0) parts.push(`${entry.waterHeaters.length} chauffe-eau`);
 
-    roomsWrap.appendChild(tileGrid);
-  } else {
-    // VUE 2 : DÉTAIL D'UNE PIÈCE (VOLETS + CHAUFFAGES EN CONTRÔLE RAPIDE, CLIC -> CONTRÔLE FIN)
-    const entry = roomEntries.find((e) => e.room === state.selectedRoom) || roomEntries[0];
-    if (!entry) {
-      state.selectedRoom = null;
-      return;
-    }
+    const statusBadge = entry.devices.length > 0
+      ? `<span class="room-tile-pct">${toClosedPct(entry.avgPosition)}%</span>`
+      : `<span class="room-tile-pct">${entry.waterHeaters.some((w) => w.on) ? 'ON' : 'OFF'}</span>`;
 
-    const bar = document.createElement('div');
-    bar.className = 'room-detail-bar';
-    bar.innerHTML = `
-      <button type="button" class="chip-btn chip-sm btn-back-rooms">← Toutes les pièces</button>
-      <div class="room-detail-title-row">
-        <h3 class="room-title">${roomIcon(entry.room)} <span class="room-detail-name"></span></h3>
-        ${entry.devices.length > 0 ? `
-          <div class="room-quick-btns">
-            <button class="chip-btn chip-sm btn-room-open" type="button">Ouvrir pièce</button>
-            <button class="chip-btn chip-sm btn-room-close" type="button">Fermer pièce</button>
-          </div>
-        ` : ''}
+    const headBtn = document.createElement('button');
+    headBtn.type = 'button';
+    headBtn.className = 'room-tile-card room-accordion-head';
+    headBtn.setAttribute('aria-expanded', String(isOpen));
+    headBtn.innerHTML = `
+      <div class="room-tile-icon">${roomIcon(entry.room)}</div>
+      <div class="room-tile-body">
+        <div class="room-tile-name"></div>
+        <div class="room-tile-meta">${parts.join(' · ') || 'Pièce'}</div>
+      </div>
+      <div class="room-tile-right">
+        ${statusBadge}
+        <span class="room-tile-arrow" aria-hidden="true">›</span>
       </div>
     `;
-    bar.querySelector('.room-detail-name').textContent = entry.room;
-    bar.querySelector('.btn-back-rooms').addEventListener('click', () => {
+    headBtn.querySelector('.room-tile-name').textContent = entry.room;
+    headBtn.addEventListener('click', () => {
       vibrate(8);
-      state.selectedRoom = null;
+      if (state.expandedRooms.has(entry.room)) {
+        state.expandedRooms.delete(entry.room);
+      } else {
+        state.expandedRooms.add(entry.room);
+      }
       renderMaisonTab();
     });
-    bar.querySelector('.btn-room-open')?.addEventListener('click', async () => {
-      vibrate(14);
-      const hasWin = entry.devices.some((d) => d.hasWindow);
-      const exec = async () => {
-        await home.controlGroup(`room:${entry.room}`, 'open');
-        showToast(`Ouverture : ${entry.room}`, 'info', 2000);
-      };
-      if (hasWin) {
-        confirmOpenRoofWindow(`tous les volets de ${entry.room}`, exec);
-      } else {
-        await exec();
-      }
-    });
-    bar.querySelector('.btn-room-close')?.addEventListener('click', async () => {
-      vibrate(14);
-      await home.controlGroup(`room:${entry.room}`, 'close');
-      showToast(`Fermeture : ${entry.room}`, 'info', 2000);
-    });
-    roomsWrap.appendChild(bar);
+    wrap.appendChild(headBtn);
 
-    if (entry.devices.length > 0) {
-      const subV = document.createElement('h4');
-      subV.className = 'room-sub-heading';
-      subV.textContent = 'Volets & VELUX (touchez un nom pour le contrôle fin)';
-      roomsWrap.appendChild(subV);
+    if (isOpen) {
+      const body = document.createElement('div');
+      body.className = 'room-accordion-body';
 
-      const grid = document.createElement('div');
-      grid.className = 'room-devices-grid';
-      for (const dev of entry.devices) {
-        grid.appendChild(buildDeviceQuickCard(dev));
-      }
-      roomsWrap.appendChild(grid);
-    }
-
-    if (entry.heaters.length > 0 || entry.waterHeaters.length > 0) {
-      const subC = document.createElement('h4');
-      subC.className = 'room-sub-heading';
-      subC.textContent = 'Chauffage & Chauffe-eau (touchez un nom pour le contrôle fin)';
-      roomsWrap.appendChild(subC);
-
-      const cGrid = document.createElement('div');
-      cGrid.className = 'room-devices-grid';
-
-      for (const h of entry.heaters) {
-        const card = document.createElement('article');
-        card.className = 'device-card';
-        const modeLabel = (PILOT_WIRE_MODES.find((m) => m.id === h.mode) || { label: h.mode }).label;
-        card.innerHTML = `
-          <div class="device-card-top">
-            <div class="device-title-wrap">
-              <button type="button" class="device-name-btn btn-open-heater-fine">${h.name}</button>
-              <div class="device-badges">
-                <span class="proto-badge is-esp32">Fil Pilote Zigbee</span>
-                <span class="proto-badge">${modeLabel}</span>
-              </div>
-            </div>
-            <span class="device-pct" style="font-size:0.9rem;">${modeLabel}</span>
-          </div>
-          <div class="device-controls-row">
-            <button type="button" class="dev-act-btn ${h.mode === 'comfort' ? 'active' : ''}" data-qheat="comfort">Confort</button>
-            <button type="button" class="dev-act-btn ${h.mode === 'eco' ? 'active' : ''}" data-qheat="eco">Éco</button>
-            <button type="button" class="dev-act-btn ${h.mode === 'off' ? 'active' : ''}" data-qheat="off">Arrêt</button>
-          </div>
+      if (entry.devices.length > 0) {
+        const quickRow = document.createElement('div');
+        quickRow.className = 'room-quick-btns room-accordion-quick';
+        quickRow.innerHTML = `
+          <button class="chip-btn chip-sm btn-room-open" type="button">Ouvrir toute la pièce</button>
+          <button class="chip-btn chip-sm btn-room-close" type="button">Fermer toute la pièce</button>
         `;
-        card.querySelector('.btn-open-heater-fine').addEventListener('click', () => {
-          vibrate(8);
-          switchTab('chauffage');
-        });
-        card.querySelectorAll('[data-qheat]').forEach((b) => {
-          b.addEventListener('click', async () => {
-            vibrate(12);
-            const m = b.dataset.qheat;
-            const res = await home.setHeaterMode(h.id, m);
-            renderMaisonTab();
-            showToast(res.ok ? `${h.name} → ${m}` : (res.error || 'Erreur chauffage'), res.ok ? 'success' : 'error', 2600);
-          });
-        });
-        cGrid.appendChild(card);
-      }
-
-      for (const w of entry.waterHeaters) {
-        const card = document.createElement('article');
-        card.className = 'device-card';
-        const isZigbee = w.protocol === 'zigbee';
-        card.innerHTML = `
-          <div class="device-card-top">
-            <div class="device-title-wrap">
-              <button type="button" class="device-name-btn btn-open-wh-fine">${w.name}</button>
-              <div class="device-badges">
-                <span class="proto-badge ${isZigbee ? 'is-esp32' : 'is-velux'}">${isZigbee ? 'Sonoff Zigbee' : 'Shelly Wi-Fi'}</span>
-              </div>
-            </div>
-            <span class="device-pct" style="font-size:0.9rem;color:${w.on ? '#16a34a' : '#64748b'};">${w.on ? 'ACTIF' : 'COUPÉ'}</span>
-          </div>
-          <div class="device-controls-row">
-            <button type="button" class="dev-act-btn ${w.on ? 'active' : ''}" data-qwh="on">Allumer</button>
-            <button type="button" class="dev-act-btn ${!w.on ? 'active' : ''}" data-qwh="off">Couper</button>
-            <button type="button" class="dev-act-btn boost-btn" data-qwh="boost">⏱ Boost 1h</button>
-          </div>
-        `;
-        card.querySelector('.btn-open-wh-fine').addEventListener('click', () => {
-          vibrate(8);
-          switchTab('chauffage');
-        });
-        card.querySelector('[data-qwh="on"]').addEventListener('click', async () => {
-          vibrate(12);
-          const res = await home.setWaterHeaterState(w.id, true);
-          renderMaisonTab();
-          showToast(res.ok ? `${w.name} → ALLUMÉ` : (res.error || 'Erreur'), res.ok ? 'success' : 'error', 2600);
-        });
-        card.querySelector('[data-qwh="off"]').addEventListener('click', async () => {
-          vibrate(12);
-          const res = await home.setWaterHeaterState(w.id, false);
-          renderMaisonTab();
-          showToast(res.ok ? `${w.name} → COUPÉ` : (res.error || 'Erreur'), res.ok ? 'success' : 'error', 2600);
-        });
-        card.querySelector('[data-qwh="boost"]').addEventListener('click', async () => {
+        quickRow.querySelector('.btn-room-open').addEventListener('click', async () => {
           vibrate(14);
-          await home.boostWaterHeater(w.id, 60);
-          renderMaisonTab();
-          showToast(`⏱ Boost 1h activé sur ${w.name}`, 'success', 2800);
+          const hasWin = entry.devices.some((d) => d.hasWindow);
+          const exec = async () => {
+            await home.controlGroup(`room:${entry.room}`, 'open');
+            showToast(`Ouverture : ${entry.room}`, 'info', 2000);
+          };
+          if (hasWin) {
+            confirmOpenRoofWindow(`tous les volets de ${entry.room}`, exec);
+          } else {
+            await exec();
+          }
         });
-        cGrid.appendChild(card);
+        quickRow.querySelector('.btn-room-close').addEventListener('click', async () => {
+          vibrate(14);
+          await home.controlGroup(`room:${entry.room}`, 'close');
+          showToast(`Fermeture : ${entry.room}`, 'info', 2000);
+        });
+        body.appendChild(quickRow);
+
+        const grid = document.createElement('div');
+        grid.className = 'room-devices-grid';
+        for (const dev of entry.devices) {
+          grid.appendChild(buildDeviceQuickCard(dev));
+        }
+        body.appendChild(grid);
       }
 
-      roomsWrap.appendChild(cGrid);
+      if (entry.heaters.length > 0 || entry.waterHeaters.length > 0) {
+        const subC = document.createElement('h4');
+        subC.className = 'room-sub-heading';
+        subC.textContent = 'Chauffage & Chauffe-eau';
+        body.appendChild(subC);
+
+        const cGrid = document.createElement('div');
+        cGrid.className = 'room-devices-grid';
+
+        for (const h of entry.heaters) {
+          const card = document.createElement('article');
+          card.className = 'device-card';
+          const modeLabel = (PILOT_WIRE_MODES.find((m) => m.id === h.mode) || { label: h.mode }).label;
+          card.innerHTML = `
+            <div class="device-card-top">
+              <div class="device-title-wrap">
+                <button type="button" class="device-name-btn btn-open-heater-fine">${h.name}</button>
+                <div class="device-badges">
+                  <span class="proto-badge is-esp32">Fil Pilote Zigbee</span>
+                  <span class="proto-badge">${modeLabel}</span>
+                </div>
+              </div>
+              <span class="device-pct" style="font-size:0.9rem;">${modeLabel}</span>
+            </div>
+            <div class="device-controls-row">
+              <button type="button" class="dev-act-btn ${h.mode === 'comfort' ? 'active' : ''}" data-qheat="comfort">Confort</button>
+              <button type="button" class="dev-act-btn ${h.mode === 'eco' ? 'active' : ''}" data-qheat="eco">Éco</button>
+              <button type="button" class="dev-act-btn ${h.mode === 'off' ? 'active' : ''}" data-qheat="off">Arrêt</button>
+            </div>
+          `;
+          card.querySelector('.btn-open-heater-fine').addEventListener('click', () => {
+            vibrate(8);
+            switchTab('chauffage');
+          });
+          card.querySelectorAll('[data-qheat]').forEach((b) => {
+            b.addEventListener('click', async () => {
+              vibrate(12);
+              const m = b.dataset.qheat;
+              const res = await home.setHeaterMode(h.id, m);
+              renderMaisonTab();
+              showToast(res.ok ? `${h.name} → ${m}` : (res.error || 'Erreur chauffage'), res.ok ? 'success' : 'error', 2600);
+            });
+          });
+          cGrid.appendChild(card);
+        }
+
+        for (const w of entry.waterHeaters) {
+          const card = document.createElement('article');
+          card.className = 'device-card';
+          const isZigbee = w.protocol === 'zigbee';
+          card.innerHTML = `
+            <div class="device-card-top">
+              <div class="device-title-wrap">
+                <button type="button" class="device-name-btn btn-open-wh-fine">${w.name}</button>
+                <div class="device-badges">
+                  <span class="proto-badge ${isZigbee ? 'is-esp32' : 'is-velux'}">${isZigbee ? 'Sonoff Zigbee' : 'Shelly Wi-Fi'}</span>
+                </div>
+              </div>
+              <span class="device-pct" style="font-size:0.9rem;color:${w.on ? '#16a34a' : '#64748b'};">${w.on ? 'ACTIF' : 'COUPÉ'}</span>
+            </div>
+            <div class="device-controls-row">
+              <button type="button" class="dev-act-btn ${w.on ? 'active' : ''}" data-qwh="on">Allumer</button>
+              <button type="button" class="dev-act-btn ${!w.on ? 'active' : ''}" data-qwh="off">Couper</button>
+              <button type="button" class="dev-act-btn boost-btn" data-qwh="boost">⏱ Boost 1h</button>
+            </div>
+          `;
+          card.querySelector('.btn-open-wh-fine').addEventListener('click', () => {
+            vibrate(8);
+            switchTab('chauffage');
+          });
+          card.querySelector('[data-qwh="on"]').addEventListener('click', async () => {
+            vibrate(12);
+            const res = await home.setWaterHeaterState(w.id, true);
+            renderMaisonTab();
+            showToast(res.ok ? `${w.name} → ALLUMÉ` : (res.error || 'Erreur'), res.ok ? 'success' : 'error', 2600);
+          });
+          card.querySelector('[data-qwh="off"]').addEventListener('click', async () => {
+            vibrate(12);
+            const res = await home.setWaterHeaterState(w.id, false);
+            renderMaisonTab();
+            showToast(res.ok ? `${w.name} → COUPÉ` : (res.error || 'Erreur'), res.ok ? 'success' : 'error', 2600);
+          });
+          card.querySelector('[data-qwh="boost"]').addEventListener('click', async () => {
+            vibrate(14);
+            await home.boostWaterHeater(w.id, 60);
+            renderMaisonTab();
+            showToast(`⏱ Boost 1h activé sur ${w.name}`, 'success', 2800);
+          });
+          cGrid.appendChild(card);
+        }
+
+        body.appendChild(cGrid);
+      }
+
+      wrap.appendChild(body);
     }
+
+    accList.appendChild(wrap);
   }
+
+  roomsWrap.appendChild(accList);
 
   renderClimateSection();
   renderWeatherAndWindowAlert();
@@ -3138,7 +3125,7 @@ function bindEvents() {
 // ============================================================================
 // Initialisation de l'application
 // ============================================================================
-const APP_BUILD_TS = 1798885204563;
+const APP_BUILD_TS = 1798885345183;
 let dismissedApkVersion = 0;
 
 function triggerApkWifiUpdate() {
