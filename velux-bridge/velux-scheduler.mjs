@@ -72,7 +72,7 @@ export function startVeluxScheduler(options = {}) {
   async function checkFrostGuard() {
     const lat = Number(cachedSolar.latitude) || 46.0342;
     const lon = Number(cachedSolar.longitude) || 6.1072;
-    const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code&hourly=temperature_2m&past_hours=4&forecast_hours=1&timezone=auto`;
+    const url = `http://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code&hourly=temperature_2m&past_hours=4&forecast_hours=1&timezone=auto`;
     try {
       const data = await fetchJson(url, 5000);
       const curTemp = Number(data?.current?.temperature_2m);
