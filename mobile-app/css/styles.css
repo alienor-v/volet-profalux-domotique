@@ -24,11 +24,11 @@
   --text-secondary: #475569;
   --text-muted: #64748B;
 
-  --accent: #2563EB;
-  --accent-2: #0EA5E9;
-  --accent-strong: #1D4ED8;
-  --accent-soft: rgba(37, 99, 235, 0.11);
-  --accent-glow: rgba(37, 99, 235, 0.28);
+  --accent: #E06D24;
+  --accent-2: #F09142;
+  --accent-strong: #C55814;
+  --accent-soft: rgba(224, 109, 36, 0.11);
+  --accent-glow: rgba(224, 109, 36, 0.28);
 
   --sage: #10B981;
   --sage-soft: rgba(16, 185, 129, 0.12);
@@ -77,11 +77,11 @@
   --text-secondary: #CBD5E1;
   --text-muted: #94A3B8;
 
-  --accent: #38BDF8;
-  --accent-2: #818CF8;
-  --accent-strong: #0EA5E9;
-  --accent-soft: rgba(56, 189, 248, 0.15);
-  --accent-glow: rgba(56, 189, 248, 0.30);
+  --accent: #F28B3C;
+  --accent-2: #F7B16E;
+  --accent-strong: #E06D24;
+  --accent-soft: rgba(242, 139, 60, 0.16);
+  --accent-glow: rgba(242, 139, 60, 0.30);
 
   --sage: #34D399;
   --sage-soft: rgba(52, 211, 153, 0.14);
@@ -3143,36 +3143,37 @@ html.parent-mode .main-wrapper {
    Apple Home Minimalist Polish (Design Director + Mobile Layout + Visual System)
    ============================================================================ */
 :root, [data-theme="light"] {
-  --bg: #F6F7F9;
-  --bg-wash-1: rgba(37, 99, 235, 0.04);
-  --bg-wash-2: rgba(15, 23, 42, 0.02);
+  --bg: #F7F7F8;
+  --bg-wash-1: rgba(224, 109, 36, 0.045);
+  --bg-wash-2: rgba(240, 145, 66, 0.025);
   --surface: #FFFFFF;
-  --surface-alt: #F1F3F7;
-  --surface-soft: #EEF1F6;
-  --surface-hover: #E4E8F0;
+  --surface-alt: #F2F2F5;
+  --surface-soft: #EFEFF3;
+  --surface-hover: #E6E6EC;
   --surface-glass: rgba(255, 255, 255, 0.88);
   --border: rgba(15, 23, 42, 0.065);
   --border-strong: rgba(15, 23, 42, 0.12);
-  --text-muted: #718096;
+  --text-muted: #71717A;
   --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.03), 0 6px 20px -10px rgba(15, 23, 42, 0.07);
   --shadow-float: 0 12px 32px -8px rgba(15, 23, 42, 0.12);
-  --shadow-btn: 0 4px 14px -4px rgba(37, 99, 235, 0.35);
+  --shadow-btn: 0 4px 14px -4px rgba(224, 109, 36, 0.38);
 }
 
 [data-theme="dark"] {
-  --bg: #0D1117;
-  --bg-wash-1: rgba(56, 189, 248, 0.05);
+  --bg: #111113;
+  --bg-wash-1: rgba(242, 139, 60, 0.06);
   --bg-wash-2: transparent;
-  --surface: #151B24;
-  --surface-elevated: #1B2330;
-  --surface-alt: #11161F;
-  --surface-soft: #1D2532;
-  --surface-hover: #263040;
-  --surface-glass: rgba(21, 27, 36, 0.88);
+  --surface: #1A1A1E;
+  --surface-elevated: #222227;
+  --surface-alt: #151518;
+  --surface-soft: #242429;
+  --surface-hover: #2D2D34;
+  --surface-glass: rgba(26, 26, 30, 0.88);
   --border: rgba(255, 255, 255, 0.075);
   --border-strong: rgba(255, 255, 255, 0.14);
   --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 8px 24px -10px rgba(0, 0, 0, 0.45);
   --shadow-float: 0 16px 36px rgba(0, 0, 0, 0.55);
+  --shadow-btn: 0 6px 18px -4px rgba(242, 139, 60, 0.35);
 }
 
 /* Topbar : 1 seule ligne nette, jamais cassée sur 360px */

@@ -3203,6 +3203,7 @@ html.parent-mode .main-wrapper {
 .scenes-grid::-webkit-scrollbar { display: none; }
 .scene-btn {
   flex: 0 0 auto;
+  width: auto !important;
   padding: 9px 13px !important;
   border-radius: 999px !important;
   box-shadow: var(--shadow-card) !important;
